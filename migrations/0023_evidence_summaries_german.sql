@@ -1,4 +1,5 @@
 -- 一鍵彙整新增德文語言槽；保留既有版本、工作、帳務與私人摘要。
+-- 延續 0022 的工作設定守門，單獨套 schema 不啟用舊 Worker 的 partial 保存。
 DROP TRIGGER ct_ai_summary_save;
 DROP TRIGGER ct_ai_summary_complete;
 DROP TRIGGER ct_ai_summary_withdraw;
@@ -30,7 +31,9 @@ BEGIN
     JOIN ct_ai_artifacts a ON a.id = e.artifact_id AND a.execution_id = e.id
     WHERE j.id = NEW.job_id AND e.issue_id = NEW.issue_id AND e.language = NEW.language
       AND e.status IN ('ai_draft', 'partial_draft')
-      AND (e.status = 'ai_draft' OR json_type(ai_summaries, '$."' || NEW.language || '"') IS NULL)
+      AND (e.status = 'ai_draft' OR (
+        json_extract(e.manifest, '$.settings.config.summary_persistence') = 'partial-aware-v1'
+        AND json_type(ai_summaries, '$."' || NEW.language || '"') IS NULL))
       AND a.kind = 'generation' AND a.payload IS NOT NULL
       AND json_type(a.payload, '$.data') = 'object' AND json_type(a.payload, '$.citation_map') = 'array'
       AND json_type(a.payload, '$.evidence') = 'array' AND json_extract(a.payload, '$.verification') = 'ai_unverified'
@@ -46,7 +49,9 @@ BEGIN
     JOIN ct_ai_artifacts a ON a.id = e.artifact_id AND a.execution_id = e.id
     WHERE j.id = NEW.job_id AND e.issue_id = NEW.issue_id AND e.language = NEW.language
       AND e.status IN ('ai_draft', 'partial_draft')
-      AND (e.status = 'ai_draft' OR json_type(ai_summaries, '$."' || NEW.language || '"') IS NULL)
+      AND (e.status = 'ai_draft' OR (
+        json_extract(e.manifest, '$.settings.config.summary_persistence') = 'partial-aware-v1'
+        AND json_type(ai_summaries, '$."' || NEW.language || '"') IS NULL))
       AND a.kind = 'generation' AND a.payload IS NOT NULL
       AND json_type(a.payload, '$.data') = 'object' AND json_type(a.payload, '$.citation_map') = 'array'
       AND json_type(a.payload, '$.evidence') = 'array' AND json_extract(a.payload, '$.verification') = 'ai_unverified'

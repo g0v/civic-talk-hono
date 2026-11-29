@@ -1527,6 +1527,7 @@ export async function pipelineSettings() {
     ])
   )
   const config = {
+    summary_persistence: 'partial-aware-v1',
     versions: {
       ...MODEL_VERSIONS,
       evidence_algorithm: CLAIM_EXTRACTION_VERSION,

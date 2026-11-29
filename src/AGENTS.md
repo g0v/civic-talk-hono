@@ -81,6 +81,7 @@
 - #113 公民投票分群與意見綜整獨立於素材證據管線。四位達標才計算，資格納入作者預設票但各須一張真實票；只計未標記公開意見，公開不下發參與者帳號或個人點，群體小／證據不足時抑制群立場。本人群別只來自當下 session，回應 private/no-store。正式預設關閉，AI 有獨立版本開關、Workflow 去重／預留、24h 刷新限制與來源撤下守門；普通本機 dev 不呼叫模型。
 
 ## ANTI-PATTERNS
+- 0022／0023 的 partial 保存只接受 `manifest.settings.config.summary_persistence='partial-aware-v1'`；此宣告進入 pipeline 設定及工作指紋。舊工作未宣告時，完成／快取掛載皆維持只保存完整稿；不得移除守門而讓尚未部署的讀取契約提早生效。
 - 一鍵彙整支援 zh-TW/en/ja/de；`0023_evidence_summaries_german.sql` 保留既有槽位／版本／job，擴充語言 CHECK 並補德文撤下清除。新 schema 未套用前不可部署依賴德文的流程；遠端 migration 仍須另授權。
 - 不新增 vue-router／vue-i18n、每頁 client entry／Rollup input；全站 router、CSS 載入等結構變動先確認。不恢復 ADMIN_PASSWORD／X-Admin-Token／checkAdmin()／POST /api/admin/login；不對 DB_AUTH 做原始 SQL INSERT/UPDATE/DELETE、auth DDL 或本站 migrations/auth。
 - 改 bug 補可重現回歸；安全／隱私／狀態／排序／限制／併發回歸放 tests，從 vite-plus/test 匯入；i18n 測 key／插值並人工核翻譯，純樣式／文案不鎖無關字串。API／DB 補 CRUD、狀態、400/401/403/404、隱私／CSRF smoke，路由驗新舊 URL；本機檢查不冒充正式驗收。

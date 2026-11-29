@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vite-plus/test'
 const migrations = new URL('../../migrations/', import.meta.url)
 const germanMigration = '0023_evidence_summaries_german.sql'
 
-function existingDatabase() {
+function existingDatabase(before = germanMigration) {
   const db = new DatabaseSync(':memory:')
   db.exec('PRAGMA foreign_keys = ON')
-  for (const name of readdirSync(migrations).filter(name => name.endsWith('.sql') && name < germanMigration).sort()) {
+  for (const name of readdirSync(migrations).filter(name => name.endsWith('.sql') && name < before).sort()) {
     db.exec(readFileSync(new URL(name, migrations), 'utf8'))
   }
   db.exec(`INSERT INTO ct_issues (id, title) VALUES (7, 'Fixture');
@@ -16,11 +16,11 @@ function existingDatabase() {
   return db
 }
 
-function registerDraft(db: DatabaseSync, draft: { id: string; language: string; status: 'ai_draft' | 'partial_draft' }) {
+function registerDraft(db: DatabaseSync, draft: { id: string; language: string; status: 'ai_draft' | 'partial_draft' | 'generating'; partialAware?: boolean }) {
   db.prepare(`INSERT INTO ct_ai_executions
-    (id, input_key, namespace, issue_id, charged_owner_id, language, status, artifact_id, created_at, updated_at, created_day)
-    VALUES (?, ?, 'fixture', 7, 'owner', ?, 'generating', ?, 'created', 'updated', 'day')`)
-    .run(draft.id, draft.id, draft.language, draft.id)
+    (id, input_key, namespace, issue_id, charged_owner_id, language, manifest, status, artifact_id, created_at, updated_at, created_day)
+    VALUES (?, ?, 'fixture', 7, 'owner', ?, ?, 'generating', ?, 'created', 'updated', 'day')`)
+    .run(draft.id, draft.id, draft.language, JSON.stringify({ settings: { config: draft.partialAware === false ? {} : { summary_persistence: 'partial-aware-v1' } } }), draft.id)
   db.prepare(`INSERT INTO ct_ai_sources
     (execution_id, namespace, kind, source_id, source_hash, generation, payload, checked_at)
     VALUES (?, 'fixture', 'material', 2, 'hash', 0, '{}', 'checked')`).run(draft.id)
@@ -44,7 +44,7 @@ describe('一鍵彙整德文 migration', () => {
   it('保留既有語言槽、版本、工作關聯與摘要，擴充 de 並拒絕未知語言', () => {
     const db = existingDatabase()
     try {
-      registerDraft(db, { id: 'existing', language: 'ja', status: 'ai_draft' })
+      registerDraft(db, { id: 'existing', language: 'ja', status: 'ai_draft', partialAware: false })
       db.exec("UPDATE ct_ai_summary_slots SET version = 9 WHERE language = 'ja'")
       const before = db.prepare('SELECT * FROM ct_ai_summary_slots').all()
       const summary = db.prepare('SELECT ai_summaries FROM ct_issues WHERE id = 7').get()
@@ -98,6 +98,38 @@ describe('一鍵彙整德文 migration', () => {
         .toEqual({ de: null, en: 'english' })
       expect(db.prepare("SELECT version FROM ct_ai_summary_slots WHERE language = 'de'").get()).toEqual({ version: german.version + 1 })
       expect(db.prepare("SELECT version FROM ct_ai_summary_slots WHERE language = 'en'").get()).toEqual(english)
+      expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+    } finally {
+      db.close()
+    }
+  })
+})
+
+describe('migration 與線上舊版部分摘要的相容性', () => {
+  it.each([
+    { target: '0022', event: 'completion', partialAware: false },
+    { target: '0022', event: 'cache', partialAware: false },
+    { target: '0023', event: 'completion', partialAware: false },
+    { target: '0023', event: 'cache', partialAware: false },
+    { target: '0022', event: 'completion', partialAware: true },
+    { target: '0022', event: 'cache', partialAware: true },
+    { target: '0023', event: 'completion', partialAware: true },
+    { target: '0023', event: 'cache', partialAware: true },
+  ])('$target / $event / partialAware=$partialAware：只有明確支援 partial 的工作會保存副本及增加保存版本', ({ target, event, partialAware }) => {
+    const db = existingDatabase('0022')
+    try {
+      registerDraft(db, { id: 'partial', language: 'en', status: event === 'completion' ? 'generating' : 'partial_draft', partialAware })
+      db.exec("UPDATE ct_ai_summary_slots SET version = 1 WHERE language = 'en'")
+      db.exec(readFileSync(new URL('0022_partial_evidence_summaries.sql', migrations), 'utf8'))
+      if (target === '0023') applyGerman(db)
+
+      if (event === 'completion') db.exec("UPDATE ct_ai_executions SET status = 'partial_draft' WHERE id = 'partial'")
+      else db.exec("UPDATE ct_ai_summary_slots SET version = version + 1, job_id = job_id WHERE language = 'en'")
+
+      expect(db.prepare("SELECT json_extract(ai_summaries, '$.en.job_id') AS job_id FROM ct_issues WHERE id = 7").get())
+        .toEqual({ job_id: partialAware ? 'partial' : null })
+      expect(db.prepare("SELECT version FROM ct_ai_summary_slots WHERE language = 'en'").get())
+        .toEqual({ version: 1 + Number(event === 'cache') + Number(partialAware) })
       expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
     } finally {
       db.close()

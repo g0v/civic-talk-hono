@@ -128,6 +128,8 @@ Clairic 逐素材、Clef 配對、Gemma 共識／爭點／立場三項，必要�
 
 ### #210：私有議題摘要與操作入口
 
+0022 與 0023 的部分稿保存必須由該工作的 `manifest.settings.config.summary_persistence = "partial-aware-v1"` 明確啟用；新版 `pipelineSettings()` 將此宣告納入設定與工作指紋。未宣告的舊工作維持只保存完整稿，包含在途工作完成與快取掛載，不因先套 migration 而多存部分稿或增加保存版本。兩份 migration 均有守門，逐檔套用的中間狀態也維持此契約；不修改舊 manifest、工件或同意。DEV UI 閘門不等於正式證據 API 已關閉，新版工作仍只能由既有同意與登入守門建立。
+
 2026-11-29 合併 main 後，partial migration 改為 `0022_partial_evidence_summaries.sql`，接續 main 的 0019–0021。新增 `0023_evidence_summaries_german.sql`，將 `ct_ai_summary_slots.language` 擴為 `zh-TW/en/ja/de`，原樣保留各語言版本、工作關聯與議題 JSON，並讓撤下／清除觸發器同步移除相符的德文副本。德文沿用同意、CAS 衝突、私有權限與零自動重試流程，生成、狀態占位與人工校對指南均支援德文；新請求設定進入指紋，不重寫或重跑歷史工件。部署前必須先取得遠端 migration 授權並套用所需 schema，本輪不操作遠端。
 
 志願者工具的麥穗黃「一鍵彙整」按鈕在既有生成 Prompt 旁，**暫僅於 `import.meta.env.DEV` 掛載**（含 dev:remote）；production 即使 mode 名稱為 development，也不掛載新按鈕／同意視窗／狀態提示，不觸發其查詢、輪詢或 debug log。此限制只隔離建構中的 UI，後端 API 與守門維持原契約；不移除 BYO 流程、不修改舊 briefing／議題 status，也不提供新版報告排版。dev 操作前需明確同意現行處理告知，含來源正文可能有個資、Workers AI／平台費用、留存與清除限制；已有該語言結果時另需確認替換。開始後不自動重送 POST 或重試模型；網路／輪詢錯誤只提供明確恢復查詢。

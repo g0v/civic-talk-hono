@@ -1,4 +1,5 @@
 -- partial 只填補空語言 slot；完整結果仍由最新註冊工作原子更新。
+-- 僅新版工作明確宣告支援 partial 保存；舊 Worker 的工作維持只保存完整稿。
 DROP TRIGGER ct_ai_summary_save;
 DROP TRIGGER ct_ai_summary_complete;
 
@@ -17,7 +18,9 @@ BEGIN
     JOIN ct_ai_artifacts a ON a.id = e.artifact_id AND a.execution_id = e.id
     WHERE j.id = NEW.job_id AND e.issue_id = NEW.issue_id AND e.language = NEW.language
       AND e.status IN ('ai_draft', 'partial_draft')
-      AND (e.status = 'ai_draft' OR json_type(ai_summaries, '$."' || NEW.language || '"') IS NULL)
+      AND (e.status = 'ai_draft' OR (
+        json_extract(e.manifest, '$.settings.config.summary_persistence') = 'partial-aware-v1'
+        AND json_type(ai_summaries, '$."' || NEW.language || '"') IS NULL))
       AND a.kind = 'generation' AND a.payload IS NOT NULL
       AND json_type(a.payload, '$.data') = 'object' AND json_type(a.payload, '$.citation_map') = 'array'
       AND json_type(a.payload, '$.evidence') = 'array' AND json_extract(a.payload, '$.verification') = 'ai_unverified'
@@ -33,7 +36,9 @@ BEGIN
     JOIN ct_ai_artifacts a ON a.id = e.artifact_id AND a.execution_id = e.id
     WHERE j.id = NEW.job_id AND e.issue_id = NEW.issue_id AND e.language = NEW.language
       AND e.status IN ('ai_draft', 'partial_draft')
-      AND (e.status = 'ai_draft' OR json_type(ai_summaries, '$."' || NEW.language || '"') IS NULL)
+      AND (e.status = 'ai_draft' OR (
+        json_extract(e.manifest, '$.settings.config.summary_persistence') = 'partial-aware-v1'
+        AND json_type(ai_summaries, '$."' || NEW.language || '"') IS NULL))
       AND a.kind = 'generation' AND a.payload IS NOT NULL
       AND json_type(a.payload, '$.data') = 'object' AND json_type(a.payload, '$.citation_map') = 'array'
       AND json_type(a.payload, '$.evidence') = 'array' AND json_extract(a.payload, '$.verification') = 'ai_unverified'
