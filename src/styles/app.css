@@ -364,6 +364,29 @@
     background: var(--color-gray-100);
   }
 
+  .opinion-view-toggle[aria-pressed='true'] {
+    background: var(--color-vt-fg-1);
+    color: var(--color-vt-bg-1);
+  }
+
+  .opinion-view-toggle[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--color-vt-fg-2);
+  }
+
+  .opinion-deck .btn-jade-green {
+    background: color-mix(in srgb, var(--color-vt-jade-green), var(--color-vt-black) 10%);
+  }
+
+  .opinion-deck .btn-jade-green:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-vt-jade-green), var(--color-vt-black) 20%);
+  }
+
+  .opinion-deck :focus-visible,
+  .opinion-view-toggle:focus-visible {
+    outline: var(--spacing-vt-0_5) solid var(--color-vt-fg-1);
+    outline-offset: var(--spacing-vt-1);
+  }
+
   .btn-ghost {
     background: transparent;
     color: var(--color-vt-fg-1);
@@ -523,11 +546,6 @@
     font-family: var(--font-serif);
     font-size: var(--text-vt-sm);
     letter-spacing: 0;
-  }
-
-  .flow-wip {
-    background: var(--color-vt-yellow-tint);
-    color: var(--color-amber);
   }
 
   .status-collecting {
@@ -1081,16 +1099,20 @@ html.dark .alert-warn {
   }
 
   @media (min-width: 601px) {
+    .issue-browse-back {
+      display: none;
+    }
+
     .issue-briefing-tabs {
       display: flex;
-      gap: var(--spacing-vt-2);
+      gap: var(--spacing-vt-1);
       margin-bottom: var(--spacing-vt-4);
       border-bottom: 1px solid var(--color-vt-border);
     }
 
     .issue-briefing-tab {
       border-bottom: var(--spacing-vt-0_5) solid transparent;
-      padding: var(--spacing-vt-3) var(--spacing-vt-4);
+      padding: var(--spacing-vt-3) var(--spacing-vt-2);
       color: var(--color-vt-fg-2);
       font-size: var(--text-vt-base);
       cursor: pointer;
@@ -1105,6 +1127,16 @@ html.dark .alert-warn {
     .issue-briefing-tab:focus-visible {
       outline: var(--spacing-vt-0_5) solid var(--color-vt-democratic-red);
       outline-offset: var(--spacing-vt-0_5);
+    }
+  }
+
+  @media (min-width: 768px) {
+    .issue-briefing-tabs {
+      gap: var(--spacing-vt-2);
+    }
+
+    .issue-briefing-tab {
+      padding-inline: var(--spacing-vt-4);
     }
   }
 }

@@ -27,7 +27,7 @@
 - Issue 無 step 顯示 briefing carousel；comments／materials／volunteer 切換與 popstate 保留其他 query／登入 callback；citizen 四張，volunteer hydration 後第五張。輪播在視窗內、長文卡內捲動、compact 授權 footer；其他分頁自然捲動與完整 footer，保留原始碼／notices 入口。
 - 樣式用 `styles/app.css` token、vt-*／既有 utilities；設計參考相鄰 vtaiwan-design-system 的 project/colors_and_type.css（本機缺檔，未核對），新 token 先定義，不順手重畫。正式 HTML 未載入 SFC CSS，維持無 style 區塊；接入抽出 CSS 另需確認。
 - `LongTextContent` 超門檻完全不輸出原文，只顯示字數／展開鈕，不截短或摘要 CC BY-NC-ND；素材詳情與管理審閱維持全文。卡片不巢狀 a。
-- `MarkdownEditor` 沿用 `renderSafeMarkdown`，禁 raw HTML、圖片或另開 parser；議題簡介純文字／換行，最多 300 個 Unicode code points，超過時 UI 停用送出、縮短後恢復，保留全文且不加 maxlength；`POST /api/issues` 共用相同規則，在模型審查與寫入前以 400 拒絕超長簡介，選填語意不變（#218）。事實查核中及完成後 readonly。
+- `MarkdownEditor` 沿用 `renderSafeMarkdown`，禁 raw HTML、圖片或另開 parser；議題簡介預覽、首頁預覽與總覽使用安全 Markdown，保留原文，最多 300 個 Unicode code points，超過時 UI 停用送出、縮短後恢復，保留全文且不加 maxlength；`POST /api/issues` 共用相同規則，在模型審查與寫入前以 400 拒絕超長簡介，選填語意不變（#218）。事實查核中及完成後 readonly。
 - textarea 用 writable computed 的原生 v-model；組字只留 textarea 暫存，不更新 model／計數／預覽，compositionend 才提交。Markdown 預覽先 trim 再 render 與送出一致，不改草稿／計數／縮排；純文字預覽不 trim；保留分頁、focus、延後 aria-live。
 - `requireUser` 未登入 401、停權 403、不限角色；`requireAdmin` 僅 admin／super-admin，無權限 403；停權者仍可申訴。前端 `useAuth` 共用查詢，不把個資存 localStorage；SSR loading 骨架，Admin client 分 anonymous／forbidden／admin；若 SSR 個人化不可邊緣快取。
 - 共用 DB_AUTH、Google／GitHub OAuth 與 BETTER_AUTH_SECRET；版本核對 sibling package／lock，BETTER_AUTH_URL 用各環境 origin，換網域／建環境核對兩 provider callback。trusted 同 email linking 已由使用者確認，但不代表跨域 SSO；不擅改 cookie domain。
@@ -60,7 +60,7 @@
 - 人改先 GET revisions，無人改 parent='ai'，否則最新 revision.id；複製 ai_base.data／最新 payload 完整 data，保留 introduction（若有）、consensus／disputes／positions、三段 Overview、群 Core_concern、真實 Sources。舊 data 可無 introduction，含該欄時須非空文字。revision 用 id/parentId/payload/diff 不猜 snake_case；保留 AI 原稿／diff，human_unverified 不冒稱已驗。
 - POST /api/evidence-maintenance/reconcile 管理、精確 {}，回 {ok,checked,withdrawn,erased} 並可能恢復 queued；erase 管理、精確 {kind:'issue'|'material',id:正安全整數} 回 {ok:true}，按來源清跨依賴 execution／申請者內容，不刪業務來源。
 - GET /api/issues/:id/evidence-summary 必填 language=zh-TW|en|ja、登入，回 {version,has_summary,job,summary}；job／summary 各限該次 owner／admin，其他登入者 null，不進公開 API／SSR。POST 精確 {consent:true,language,expected_version} 全選合格、沿用建立守門並增加 version，舊版 409 summary_conflict 不自動重送。
-- 摘要依語言保存；0018 的 ct_issues.ai_summaries／ct_ai_summary_slots 經 `../migrations/0019_partial_evidence_summaries.sql` 延續原子保存觸發器：最新註冊 partial_draft 僅在語言 slot 空缺時填入，不覆蓋既有完整或部分結果；完整 ai_draft 可依確認更新。JSON/API status 與 review_required:true 明示需人工校對才可發布，仍 ai_unverified／私有；舊完整 JSON 相容。舊完成不蓋新請求，來源撤下清副本、erase 清相依，副本不得繞 fence；0019 僅隔離本機驗，遠端仍另需授權，不稱已部署。
+- 摘要依語言保存；0018 的 ct_issues.ai_summaries／ct_ai_summary_slots 經 `../migrations/0022_partial_evidence_summaries.sql` 延續原子保存觸發器：最新註冊 partial_draft 僅在語言 slot 空缺時填入，不覆蓋既有完整或部分結果；完整 ai_draft 可依確認更新。JSON/API status 與 review_required:true 明示需人工校對才可發布，仍 ai_unverified／私有；舊完整 JSON 相容。舊完成不蓋新請求，來源撤下清副本、erase 清相依，副本不得繞 fence；0022 僅隔離本機驗，遠端仍另需授權，不稱已部署。
 - 完整成功確認保存，或 partial_draft 有可交付 data 時，#210 暫在操作者瀏覽器 console.log(data)；部分結果須重查summary同一最新job/status/review_required才顯示已保存，其他partial不覆蓋舊結果、未知只重查GET，不送server log／公開紀錄；production元件閘門仍適用。
 - 歷史ai_draft已實際保存且progress明示no_findings時，顯示已保存但有空分項的saved_no_findings提示，不稱內容完整也不謊稱未覆蓋；不回寫歷史工件。P1 v2目標遍讀全文不同實質命題；v19爭點提示明示空direct-disagree seeds不封鎖有正面證據的tension，不能把尺度差異或單純相關自動當取捨／正式反對，引用與來源守門不改。新語義品質仍須人工驗。
 - 固定 Clairic／Clef／Gemma 4 26B A4B；共識／爭點／立場各用同一已驗證證據及必要比較，不以摘要串接，各自驗證／記帳／保存，不自動重試、格式修復或模型／Responses fallback。Workflow checkpoint 只含識別／狀態，不放正文／模型回應；手建 instance 不繞開關／binding／payload，bounded handoff 不等於付費重試。
@@ -78,6 +78,8 @@
 - 三分項與既有補完的模型引用採 request-local `e1`／`e2` 短 ID，依全體 canonical ID 字典序編號，補完子集不重編號；所有關係、互斥、候選與引用同步映射，schema 列舉合法 ID。解析只精確解碼後走原來源／引用／互斥／覆蓋守門，未知或舊 namespace 拒收；不改文句、分類、群組或補缺引用。`GenerationRequest.evidence_id_map` 僅存 plan sidecar，不送模型；API／citation map／source evidence 仍 canonical，raw 不改，改版須真指紋隔離。
 
 - 2026-11-22 intro 專用 native Markdown/text request，共用 `nativeCompletion.ts` 的完整 stop/assistant/refusal/tool/截斷守門；JSON 三項及補完不改，最後由程式保存 introduction 字串。輸入帶真 section_status、只投影公開資料，8192/.2/48KiB不變，真policy/request/限制進指紋。必要補完有效後，僅 intro 尾端失敗交三項原資料/citation_map 的 partial_draft，不造 intro、不替換舊summary；來源/帳戶/erase/config失敗仍不得交data，unknown原樣、不自動paidretry。新文章語義未由協定測試證明。
+- #113 公民投票分群與意見綜整獨立於素材證據管線。四位達標才計算，資格納入作者預設票但各須一張真實票；只計未標記公開意見，公開不下發參與者帳號或個人點，群體小／證據不足時抑制群立場。本人群別只來自當下 session，回應 private/no-store。正式預設關閉，AI 有獨立版本開關、Workflow 去重／預留、24h 刷新限制與來源撤下守門；普通本機 dev 不呼叫模型。
+
 ## ANTI-PATTERNS
 - 不新增 vue-router／vue-i18n、每頁 client entry／Rollup input；全站 router、CSS 載入等結構變動先確認。不恢復 ADMIN_PASSWORD／X-Admin-Token／checkAdmin()／POST /api/admin/login；不對 DB_AUTH 做原始 SQL INSERT/UPDATE/DELETE、auth DDL 或本站 migrations/auth。
 - 改 bug 補可重現回歸；安全／隱私／狀態／排序／限制／併發回歸放 tests，從 vite-plus/test 匯入；i18n 測 key／插值並人工核翻譯，純樣式／文案不鎖無關字串。API／DB 補 CRUD、狀態、400/401/403/404、隱私／CSRF smoke，路由驗新舊 URL；本機檢查不冒充正式驗收。

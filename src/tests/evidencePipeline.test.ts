@@ -267,12 +267,12 @@ function addThirdMaterial() {
 function createLocalDatabase(includePartialSummaries = true) {
   const migration17 = readFileSync(new URL('../../migrations/0017_evidence_pipeline.sql', import.meta.url), 'utf8')
   const migration18 = readFileSync(new URL('../../migrations/0018_evidence_summaries.sql', import.meta.url), 'utf8')
-  const migration19 = readFileSync(new URL('../../migrations/0019_partial_evidence_summaries.sql', import.meta.url), 'utf8')
+  const migration22 = readFileSync(new URL('../../migrations/0022_partial_evidence_summaries.sql', import.meta.url), 'utf8')
   return new SQLiteD1(`CREATE TABLE ct_issues (id INTEGER PRIMARY KEY);
     INSERT INTO ct_issues (id) VALUES (7), (8);
     ${migration17}
     ${migration18}
-    ${includePartialSummaries ? migration19 : ''}`)
+    ${includePartialSummaries ? migration22 : ''}`)
 }
 
 beforeEach(() => {

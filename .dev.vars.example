@@ -29,3 +29,9 @@ OPEN_ROUTER_API_KEY=
 # 一般 dev 停用 Auth；dev:remote 保留遠端 Auth／DB／AI，可能寫庫及付費。
 # 本機設定不會自行部署；推送／部署、付費與遠端操作須各別授權。
 # 六 API 契約及後續驗收範圍見 docs/evidence-api-review.md。
+
+# #113 意見綜整開關與模型政策由 wrangler.jsonc 控制：目前分群已開啟，並已設定 Gemma 自動報告政策。
+# 不要在 .dev.vars 定義同名值覆蓋設定。
+# 一般 dev 停用 Auth，亦不排程 Gemma；dev:remote 保留真實遠端 Auth／DB／AI 並繼承上述政策。
+# dev:remote 的達標投票或同源開啟綜整視角可能自動排程 Gemma、寫入遠端 DB 並產生費用。
+# dev:remote 不是隔離 sandbox；正式資料處理、付費與部署須按當次授權範圍進行。

@@ -6,7 +6,7 @@
 
 ## 概覽
 Civic Talk 使用 Hono、Vue 3 SSR/hydration、Tailwind 與 Cloudflare Workers；正式站 civic.vtaiwan.tw，Worker `civic-talk`。每頁 `renderPage`、單一 client entry，無 vue-router／vue-i18n；全站 router 改動須另確認。
-先讀本檔不變量；程式任務必讀唯一子指引 [程式領域指引](./src/AGENTS.md)，承接 Auth／隱私、UI、業務狀態與證據領域驗收；`src/` 評分 13，屬獨立程式領域。歷史完成紀錄不是當前部署或驗收證據。
+先讀本檔不變量；程式任務必讀子指引 [程式領域指引](./src/AGENTS.md)，承接 Auth／隱私、UI、業務狀態與證據領域驗收；`src/` 評分 13，屬獨立程式領域。歷史完成紀錄不是當前部署或驗收證據。修改 `src/components/` 另讀 [共用元件指引](./src/components/AGENTS.md)。
 
 ## 結構
 - `src/index.ts`：SSR／API／舊網址／ASSETS fallback；`src/worker.ts` 匯出 EvidenceWorkflow，使可由 Node 匯入的 index 不直接依賴 cloudflare:workers。
@@ -27,7 +27,7 @@ Civic Talk 使用 Hono、Vue 3 SSR/hydration、Tailwind 與 Cloudflare Workers�
 | 開發／發布 | [README](./README.md)、[部署說明](./deploy_notes.md) | push 非 deploy |
 | 證據操作／品質 | [證據 API 手冊](./docs/evidence-api-review.md)、`Insight.md` | 範例不構成付費／維護授權 |
 | 依賴／授權 | [依賴安全](./docs/dependency-security.md)、[授權檢閱](./docs/licensing-review.md) | 保留 attribution |
-| 待驗／交接 | [目前交接](./TODO_AFTER_MERGE.md)、GitHub issues | 不構成遠端授權 |
+| 待驗／交接 | [目前交接](./TODO_AFTER_MERGE-183.md)、GitHub issues | 不構成遠端授權 |
 
 ## 程式地圖
 摘要盤點 `src/` 工作樹（含未追蹤檔，排除生成／依賴目錄及非一般檔）：155 檔、154 程式檔、17 後代目錄，程式比例 99.3548%，非 tracked-only。
@@ -102,4 +102,4 @@ TypeScript AST 僅解析 120 個 `.ts`，未解析 SFC：4306 個具名宣告節
 - 投票／撤回／伺服器分布遮蔽／CSV 正式部署與 smoke 依部署文件及當次回報核對，舊 migration 紀錄非驗收。
 - 證據已有真實品質實驗、正式六匿名 401／跨站簡單 POST 403、me super-admin／未停權回報；consent:false 預期 400/invalid_request、登入建立／快取／輪詢／修訂／衝突、一般使用者／non-owner／non-admin、有效 reconcile／erase 均尚未正式驗。本機／專用環境清理不等於正式驗收。
 - #166 承接 UI／一般 API／費用，#201 承接維護／來源清除／unknown／tombstone，不再當已授權清理前置；新的真人／付費／維護操作各自同意。
-- 最近僅回報 push 上輪清理，未回報 deploy，HEAD 非正式版本證據；0018 migration 仍須遠端授權，不推定已套。最新看 TODO_AFTER_MERGE.md，不自行恢復 queued／重跑成功實驗／遠端 migration／commit／push／deploy。
+- 最近僅回報 push 上輪清理，未回報 deploy，HEAD 非正式版本證據；0018 migration 仍須遠端授權，不推定已套。最新看 TODO_AFTER_MERGE-183.md，不自行恢復 queued／重跑成功實驗／遠端 migration／commit／push／deploy。

@@ -1,5 +1,6 @@
 import { normalizeIssueTags } from '../lib/issueTags'
 import { getPublicIssueVoteCounts } from './issueVoteCountCache'
+import type { Contribution } from '../lib/contributors'
 
 /** D1 查詢與資料型別 — 所有 SQL 只碰 ct_* 表 */
 
@@ -37,6 +38,7 @@ export interface SubmissionConsentInput {
 }
 
 export interface Issue {
+  author_public_id?: string | null
   id: number
   title: string | null
   description: string | null
@@ -82,6 +84,7 @@ export interface IssueListItemWithAuthor extends IssueListItem {
  * 查詢一律列舉欄位、不用 SELECT *（防止 SSR state 洩漏 author_id）。
  */
 export interface Material {
+  author_public_id?: string | null
   id: number
   issue_id: number
   source_name: string | null
@@ -111,6 +114,7 @@ export interface MaterialWithAuthor extends Material {
  * author_id／show_email 不進公開回應或 SSR state。
  */
 export interface Briefing {
+  author_public_id?: string | null
   id: number
   issue_id: number
   consensus: string | null
@@ -137,6 +141,7 @@ export interface BriefingWithAuthor extends Briefing {
  * 查詢一律列舉欄位、不用 SELECT *。
  */
 export interface Opinion {
+  author_public_id?: string | null
   id: number
   issue_id: number
   summary: string | null
@@ -152,6 +157,8 @@ export interface Opinion {
 export type OpinionVoteValue = -1 | 0 | 1
 
 export interface OpinionVoteState {
+  /** 公開總回應數，包含作者預設同意票；隱藏意見為 null。 */
+  response_count: number | null
   vote_agree: number | null
   vote_disagree: number | null
   vote_pass: number | null
@@ -275,11 +282,14 @@ export interface AdminStats {
 }
 
 const PUBLIC_AUTHOR_COLUMNS = 'author_name, CASE WHEN show_email = 1 THEN author_email ELSE NULL END AS author_email'
+function contributorColumn(table: string): string {
+  return `, CASE WHEN ${table}.abuse_flagged = 0 THEN (SELECT public_id FROM ct_contributors WHERE user_id = ${table}.author_id) ELSE NULL END AS author_public_id`
+}
 const PRIVATE_AUTHOR_COLUMNS = 'author_id, author_name, author_email, show_email'
 const SUBMISSION_CONSENT_COLUMNS = 'terms_version, terms_accepted_at'
 const ISSUE_BASE_COLUMNS = 'id, title, description, status, polis_id, created_at, tags'
-const ISSUE_PUBLIC_COLUMNS = `${ISSUE_BASE_COLUMNS.replace('title', 'CASE WHEN abuse_flagged = 3 THEN NULL ELSE title END AS title').replace('description', 'CASE WHEN abuse_flagged = 3 THEN NULL ELSE description END AS description').replace('tags', "CASE WHEN abuse_flagged = 3 THEN '[]' ELSE COALESCE(tags, '[]') END AS tags")}, is_closed, CASE WHEN abuse_flagged = 3 THEN NULL ELSE closure_reason END AS closure_reason, closure_changed_at, abuse_flagged, ${PUBLIC_AUTHOR_COLUMNS}`
-const ISSUE_ADMIN_COLUMNS = `${ISSUE_BASE_COLUMNS}, is_closed, closure_reason, closure_changed_at, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}, abuse_flagged`
+const ISSUE_PUBLIC_COLUMNS = `${ISSUE_BASE_COLUMNS.replace('title', 'CASE WHEN abuse_flagged = 3 THEN NULL ELSE title END AS title').replace('description', 'CASE WHEN abuse_flagged = 3 THEN NULL ELSE description END AS description').replace('tags', "CASE WHEN abuse_flagged = 3 THEN '[]' ELSE COALESCE(tags, '[]') END AS tags")}, is_closed, CASE WHEN abuse_flagged = 3 THEN NULL ELSE closure_reason END AS closure_reason, closure_changed_at, abuse_flagged, ${PUBLIC_AUTHOR_COLUMNS}${contributorColumn('ct_issues')}`
+const ISSUE_ADMIN_COLUMNS = `${ISSUE_BASE_COLUMNS}, is_closed, closure_reason, closure_changed_at, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}, abuse_flagged${contributorColumn('ct_issues')}`
 const ISSUE_COUNT_SUBQUERIES = `
   (SELECT COUNT(*) FROM ct_materials WHERE issue_id = ct_issues.id AND abuse_flagged IN (0, 1)) AS material_count,
   (SELECT COUNT(*) FROM ct_opinions  WHERE issue_id = ct_issues.id AND abuse_flagged IN (0, 1)) AS opinion_count`
@@ -372,6 +382,7 @@ export async function createIssue(
       options.moderationHidden ? 3 : 0
     )
     .run()
+  await registerContributor(db, input.author_id)
   return meta.last_row_id
 }
 
@@ -422,8 +433,10 @@ export async function deleteIssueCascade(db: D1Database, id: number): Promise<vo
 
 const MATERIAL_BASE_COLUMNS = 'id, issue_id, source_name, source_url, stance, content, verified_count, created_at, abuse_flagged'
 const MATERIAL_PUBLIC_COLUMNS =
-  'id, issue_id, source_name, source_url, stance, CASE WHEN abuse_flagged = 3 THEN NULL ELSE content END AS content, verified_count, created_at, abuse_flagged, ' + PUBLIC_AUTHOR_COLUMNS
-const MATERIAL_ADMIN_COLUMNS = `${MATERIAL_BASE_COLUMNS}, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}`
+  'id, issue_id, source_name, source_url, stance, CASE WHEN abuse_flagged = 3 THEN NULL ELSE content END AS content, verified_count, created_at, abuse_flagged, ' +
+  PUBLIC_AUTHOR_COLUMNS +
+  contributorColumn('ct_materials')
+const MATERIAL_ADMIN_COLUMNS = `${MATERIAL_BASE_COLUMNS}, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}${contributorColumn('ct_materials')}`
 
 export async function listMaterials(db: D1Database, issueId: number): Promise<Material[]> {
   const { results } = await db
@@ -478,6 +491,7 @@ export async function createMaterial(
   if (!options.skipStatusTransition) {
     await db.prepare("UPDATE ct_issues SET status = 'summarizing' WHERE id = ? AND status = 'collecting'").bind(issueId).run()
   }
+  await registerContributor(db, input.author_id)
   return meta.last_row_id
 }
 
@@ -486,8 +500,8 @@ export async function deleteMaterial(db: D1Database, id: number): Promise<void> 
 }
 
 const BRIEFING_BASE_COLUMNS = 'id, issue_id, consensus, disputes, positions, narrative, opinion_prompt, version, created_at, abuse_flagged'
-const BRIEFING_PUBLIC_COLUMNS = `${BRIEFING_BASE_COLUMNS}, ${PUBLIC_AUTHOR_COLUMNS}`
-const BRIEFING_ADMIN_COLUMNS = `${BRIEFING_BASE_COLUMNS}, ${PRIVATE_AUTHOR_COLUMNS}`
+const BRIEFING_PUBLIC_COLUMNS = `${BRIEFING_BASE_COLUMNS}, ${PUBLIC_AUTHOR_COLUMNS}${contributorColumn('ct_briefings')}`
+const BRIEFING_ADMIN_COLUMNS = `${BRIEFING_BASE_COLUMNS}, ${PRIVATE_AUTHOR_COLUMNS}${contributorColumn('ct_briefings')}`
 
 export async function getLatestBriefing(db: D1Database, issueId: number): Promise<Briefing | null> {
   return db.prepare(`SELECT ${BRIEFING_PUBLIC_COLUMNS} FROM ct_briefings WHERE issue_id = ? AND abuse_flagged IN (0, 1) ORDER BY version DESC LIMIT 1`).bind(issueId).first<Briefing>()
@@ -576,6 +590,7 @@ export async function createBriefing(
   if (!options.skipStatusTransition) {
     await db.prepare("UPDATE ct_issues SET status = 'published' WHERE id = ? AND status IN ('collecting', 'summarizing')").bind(issueId).run()
   }
+  await registerContributor(db, author.author_id)
   return inserted.version
 }
 
@@ -616,8 +631,8 @@ export async function updateLatestBriefing(
 }
 
 const OPINION_BASE_COLUMNS = 'id, issue_id, summary, created_at, abuse_flagged'
-const OPINION_PUBLIC_COLUMNS = 'id, issue_id, CASE WHEN abuse_flagged = 3 THEN NULL ELSE summary END AS summary, created_at, abuse_flagged, ' + PUBLIC_AUTHOR_COLUMNS
-const OPINION_ADMIN_COLUMNS = `${OPINION_BASE_COLUMNS}, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}`
+const OPINION_PUBLIC_COLUMNS = 'id, issue_id, CASE WHEN abuse_flagged = 3 THEN NULL ELSE summary END AS summary, created_at, abuse_flagged, ' + PUBLIC_AUTHOR_COLUMNS + contributorColumn('ct_opinions')
+const OPINION_ADMIN_COLUMNS = `${OPINION_BASE_COLUMNS}, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}${contributorColumn('ct_opinions')}`
 
 export interface OpinionExportRow {
   id: number
@@ -629,6 +644,7 @@ export interface OpinionExportRow {
 }
 
 interface OpinionVoteRow {
+  author_public_id?: string | null
   id: number
   issue_id: number
   summary: string | null
@@ -640,6 +656,7 @@ interface OpinionVoteRow {
   show_email?: AuthorVisibility
   terms_version?: string | null
   terms_accepted_at?: string | null
+  response_count: number | null
   vote_agree: number | null
   vote_disagree: number | null
   vote_pass: number | null
@@ -668,7 +685,10 @@ function opinionVoteCte(voteScope: 'issue' | 'opinion'): string {
   )`
 }
 
+const OPINION_RESPONSE_COUNT = 'COALESCE(vc.agree_count, 0) + COALESCE(vc.disagree_count, 0) + COALESCE(vc.pass_count, 0) + CASE WHEN o.author_id IS NOT NULL THEN 1 ELSE 0 END'
+
 const OPINION_VOTE_FIELDS = `
+  CASE WHEN o.abuse_flagged IN (0, 1) THEN ${OPINION_RESPONSE_COUNT} ELSE NULL END AS response_count,
   CASE WHEN params.viewer_id IS NOT NULL AND o.abuse_flagged IN (0, 1)
       AND (o.author_id = params.viewer_id OR vv.opinion_id IS NOT NULL)
     THEN COALESCE(vc.agree_count, 0) + CASE WHEN o.author_id IS NOT NULL THEN 1 ELSE 0 END ELSE NULL END AS vote_agree,
@@ -687,6 +707,7 @@ const OPINION_VOTE_FIELDS = `
 
 function normalizeOpinionVoteState(row: OpinionVoteRow): OpinionVoteState {
   return {
+    response_count: typeof row.response_count === 'number' ? row.response_count : null,
     vote_agree: typeof row.vote_agree === 'number' ? row.vote_agree : null,
     vote_disagree: typeof row.vote_disagree === 'number' ? row.vote_disagree : null,
     vote_pass: typeof row.vote_pass === 'number' ? row.vote_pass : null,
@@ -705,6 +726,7 @@ function normalizeOpinionVote(row: OpinionVoteRow): OpinionWithVote {
     created_at: row.created_at,
     author_name: row.author_name,
     author_email: row.author_email,
+    author_public_id: row.author_public_id ?? null,
     abuse_flagged: row.abuse_flagged,
     ...normalizeOpinionVoteState(row),
   }
@@ -721,16 +743,14 @@ function normalizeOpinionAuthorVote(row: OpinionVoteRow): OpinionWithAuthorAndVo
 }
 
 function opinionVoteOrder(sort: 'recent' | 'responses'): string {
-  return sort === 'responses'
-    ? 'COALESCE(vc.agree_count, 0) + COALESCE(vc.disagree_count, 0) + COALESCE(vc.pass_count, 0) + CASE WHEN o.author_id IS NOT NULL THEN 1 ELSE 0 END DESC, o.created_at DESC, o.id DESC'
-    : 'o.created_at DESC, o.id DESC'
+  return sort === 'responses' ? `${OPINION_RESPONSE_COUNT} DESC, o.created_at DESC, o.id DESC` : 'o.created_at DESC, o.id DESC'
 }
 
 export async function listOpinionsForViewer(db: D1Database, issueId: number, viewerId: string | null, sort: 'recent' | 'responses' = 'recent'): Promise<OpinionWithVote[]> {
   const query = `${opinionVoteCte('issue')}
     SELECT o.id, o.issue_id, CASE WHEN o.abuse_flagged = 3 THEN NULL ELSE o.summary END AS summary,
       o.created_at, o.abuse_flagged, o.author_name,
-      CASE WHEN o.show_email = 1 THEN o.author_email ELSE NULL END AS author_email,
+      CASE WHEN o.show_email = 1 THEN o.author_email ELSE NULL END AS author_email${contributorColumn('o')},
       ${OPINION_VOTE_FIELDS}
     FROM ct_opinions o CROSS JOIN params
     LEFT JOIN viewer_vote vv ON vv.opinion_id = o.id
@@ -744,7 +764,7 @@ export async function listOpinionsForViewer(db: D1Database, issueId: number, vie
 export async function listOpinionsWithAuthorForViewer(db: D1Database, issueId: number, viewerId: string | null, sort: 'recent' | 'responses' = 'recent'): Promise<OpinionWithAuthorAndVote[]> {
   const query = `${opinionVoteCte('issue')}
     SELECT o.id, o.issue_id, o.summary, o.created_at, o.abuse_flagged,
-      o.author_id, o.author_name, o.author_email, o.show_email, o.terms_version, o.terms_accepted_at,
+      o.author_id, o.author_name, o.author_email, o.show_email, o.terms_version, o.terms_accepted_at${contributorColumn('o')},
       ${OPINION_VOTE_FIELDS}
     FROM ct_opinions o CROSS JOIN params
     LEFT JOIN viewer_vote vv ON vv.opinion_id = o.id
@@ -812,6 +832,40 @@ export async function listOpinionsForExport(db: D1Database, issueId: number): Pr
   return results ?? []
 }
 
+export async function getOpinionSynthesisSnapshot(db: D1Database, issueId: number, opinionLimit: number, voteLimit: number) {
+  // D1 batch 讓議題、陳述與投票以同一資料庫快照讀取；超過上限時不可用截斷資料推論分群。
+  const [issue, opinions, votes] = await db.batch<Record<string, unknown>>([
+    db.prepare(`SELECT COALESCE(s.version, 0) AS version FROM ct_issues i
+      LEFT JOIN ct_opinion_synthesis_sources s ON s.issue_id = i.id WHERE i.id = ? AND i.abuse_flagged = 0`).bind(issueId),
+    db.prepare(`SELECT id, CASE WHEN length(summary) <= 12000 THEN summary ELSE '' END AS body, author_id AS authorId FROM ct_opinions
+      WHERE issue_id = ? AND abuse_flagged = 0 AND length(summary) > 0 ORDER BY id LIMIT ?`).bind(issueId, opinionLimit + 1),
+    db.prepare(`SELECT v.opinion_id AS opinionId, v.voter_id AS voterId, v.value
+      FROM ct_opinions o JOIN ct_opinion_votes v ON v.opinion_id = o.id
+      WHERE o.issue_id = ? AND o.abuse_flagged = 0 AND length(o.summary) > 0
+      ORDER BY v.opinion_id, v.voter_id LIMIT ?`).bind(issueId, voteLimit + 1),
+  ])
+  const sourceVersion = issue?.results[0]?.version
+  if (typeof sourceVersion !== 'number') return null
+  return {
+    sourceVersion,
+    opinions: (opinions?.results ?? []).flatMap(row =>
+      typeof row.id === 'number' && typeof row.body === 'string' && (typeof row.authorId === 'string' || row.authorId === null)
+        ? [{ id: row.id, body: row.body, authorId: row.authorId }]
+        : []
+    ),
+    votes: (votes?.results ?? []).flatMap<{ opinionId: number; voterId: string; value: OpinionVoteValue }>(row =>
+      typeof row.opinionId === 'number' && typeof row.voterId === 'string' && (row.value === -1 || row.value === 0 || row.value === 1)
+        ? [{ opinionId: row.opinionId, voterId: row.voterId, value: row.value }]
+        : []
+    ),
+  }
+}
+
+export async function getOpinionSynthesisIssueId(db: D1Database, opinionId: number): Promise<number | null> {
+  const row = await db.prepare('SELECT issue_id FROM ct_opinions WHERE id = ? AND abuse_flagged = 0').bind(opinionId).first<{ issue_id: number }>()
+  return row?.issue_id ?? null
+}
+
 export async function listOpinions(db: D1Database, issueId: number): Promise<Opinion[]> {
   const { results } = await db
     .prepare(`SELECT ${OPINION_PUBLIC_COLUMNS} FROM ct_opinions WHERE issue_id = ? AND abuse_flagged IN (0, 1, 3) ORDER BY created_at DESC, id DESC`)
@@ -841,6 +895,7 @@ export async function createOpinion(
     )
     .bind(issueId, input.summary, input.author_id, input.author_name, input.author_email, input.show_email ? 1 : 0, input.terms_version, options.moderationHidden ? 3 : 0)
     .run()
+  await registerContributor(db, input.author_id)
   // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。
   if (!options.moderationHidden) {
@@ -852,6 +907,46 @@ export async function createOpinion(
 export async function deleteOpinion(db: D1Database, id: number): Promise<void> {
   await db.prepare('DELETE FROM ct_opinion_votes WHERE opinion_id = ?').bind(id).run()
   await db.prepare('DELETE FROM ct_opinions WHERE id = ?').bind(id).run()
+}
+
+/** 同帳號的併發請求不會換掉既有公開網址。 */
+export async function registerContributor(db: D1Database, userId: string): Promise<void> {
+  await db.prepare('INSERT INTO ct_contributors (user_id, public_id) VALUES (?, lower(hex(randomblob(16)))) ON CONFLICT(user_id) DO NOTHING').bind(userId).run()
+}
+
+export async function getContributorPublicId(db: D1Database, userId: string): Promise<string | null> {
+  const row = await db.prepare('SELECT public_id FROM ct_contributors WHERE user_id = ?').bind(userId).first<{ public_id: string }>()
+  return row?.public_id ?? null
+}
+
+export async function getContributorUserId(db: D1Database, publicId: string): Promise<string | null> {
+  const row = await db.prepare('SELECT user_id FROM ct_contributors WHERE public_id = ?').bind(publicId).first<{ user_id: string }>()
+  return row?.user_id ?? null
+}
+
+/** 來源現況即公開軌跡：不保留刪除或隱藏內容的名稱與計數，也不讀私有 AI 帳本。 */
+export async function listContributions(db: D1Database, userId: string): Promise<Contribution[]> {
+  const { results } = await db
+    .prepare(`
+    SELECT 'issue' AS kind, id, id AS issue_id, title, created_at, NULL AS version
+    FROM ct_issues WHERE author_id = ? AND abuse_flagged = 0
+    UNION ALL
+    SELECT 'material', m.id, m.issue_id, m.source_name, m.created_at, NULL
+    FROM ct_materials m JOIN ct_issues i ON i.id = m.issue_id
+    WHERE m.author_id = ? AND m.abuse_flagged = 0 AND i.abuse_flagged = 0
+    UNION ALL
+    SELECT 'briefing', b.id, b.issue_id, i.title, b.created_at, b.version
+    FROM ct_briefings b JOIN ct_issues i ON i.id = b.issue_id
+    WHERE b.author_id = ? AND b.abuse_flagged = 0 AND i.abuse_flagged = 0
+    UNION ALL
+    SELECT 'opinion', o.id, o.issue_id, i.title, o.created_at, NULL
+    FROM ct_opinions o JOIN ct_issues i ON i.id = o.issue_id
+    WHERE o.author_id = ? AND o.abuse_flagged = 0 AND i.abuse_flagged = 0
+    ORDER BY created_at DESC, kind ASC, id DESC
+  `)
+    .bind(userId, userId, userId, userId)
+    .all<Contribution>()
+  return results ?? []
 }
 
 export async function getIssueDetail(

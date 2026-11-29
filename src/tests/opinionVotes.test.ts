@@ -41,6 +41,7 @@ describe('opinion vote queries', () => {
   it('runs the issue-scoped aggregate against SQLite and preserves vote visibility', async () => {
     const sqlite = new DatabaseSync(':memory:')
     sqlite.exec(`
+      CREATE TABLE ct_contributors (user_id TEXT PRIMARY KEY, public_id TEXT UNIQUE);
       CREATE TABLE ct_opinions (
         id INTEGER PRIMARY KEY, issue_id INTEGER NOT NULL, summary TEXT, created_at TEXT,
         abuse_flagged INTEGER NOT NULL, author_id TEXT, author_name TEXT, author_email TEXT,
@@ -117,6 +118,7 @@ describe('opinion vote queries', () => {
       [
         { author_id: 'author', abuse_flagged: 0 },
         {
+          response_count: 3,
           vote_agree: 2,
           vote_disagree: 1,
           vote_pass: 0,
@@ -129,7 +131,7 @@ describe('opinion vote queries', () => {
       []
     )
     const result = await upsertOpinionVote(db, 4, 'voter', 1)
-    expect(result).toEqual({ state: { vote_agree: 2, vote_disagree: 1, vote_pass: 0, my_vote: 1, can_view_vote_distribution: true, can_vote: true, is_author: false } })
+    expect(result).toEqual({ state: { response_count: 3, vote_agree: 2, vote_disagree: 1, vote_pass: 0, my_vote: 1, can_view_vote_distribution: true, can_vote: true, is_author: false } })
     expect(sql.some(query => query.includes('ON CONFLICT(opinion_id, voter_id) DO UPDATE'))).toBe(true)
     expect(sql[2]).toContain('WHERE opinion_id = ?')
     expect(binds[2]).toEqual(['voter', 4, 4])

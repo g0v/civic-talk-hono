@@ -1,15 +1,18 @@
 import { renderToString } from '@vue/server-renderer'
-import { createSSRApp } from 'vue'
-import { describe, expect, it } from 'vite-plus/test'
+import { createSSRApp, ref } from 'vue'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import * as viewerRoleState from '../composables/useViewerRole'
 import { provideI18n } from '../l10n'
 import { messages } from '../l10n/zh-TW'
 import IssueView from '../views/Issue.vue'
 
 describe('Issue SSR', () => {
-  const renderBrowseOpinion = async (summary: string) => {
+  const renderBrowseOpinion = async (summary: string, view: 'card' | 'list' = 'list') => {
     const app = createSSRApp(IssueView, {
       issueId: 1,
+      initialStep: 'comments',
       initialCommentAction: 'browse',
+      initialCommentView: view,
       initialDetail: {
         issue: {
           id: 1,
@@ -44,6 +47,32 @@ describe('Issue SSR', () => {
     provideI18n(app, 'zh-TW')
     return renderToString(app)
   }
+  it.each(['citizen', 'volunteer'] as const)('keeps Opinions current in the %s briefing navigation', async role => {
+    const state = viewerRoleState.useViewerRole()
+    const roleStub = vi.spyOn(viewerRoleState, 'useViewerRole').mockReturnValue({ ...state, viewerRole: ref(role) })
+    let html: string
+    try {
+      html = await renderBrowseOpinion('測試意見')
+    } finally {
+      roleStub.mockRestore()
+    }
+
+    const nav = html.match(/<nav\b[^>]*class="issue-briefing-tabs"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? ''
+    const tabs = Array.from(nav.matchAll(/<button\b([^>]*)>([^<]*)<\/button>/g), ([, attributes, label]) => ({
+      label: label.trim(),
+      current: attributes.includes('aria-current="page"'),
+    }))
+
+    expect(tabs).toEqual([
+      { label: messages.issue_tab_overview, current: false },
+      { label: messages.issue_tab_consensus, current: false },
+      { label: messages.issue_tab_disputes, current: false },
+      { label: messages.issue_tab_positions, current: false },
+      ...(role === 'volunteer' ? [{ label: messages.issue_tab_actions, current: false }] : []),
+      { label: messages.issue_tab_opinions, current: true },
+    ])
+  })
+
   it('renders an issue page with i18n helpers available', async () => {
     const app = createSSRApp(IssueView, {
       issueId: 1,
@@ -80,6 +109,49 @@ describe('Issue SSR', () => {
     expect(html).toContain('aria-label="議題說明輪播"')
     expect((html.match(/class="carousel__slide/g) ?? []).length).toBe(4)
     expect(html).not.toContain('class="tabs"')
+  })
+
+  it.each([0, 3])('only renders issue description Markdown when the issue is public (abuse flag %i)', async abuseFlag => {
+    const app = createSSRApp(IssueView, {
+      issueId: 1,
+      initialDetail: {
+        issue: {
+          id: 1,
+          title: '測試議題',
+          description: '[參考資料](https://example.com/issue-context)\n<iframe src="/not-markdown"></iframe>\n![圖片](/not-markdown.png)\n[不安全連結](data:text/html,unsafe)',
+          status: 'collecting',
+          tags: [],
+          created_at: '2026-08-17 00:00:00',
+          abuse_flagged: abuseFlag,
+        },
+        materials: [],
+        briefing: null,
+        opinions: [],
+      },
+    })
+    provideI18n(app, 'zh-TW')
+
+    const html = await renderToString(app)
+
+    if (abuseFlag === 0) {
+      expect(html).toContain('<a href="https://example.com/issue-context">參考資料</a>')
+      expect(html).toContain('&lt;iframe')
+      expect(html).not.toContain('/not-markdown.png')
+    } else {
+      expect(html).not.toContain('issue-context')
+      expect(html).not.toContain('/not-markdown')
+    }
+    expect(html).not.toContain('<iframe')
+    expect(html).not.toContain('href="data:')
+  })
+
+  it('keeps the card view deterministic until viewer-aware data is ready for hydration', async () => {
+    const summary = 'SSR must not pick a random opinion'
+    const html = await renderBrowseOpinion(summary, 'card')
+    expect(html).not.toContain(summary)
+    expect(html).toContain('role="status"')
+    expect(html).not.toContain('role="progressbar"')
+    expect(html).not.toContain('id="opinion-1"')
   })
   it.each([0, 2])('shows the total opinion count (%i) before browsing, independent of search', async count => {
     const app = createSSRApp(IssueView, {
@@ -160,6 +232,7 @@ describe('Issue SSR', () => {
     const app = createSSRApp(IssueView, {
       issueId: 1,
       initialCommentAction: 'browse',
+      initialCommentView: 'list',
       initialDetail: {
         issue: {
           id: 1,

@@ -4,8 +4,11 @@ import { Carousel, Navigation, Pagination, Slide } from 'vue3-carousel'
 import AppHeader from '../components/AppHeader.vue'
 import AppFooter from '../components/AppFooter.vue'
 import AuthorEmailLink from '../components/AuthorEmailLink.vue'
+import AuthorName from '../components/AuthorName.vue'
 import LongTextContent from '../components/LongTextContent.vue'
 import OpinionVote from '../components/OpinionVote.vue'
+import OpinionDeck from '../components/OpinionDeck.vue'
+import OpinionSynthesis from '../components/OpinionSynthesis.vue'
 import SignInButtons from '../components/SignInButtons.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import Toast from '../components/Toast.vue'
@@ -23,14 +26,17 @@ import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 import {
   parseIssueBriefingSlide,
   parseIssueCommentAction,
+  parseIssueCommentView,
   parseIssueOpinionAnchor,
   parseIssueStep,
   writeIssueBriefingSlide,
   writeIssueCommentAction,
   writeIssueCommentSearch,
+  writeIssueCommentView,
   writeIssueOpinionAnchor,
   writeIssueStep,
   type IssueCommentAction,
+  type IssueCommentView,
   type IssueStep,
 } from '../lib/issueNavigation'
 
@@ -45,7 +51,9 @@ const props = defineProps<{
   initialStep?: IssueStep | null
   initialBriefingSlide?: number
   initialCommentAction?: IssueCommentAction
+  initialCommentView?: IssueCommentView
   initialCommentSearch?: string
+  opinionSynthesisEnabled?: boolean
 }>()
 
 const showEvidenceSummary = import.meta.env.DEV
@@ -59,12 +67,17 @@ const materials = ref<Material[]>(props.initialDetail?.materials ?? [])
 const eligibleMaterialCount = computed(() => materials.value.reduce((count, material) => count + Number(material.abuse_flagged === 0), 0))
 const canSummarize = computed(() => eligibleMaterialCount.value >= 2)
 const briefing = ref<Briefing | null>(props.initialDetail?.briefing ?? null)
-const opinions = ref<Opinion[]>(props.initialDetail?.opinions ?? [])
+const opinions = ref<Array<Opinion & Partial<OpinionVoteState>>>(props.initialDetail?.opinions ?? [])
 const opinionSort = ref<'recent' | 'responses'>('recent')
 const opinionsLoading = ref(false)
+const viewerOpinionsReady = ref(false)
+const opinionsError = ref(false)
 const loading = ref(!props.initialDetail)
 const activeStep = ref<IssueStep | null>(props.initialStep ?? null)
 const commentAction = ref<IssueCommentAction>(props.initialCommentAction ?? 'start')
+const selectedCommentView = ref<IssueCommentView>(props.initialCommentView ?? 'card')
+const commentView = computed(() => (selectedCommentView.value === 'synthesis' && !props.opinionSynthesisEnabled ? 'card' : selectedCommentView.value))
+const opinionCardToggle = ref<HTMLButtonElement | null>(null)
 const commentSearch = ref(props.initialCommentSearch ?? '')
 const lastBriefingSlideIndex = 3
 // SSR 固定公民角色；志願者的第五張在 hydration 後才還原。
@@ -78,6 +91,7 @@ const carouselI18n = computed(() => ({
   ariaNavigateToSlide: t('issue_carousel_goto'),
   itemXofY: t('issue_carousel_position'),
 }))
+const renderedDescription = computed(() => (issue.value?.abuse_flagged === 3 ? '' : renderSafeMarkdown(issue.value?.description?.trim() ?? '')))
 const renderedBriefing = computed(() => {
   const current = briefing.value
   if (!current) return null
@@ -308,6 +322,19 @@ function setIssueCommentAction(action: IssueCommentAction, replace = false) {
   updateNavigationUrl(nextUrl, replace)
 }
 
+function setIssueCommentView(view: IssueCommentView) {
+  if (view === 'synthesis' && !props.opinionSynthesisEnabled) return
+  selectedCommentView.value = view
+  if (typeof window === 'undefined') return
+  updateNavigationUrl(writeIssueCommentView(window.location.href, view))
+}
+
+async function voteFromSynthesis() {
+  setIssueCommentView('card')
+  await nextTick()
+  opinionCardToggle.value?.focus()
+}
+
 function syncCommentSearch() {
   if (typeof window === 'undefined') return
   const nextUrl = writeIssueCommentSearch(window.location.href, commentSearch.value)
@@ -316,12 +343,13 @@ function syncCommentSearch() {
 
 function rememberOpinionPosition(id: number) {
   if (typeof window === 'undefined') return
-  updateNavigationUrl(writeIssueOpinionAnchor(window.location.href, id), true)
+  updateNavigationUrl(writeIssueOpinionAnchor(writeIssueCommentView(window.location.href, commentView.value), id), true)
 }
 
 async function restoreOpinionPosition() {
   const id = pendingOpinionId.value
-  if (id === null || loading.value || opinionsLoading.value || authState.value === 'loading' || activeStep.value !== 'comments' || commentAction.value !== 'browse') return
+  if (id === null || loading.value || opinionsLoading.value || authState.value === 'loading' || activeStep.value !== 'comments' || commentAction.value !== 'browse' || commentView.value !== 'list')
+    return
   const opinion = opinions.value.find(row => row.id === id)
   if (!opinion) {
     pendingOpinionId.value = null
@@ -345,6 +373,7 @@ const loginCallbackUrl = computed(() => {
   if (props.initialStep === 'comments') {
     callback = writeIssueCommentAction(callback, props.initialCommentAction ?? 'start')
     callback = writeIssueCommentSearch(callback, props.initialCommentSearch ?? '')
+    if (commentView.value !== 'synthesis' || props.initialCommentAction === 'browse') callback = writeIssueCommentView(callback, commentView.value)
   }
   return callback
 })
@@ -369,8 +398,11 @@ function handlePopState() {
   const nextStep = parseIssueStep(search)
   activeStep.value = nextStep
   commentAction.value = parseIssueCommentAction(search)
+  selectedCommentView.value = parseIssueCommentView(search, props.opinionSynthesisEnabled === true)
   commentSearch.value = new URLSearchParams(search).get('search') ?? ''
   pendingOpinionId.value = nextStep === 'comments' && commentAction.value === 'browse' ? parseIssueOpinionAnchor(window.location.hash) : null
+  // 舊登入 callback 的錨點沒有 view，繼續回到原列表中的同一則。
+  if (pendingOpinionId.value !== null && !new URLSearchParams(search).has('view')) selectedCommentView.value = 'list'
   if (!nextStep) dragThresholdReached.value = false
   carouselIndex.value = Math.min(parseIssueBriefingSlide(search), viewerRole.value === 'volunteer' ? 4 : lastBriefingSlideIndex)
 }
@@ -410,15 +442,22 @@ async function loadIssue() {
   } finally {
     loading.value = false
   }
-  if (authState.value === 'signed-in') await loadOpinions()
+  await loadOpinions()
 }
 
 async function loadOpinions(sort: 'recent' | 'responses' = opinionSort.value) {
   opinionsLoading.value = true
+  opinionsError.value = false
   try {
     const res = await fetch(`/api/issues/${props.issueId}/opinions?sort=${sort}`)
-    if (!res.ok) return
+    if (!res.ok) {
+      opinionsError.value = true
+      return
+    }
     opinions.value = (await res.json()) as Opinion[]
+    viewerOpinionsReady.value = true
+  } catch {
+    opinionsError.value = true
   } finally {
     opinionsLoading.value = false
   }
@@ -434,7 +473,7 @@ function changeOpinionSort() {
 
 async function refreshViewerOpinions() {
   await ensureAuthSession()
-  if (authState.value === 'signed-in') await loadOpinions()
+  await loadOpinions()
 }
 
 onMounted(() => {
@@ -459,7 +498,7 @@ watch(commentAction, () => {
 })
 
 watch(
-  () => [pendingOpinionId.value, opinions.value, loading.value, opinionsLoading.value, authState.value, activeStep.value, commentAction.value] as const,
+  () => [pendingOpinionId.value, opinions.value, loading.value, opinionsLoading.value, authState.value, activeStep.value, commentAction.value, commentView.value] as const,
   () => void restoreOpinionPosition(),
   { flush: 'post' }
 )
@@ -766,11 +805,12 @@ async function submitOpinion() {
             <h1 class="mt-3 mb-2 font-serif font-bold" :class="activeStep === 'comments' ? 'text-lg sm:text-xl' : 'text-xl'">
               {{ issue.abuse_flagged === 3 ? t('moderation_hidden_placeholder') : issue.title }}
             </h1>
-            <!-- <p v-if="issue.abuse_flagged !== 3 && issue.description" class="mt-0 mb-3 whitespace-pre-line text-muted">{{ issue.description }}</p> -->
             <p class="m-0 text-sm text-muted" :class="{ 'hidden sm:block': activeStep === 'comments' }" v-show="!activeStep || activeStep === 'comments'">
-              {{ t('issue_created') }} {{ formatDate(issue.created_at, locale) }} · {{ materials.length }} {{ t('issue_materials_unit') }} · {{ t('issue_author_label') }}：{{
-                issue.author_name || t('author_system')
-              }}<template v-if="issue.author_email"> <AuthorEmailLink :email="issue.author_email" :name="issue.author_name" /></template>
+              {{ t('issue_created') }} {{ formatDate(issue.created_at, locale) }} · {{ materials.length }} {{ t('issue_materials_unit') }} · {{ t('issue_author_label') }}：<AuthorName
+                :name="issue.author_name"
+                :public-id="issue.author_public_id"
+              />
+              <template v-if="issue.author_email"> <AuthorEmailLink :email="issue.author_email" :name="issue.author_name" /></template>
             </p>
             <button type="button" class="btn btn-secondary btn-sm mt-3" :class="activeStep === 'comments' ? 'hidden sm:inline-flex' : 'inline-flex'" @click="copyRssUrl">
               {{ t('issue_rss_subscribe') }}
@@ -788,13 +828,11 @@ async function submitOpinion() {
             >
               {{ t(key) }}
             </button>
-            <button
-              type="button"
-              class="issue-briefing-tab"
-              :aria-current="(viewerRole === 'volunteer' ? !activeStep && carouselIndex === 4 : activeStep === 'comments') ? 'page' : undefined"
-              @click="viewerRole === 'volunteer' ? selectBriefingSlide(4) : setIssueStep('comments')"
-            >
-              {{ t(viewerRole === 'citizen' ? 'issue_tab_opinions' : 'issue_tab_actions') }}
+            <button v-if="viewerRole === 'volunteer'" type="button" class="issue-briefing-tab" :aria-current="!activeStep && carouselIndex === 4 ? 'page' : undefined" @click="selectBriefingSlide(4)">
+              {{ t('issue_tab_actions') }}
+            </button>
+            <button type="button" class="issue-briefing-tab" :aria-current="activeStep === 'comments' ? 'page' : undefined" @click="setIssueStep('comments')">
+              {{ t('issue_tab_opinions') }}
             </button>
           </nav>
 
@@ -813,6 +851,10 @@ async function submitOpinion() {
             >
               <Slide :index="0">
                 <article class="issue-briefing-card card w-full">
+                  <div v-if="renderedDescription" class="mb-4">
+                    <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('idx_label_desc') }}</h2>
+                    <div class="markdown-content mobile-readable" v-html="renderedDescription" />
+                  </div>
                   <template v-if="!briefing">
                     <div class="alert alert-warn mb-4">{{ t('brief_no_briefing_alert') }}</div>
                     <div class="empty">
@@ -897,10 +939,10 @@ async function submitOpinion() {
                   <template v-if="briefing && briefing.abuse_flagged !== 2">
                     <p class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                       <span
-                        >{{ t('brief_version_prefix') }}{{ briefing.version }}，{{ t('brief_updated') }} {{ formatDate(briefing.created_at, locale) }} · {{ t('brief_author_label') }}：{{
-                          briefing.author_name || t('author_system')
-                        }}</span
-                      >
+                        >{{ t('brief_version_prefix') }}{{ briefing.version }}，{{ t('brief_updated') }} {{ formatDate(briefing.created_at, locale) }} · {{ t('brief_author_label') }}：<AuthorName
+                          :name="briefing.author_name"
+                          :public-id="briefing.author_public_id"
+                      /></span>
                       <AuthorEmailLink v-if="briefing.author_email" :email="briefing.author_email" :name="briefing.author_name" />
                       <button
                         v-if="briefing.positions"
@@ -962,7 +1004,7 @@ async function submitOpinion() {
               </template>
             </Carousel>
           </section>
-          <div v-else>
+          <div v-else :class="{ 'issue-browse-back': activeStep === 'comments' && commentAction === 'browse' }">
             <!-- back to issue details -->
             <div class="mb-2 flex items-center gap-3">
               <button type="button" class="btn btn-ghost btn-sm" @click="setIssueStep(null)">
@@ -1013,7 +1055,7 @@ async function submitOpinion() {
               <p v-if="m.abuse_flagged !== 2 && m.abuse_flagged !== 3" class="mt-2 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 <span>{{ formatDate(m.created_at, locale) }} · {{ m.verified_count }} {{ t('mat_contributor') }}</span>
                 <span>
-                  {{ t('mat_author_label') }}：{{ m.author_name || t('author_system') }}
+                  {{ t('mat_author_label') }}：<AuthorName :name="m.author_name" :public-id="m.author_public_id" />
                   <template v-if="m.author_email">
                     <AuthorEmailLink :email="m.author_email" :name="m.author_name" />
                   </template>
@@ -1299,104 +1341,174 @@ async function submitOpinion() {
             </template>
 
             <template v-else-if="commentAction === 'browse'">
-              <p class="mt-0 mb-2 text-sm text-muted">{{ issue.abuse_flagged === 3 ? t('moderation_hidden_placeholder') : issue.title }}</p>
-              <h2 class="mt-0 mb-6 font-serif text-xl">{{ t('op_browse_title') }}</h2>
-              <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <label class="flex w-full flex-col gap-1 text-sm text-muted sm:max-w-sm">
-                  <span class="sr-only">{{ t('op_search_placeholder') }}</span>
-                  <input v-model="commentSearch" type="search" :placeholder="t('op_search_placeholder')" :aria-label="t('op_search_placeholder')" @input="syncCommentSearch" />
-                </label>
-                <div class="flex flex-wrap items-center gap-3">
-                  <label class="flex items-center gap-2 text-sm text-muted">
-                    <span>{{ t('op_sort_label') }}</span>
-                    <select v-model="opinionSort" class="rounded border border-border bg-transparent px-2 py-1 text-base sm:text-sm" @change="changeOpinionSort">
-                      <option value="recent">{{ t('op_sort_recent') }}</option>
-                      <option value="responses">{{ t('op_sort_responses') }}</option>
-                    </select>
+              <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 class="m-0 font-serif text-xl">{{ t('op_start_title') }}</h2>
+                <div class="flex flex-wrap gap-2" role="group" :aria-label="t('op_view_label')">
+                  <button
+                    ref="opinionCardToggle"
+                    type="button"
+                    class="opinion-view-toggle btn btn-secondary btn-sm min-h-11"
+                    :aria-pressed="commentView === 'card'"
+                    @click="setIssueCommentView('card')"
+                  >
+                    {{ t('op_card_view') }}
+                  </button>
+                  <button type="button" class="opinion-view-toggle btn btn-secondary btn-sm min-h-11" :aria-pressed="commentView === 'list'" @click="setIssueCommentView('list')">
+                    {{ t('op_list_view') }}
+                  </button>
+                  <button
+                    v-if="opinionSynthesisEnabled"
+                    type="button"
+                    class="opinion-view-toggle btn btn-secondary btn-sm min-h-11"
+                    :aria-pressed="commentView === 'synthesis'"
+                    @click="setIssueCommentView('synthesis')"
+                  >
+                    {{ t('opinion_synthesis_view') }}
+                  </button>
+                </div>
+              </div>
+              <OpinionDeck
+                v-if="commentView === 'card' && activeStep === 'comments'"
+                :opinions="opinions"
+                :ready="viewerOpinionsReady && !opinionsLoading"
+                :error="opinionsError"
+                :callback-url="writeIssueCommentView(loginCallbackUrl, 'card')"
+                :initial-opinion-id="pendingOpinionId"
+                @update="updateOpinionVote"
+                @compose="setIssueCommentAction('commit')"
+                @retry="loadOpinions()"
+                @sign-in-required="rememberOpinionPosition"
+              />
+              <OpinionSynthesis
+                v-else-if="opinionSynthesisEnabled && commentView === 'synthesis' && activeStep === 'comments'"
+                :issue-id="issueId"
+                @vote="voteFromSynthesis"
+                @compose="setIssueCommentAction('commit')"
+              />
+              <template v-else-if="commentView === 'list'">
+                <p class="mt-0 mb-2 text-sm text-muted">{{ issue.abuse_flagged === 3 ? t('moderation_hidden_placeholder') : issue.title }}</p>
+                <h3 class="mt-0 mb-6 font-serif text-lg">{{ t('op_browse_title') }}</h3>
+                <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <label class="flex w-full flex-col gap-1 text-sm text-muted sm:max-w-sm">
+                    <span class="sr-only">{{ t('op_search_placeholder') }}</span>
+                    <input v-model="commentSearch" type="search" :placeholder="t('op_search_placeholder')" :aria-label="t('op_search_placeholder')" @input="syncCommentSearch" />
                   </label>
-                  <a v-if="authState === 'signed-in'" :href="`/api/issues/${issueId}/opinions/comments.csv`" class="btn btn-secondary btn-sm" download>
-                    {{ t('op_download_csv_btn') }}
-                  </a>
-                  <span v-else-if="authState === 'anonymous'" class="text-sm text-muted">{{ t('op_csv_login_required') }}</span>
-                  <a href="https://make.vtaiwan.tw" class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer">
-                    <span aria-hidden="true">💭</span>
-                    {{ t('op_opinion_synthesizer_btn') }}
-                  </a>
-                  <span v-if="opinionsLoading" class="text-sm text-muted">{{ t('loading') }}</span>
-                </div>
-              </div>
-              <div v-if="!filteredOpinions.length" class="empty">
-                <span v-if="opinionsLoading" class="text-sm text-muted">{{ t('loading') }}</span>
-                <div v-else class="empty-icon">💬</div>
-                {{ t('op_empty') }}
-              </div>
-              <template v-else>
-                <h3 class="mb-4 font-medium">{{ t('op_count_prefix') }}{{ filteredOpinions.length }}{{ t('op_count_suffix') }}</h3>
-                <div v-for="o in filteredOpinions" :id="`opinion-${o.id}`" :key="o.id" class="card mb-4">
-                  <!-- 已確認違規（2）：完全隱藏，無展開選項 -->
-                  <p v-if="o.abuse_flagged === 2" class="m-0 py-1 text-sm text-red">{{ t('flagged_confirmed') }}</p>
-                  <!-- AI 審查違規（3）：只顯示不可展開的佔位，不洩漏內容 -->
-                  <p v-else-if="o.abuse_flagged === 3" class="m-0 py-1 text-sm text-muted">{{ t('moderation_hidden_placeholder') }}</p>
-                  <!-- 待審核（1）：折疊 + 可展開 -->
-                  <div v-else-if="o.abuse_flagged === 1 && !expandedFlagged.has(`opinion-${o.id}`)" class="mb-2">
-                    <div class="alert alert-warn flex items-center justify-between gap-2 py-2">
-                      <span class="text-sm">{{ t('flagged_warning') }}</span>
-                      <button type="button" class="btn btn-ghost btn-sm shrink-0" @click="toggleFlagged('opinion', o.id)">
-                        {{ t('flagged_expand_btn') }}
-                      </button>
-                    </div>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <label class="flex items-center gap-2 text-sm text-muted">
+                      <span>{{ t('op_sort_label') }}</span>
+                      <select v-model="opinionSort" class="rounded border border-border bg-transparent px-2 py-1 text-base sm:text-sm" @change="changeOpinionSort">
+                        <option value="recent">{{ t('op_sort_recent') }}</option>
+                        <option value="responses">{{ t('op_sort_responses') }}</option>
+                      </select>
+                    </label>
+                    <a v-if="authState === 'signed-in'" :href="`/api/issues/${issueId}/opinions/comments.csv`" class="btn btn-secondary btn-sm" download>
+                      {{ t('op_download_csv_btn') }}
+                    </a>
+                    <span v-else-if="authState === 'anonymous'" class="text-sm text-muted">{{ t('op_csv_login_required') }}</span>
+                    <a href="https://make.vtaiwan.tw" class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer">
+                      <span aria-hidden="true">💭</span>
+                      {{ t('op_opinion_synthesizer_btn') }}
+                    </a>
+                    <span v-if="opinionsLoading" class="text-sm text-muted">{{ t('loading') }}</span>
                   </div>
-                  <!-- 正常或待審核已展開：顯示內容 -->
-                  <template v-if="o.abuse_flagged !== 2 && o.abuse_flagged !== 3 && (!o.abuse_flagged || expandedFlagged.has(`opinion-${o.id}`))">
-                    <div v-if="o.abuse_flagged === 1" class="mb-1 flex items-center justify-between gap-2">
-                      <span class="text-xs text-amber-600">{{ t('flagged_warning') }}</span>
-                      <button type="button" class="btn btn-ghost btn-sm shrink-0 text-xs" @click="toggleFlagged('opinion', o.id)">
-                        {{ t('flagged_collapse_btn') }}
-                      </button>
-                    </div>
-                    <p class="mt-0 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                      <span>{{ formatDate(o.created_at, locale) }}</span>
-                      <span>
-                        {{ t('op_author_label') }}：{{ o.author_name || t('author_system') }}
-                        <template v-if="o.author_email">
-                          <AuthorEmailLink :email="o.author_email" :name="o.author_name" />
-                        </template>
-                      </span>
-                      <a :href="`/issues/${issueId}/comment/${o.id}`" class="text-xs text-muted hover:underline"> 🔗 {{ t('card_permalink') }} </a>
-                      <button v-if="authState === 'signed-in' && !o.abuse_flagged" type="button" class="ml-auto text-xs text-muted hover:text-red" @click="openReport('opinion', o.id)">
-                        {{ t('report_btn') }}
-                      </button>
-                    </p>
-                    <button
-                      v-if="isLongOpinion(o.summary) && !expandedOpinions.has(o.id)"
-                      type="button"
-                      class="markdown-content mobile-readable w-full cursor-pointer text-left text-muted hover:text-teal"
-                      aria-expanded="false"
-                      @click="toggleOpinion(o.id)"
-                    >
-                      {{ opinionPreview(o.summary) }}
-                    </button>
-                    <div
-                      v-else-if="isLongOpinion(o.summary)"
-                      class="markdown-content mobile-readable cursor-pointer"
-                      v-html="renderedOpinions.get(o.id) ?? ''"
-                      aria-expanded="true"
-                      role="button"
-                      tabindex="0"
-                      @click="toggleOpinion(o.id)"
-                      @keydown.enter.prevent="toggleOpinion(o.id)"
-                    />
-                    <div v-else class="markdown-content mobile-readable" v-html="renderedOpinions.get(o.id) ?? ''" />
-                    <OpinionVote
-                      v-if="!isLongOpinion(o.summary) || expandedOpinions.has(o.id)"
-                      :opinion="o"
-                      :expanded="(o.abuse_flagged !== 1 || expandedFlagged.has(`opinion-${o.id}`)) && (expandedOpinions.has(o.id) || !isLongOpinion(o.summary))"
-                      :callback-url="writeIssueOpinionAnchor(loginCallbackUrl, o.id)"
-                      @update="updateOpinionVote(o.id, $event)"
-                      @sign-in-required="rememberOpinionPosition(o.id)"
-                    />
-                  </template>
                 </div>
+                <div v-if="!filteredOpinions.length" class="empty">
+                  <span v-if="opinionsLoading" class="text-sm text-muted">{{ t('loading') }}</span>
+                  <div v-else class="empty-icon">💬</div>
+                  {{ t('op_empty') }}
+                </div>
+                <template v-else>
+                  <h3 class="mb-4 font-medium">{{ t('op_count_prefix') }}{{ filteredOpinions.length }}{{ t('op_count_suffix') }}</h3>
+                  <div v-for="o in filteredOpinions" :id="`opinion-${o.id}`" :key="o.id" class="card mb-4">
+                    <!-- 已確認違規（2）：完全隱藏，無展開選項 -->
+                    <p v-if="o.abuse_flagged === 2" class="m-0 py-1 text-sm text-red">{{ t('flagged_confirmed') }}</p>
+                    <!-- AI 審查違規（3）：只顯示不可展開的佔位，不洩漏內容 -->
+                    <p v-else-if="o.abuse_flagged === 3" class="m-0 py-1 text-sm text-muted">{{ t('moderation_hidden_placeholder') }}</p>
+                    <!-- 待審核（1）：折疊 + 可展開 -->
+                    <div v-else-if="o.abuse_flagged === 1 && !expandedFlagged.has(`opinion-${o.id}`)" class="mb-2">
+                      <div class="alert alert-warn flex items-center justify-between gap-2 py-2">
+                        <span class="text-sm">{{ t('flagged_warning') }}</span>
+                        <button type="button" class="btn btn-ghost btn-sm shrink-0" @click="toggleFlagged('opinion', o.id)">
+                          {{ t('flagged_expand_btn') }}
+                        </button>
+                      </div>
+                    </div>
+                    <!-- 正常或待審核已展開：顯示內容 -->
+                    <template v-if="o.abuse_flagged !== 2 && o.abuse_flagged !== 3 && (!o.abuse_flagged || expandedFlagged.has(`opinion-${o.id}`))">
+                      <div v-if="o.abuse_flagged === 1" class="mb-1 flex items-center justify-between gap-2">
+                        <span class="text-xs text-amber-600">{{ t('flagged_warning') }}</span>
+                        <button type="button" class="btn btn-ghost btn-sm shrink-0 text-xs" @click="toggleFlagged('opinion', o.id)">
+                          {{ t('flagged_collapse_btn') }}
+                        </button>
+                      </div>
+                      <p class="mt-0 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                        <span>{{ formatDate(o.created_at, locale) }}</span>
+                        <span>
+                          {{ t('op_author_label') }}：<AuthorName :name="o.author_name" :public-id="o.author_public_id" />
+                          <template v-if="o.author_email">
+                            <AuthorEmailLink :email="o.author_email" :name="o.author_name" />
+                          </template>
+                        </span>
+                        <a :href="`/issues/${issueId}/comment/${o.id}`" class="text-xs text-muted hover:underline"> 🔗 {{ t('card_permalink') }} </a>
+                        <button v-if="authState === 'signed-in' && !o.abuse_flagged" type="button" class="ml-auto text-xs text-muted hover:text-red" @click="openReport('opinion', o.id)">
+                          {{ t('report_btn') }}
+                        </button>
+                      </p>
+                      <button
+                        v-if="isLongOpinion(o.summary) && !expandedOpinions.has(o.id)"
+                        type="button"
+                        class="markdown-content mobile-readable w-full cursor-pointer text-left text-muted hover:text-teal"
+                        aria-expanded="false"
+                        @click="toggleOpinion(o.id)"
+                      >
+                        {{ opinionPreview(o.summary) }}
+                      </button>
+                      <div
+                        v-else-if="isLongOpinion(o.summary)"
+                        class="markdown-content mobile-readable cursor-pointer"
+                        v-html="renderedOpinions.get(o.id) ?? ''"
+                        aria-expanded="true"
+                        role="button"
+                        tabindex="0"
+                        @click="toggleOpinion(o.id)"
+                        @keydown.enter.prevent="toggleOpinion(o.id)"
+                      />
+                      <div v-else class="markdown-content mobile-readable" v-html="renderedOpinions.get(o.id) ?? ''" />
+                      <OpinionVote
+                        v-if="!isLongOpinion(o.summary) || expandedOpinions.has(o.id)"
+                        :opinion="o"
+                        :expanded="(o.abuse_flagged !== 1 || expandedFlagged.has(`opinion-${o.id}`)) && (expandedOpinions.has(o.id) || !isLongOpinion(o.summary))"
+                        :callback-url="writeIssueOpinionAnchor(loginCallbackUrl, o.id)"
+                        @update="updateOpinionVote(o.id, $event)"
+                        @sign-in-required="rememberOpinionPosition(o.id)"
+                      />
+                      <div v-if="typeof o.response_count === 'number'" class="mt-3 flex justify-end">
+                        <span
+                          role="img"
+                          :aria-label="t('op_response_count_label', { count: o.response_count })"
+                          :title="t('op_response_count_label', { count: o.response_count })"
+                          class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-muted"
+                        >
+                          <svg
+                            class="h-4 w-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                            focusable="false"
+                          >
+                            <path d="M2.25 12s3.5-6 9.75-6 9.75 6 9.75 6-3.5 6-9.75 6-9.75-6-9.75-6Z" />
+                            <circle cx="12" cy="12" r="2.5" />
+                          </svg>
+                          {{ o.response_count }}
+                        </span>
+                      </div>
+                    </template>
+                  </div>
+                </template>
               </template>
               <button type="button" class="btn btn-ghost" @click="setIssueCommentAction('start')">{{ t('op_back_to_start') }}</button>
             </template>

@@ -12,8 +12,8 @@ const { t } = useI18n()
 
     <main class="py-10">
       <div class="page-container">
-        <div class="card">
-          <h1 class="mb-8 font-serif text-3xl font-bold">{{ t('privacy_page_title') }}</h1>
+        <div class="card wrap-anywhere">
+          <h1 class="mb-8 font-serif text-3xl font-bold hyphens-auto">{{ t('privacy_page_title') }}</h1>
 
           <section class="mb-8">
             <h2 class="mb-3 text-xl font-semibold">{{ t('privacy_s1_h') }}</h2>
@@ -45,7 +45,9 @@ const { t } = useI18n()
               <li v-html="t('privacy_s3_li2')"></li>
               <li v-html="t('privacy_s3_li3')"></li>
             </ul>
-            <p class="leading-relaxed text-gray-700">{{ t('privacy_s3_p4') }}</p>
+            <p class="mb-3 leading-relaxed text-gray-700">{{ t('privacy_s3_p4') }}</p>
+            <p class="mb-3 leading-relaxed text-gray-700">{{ t('privacy_s3_p5') }}</p>
+            <p class="leading-relaxed text-gray-700">{{ t('opinion_synthesis_privacy') }}</p>
           </section>
 
           <section class="mb-8">
