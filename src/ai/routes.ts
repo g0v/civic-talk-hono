@@ -69,7 +69,7 @@ function validJobId(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
 }
 function summaryLanguage(value: unknown): value is SummaryLanguage {
-  return value === 'zh-TW' || value === 'en' || value === 'ja'
+  return value === 'zh-TW' || value === 'en' || value === 'ja' || value === 'de'
 }
 
 

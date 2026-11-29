@@ -63,22 +63,22 @@ describe('一鍵彙整前端狀態', () => {
     f.controller.dispose()
   })
 
-  it('明確開始時傳送捕捉的語言與版本；HTTP 200 的部分結果不是成功', async () => {
+  it.each(['en', 'de'] as const)('明確開始時傳送捕捉的 %s 與版本；HTTP 200 的部分結果不是成功', async language => {
     const data = { consensus: { Overview: '部分草稿', items: [] }, disputes: { Overview: '尚未完成', items: [] }, positions: { Overview: '尚未完成', items: [] } }
     let contextCount = 0
     const f = fixture((url, init) => {
-      if (url === `${issuePath}?language=en`) return response(++contextCount <= 2 ? context(8, true) : context(9, true, job('partial_draft'), savedSummary('older')))
+      if (url === `${issuePath}?language=${language}`) return response(++contextCount <= 2 ? context(8, true) : context(9, true, job('partial_draft'), savedSummary('older')))
       if (url === issuePath && init?.method === 'POST') return response({ job_id: 'job-1', status: 'partial_draft', cache: 'hit', input_coverage: {}, version: 9 })
       if (url === jobPath) return response({ ...job('partial_draft'), data })
       throw new Error(`unexpected ${url}`)
     })
-    await f.controller.setScope('en')
+    await f.controller.setScope(language)
     expect(await f.controller.prepare()).toBe(true)
     expect(f.controller.state.hasSummary).toBe(true)
     await f.controller.start()
     const posts = f.calls.filter(call => call.method === 'POST')
     expect(posts).toHaveLength(1)
-    expect(JSON.parse(posts[0].body!)).toEqual({ consent: true, language: 'en', expected_version: 8 })
+    expect(JSON.parse(posts[0].body!)).toEqual({ consent: true, language, expected_version: 8 })
     expect(f.controller.state).toMatchObject({ phase: 'partial', status: 'partial_draft', hasSummary: true, usage })
     expect(f.onResult).toHaveBeenCalledExactlyOnceWith(data)
     f.controller.dispose()

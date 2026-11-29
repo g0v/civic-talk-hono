@@ -22,7 +22,7 @@
 - SSR 不碰瀏覽器 API，也不共享可變請求狀態：setup、模組頂層、共用工廠皆適用；瀏覽器操作放 client-only／onMounted 或明確守衛；從 Cookie 解析 session 合法。
 - 新頁面同步 View、`ssr/heads.ts`、`index.ts` 路由；需 hydration 再同步 `PageName` 與 `client/civic-entry.ts` 的靜態 import／pages，沿用 `renderPage` 選項與安全 escaping。
 - 首屏 Worker 查 D1，互動 hydration 後打本站 API；SSR／client 固定 zh-TW、Issue citizen、Markdown 編輯分頁。語言／志願者／主題偏好 hydration 後處理；保持靜態殼可用。
-- `l10n/zh-TW.ts`、`l10n/en.ts`、`l10n/ja.ts` 的 key／插值集合一致；文字走 key，保留舊 zh 偏好，日期與 OPINION.md 跟介面語言，投稿不自動翻譯。
+- `l10n/zh-TW.ts`、`l10n/en.ts`、`l10n/ja.ts`、`l10n/de.ts` 的 key／插值集合一致；文字走 key，保留舊 zh 偏好，日期與 OPINION.md 跟介面語言，投稿不自動翻譯。
 - 同資料共用同 View；role／tab／step／action 與 URL 雙向同步，重新整理、前進／返回還原。Home `?action=click_issue_card&issue=<id>` 留預覽，按「進入」才跳議題。
 - Issue 無 step 顯示 briefing carousel；comments／materials／volunteer 切換與 popstate 保留其他 query／登入 callback；citizen 四張，volunteer hydration 後第五張。輪播在視窗內、長文卡內捲動、compact 授權 footer；其他分頁自然捲動與完整 footer，保留原始碼／notices 入口。
 - 樣式用 `styles/app.css` token、vt-*／既有 utilities；設計參考相鄰 vtaiwan-design-system 的 project/colors_and_type.css（本機缺檔，未核對），新 token 先定義，不順手重畫。正式 HTML 未載入 SFC CSS，維持無 style 區塊；接入抽出 CSS 另需確認。
@@ -51,15 +51,15 @@
 - #210 一鍵彙整整個元件只在 import.meta.env.DEV 掛載（含 dev:remote），production 無狀態查詢／輪詢／debug log；不以 CSS 隱藏或 MODE 判斷，不改後端開關。舊 BYO token／prompt 保留，server 不代打一般生成，新版報告排版屬 #166；草稿不自動發布或改 briefing／status。
 - 證據來源 SOURCE_DB ?? DB，保存到業務 DB 非 DB_AUTH；來源 repository 只做固定參數化 SELECT，不交寫入 repository。正式設定保留 AI／EVIDENCE_WORKFLOW／EVIDENCE_API_ENABLED=1，只有字串 1 開啟，其餘 404（CSRF 可能先 403）、缺 binding 503、匿名 401、停權 403。
 - 有效建立／GET／修訂可對帳、恢復 queued、發現 deleted 清 payload，不是唯讀試打；正式登入呼叫、新付費、queued 恢復、有效 maintenance 都須核對來源、帳號／角色及個別授權。實驗／審閱 profiles、CLI、cookie helper、fixtures 已退場，不恢復舊入口或重跑已成功付費實驗。
-- POST /api/issues/:id/evidence-jobs 精確 {consent:true,language?,material_ids?}，語言預設 zh-TW／可 en、ja，不收正文／hash／作者；consent 缺／false／字串在對帳／讀來源前 400 invalid_request；保存告知版本／時間，cache 命中不覆寫原同意，不能視為取得所有正文權利人同意。
+- POST /api/issues/:id/evidence-jobs 精確 {consent:true,language?,material_ids?}，語言預設 zh-TW／可 en、ja、de，不收正文／hash／作者；consent 缺／false／字串在對帳／讀來源前 400 invalid_request；保存告知版本／時間，cache 命中不覆寫原同意，不能視為取得所有正文權利人同意。
 - 省略 material_ids 選全部合格並回 exclusions；指定須非空、不重複正安全整數、同議題且可見。至少兩份才開始，單份在 claim／費用預留前 422 insufficient_materials／minimum:2／count:1／exclusions；零份 no_available_materials、明選空陣列 400 invalid_material_ids；既有 GET／修訂／生命週期不套新門檻。
 - 建立回 job_id／status／cache／input_coverage(selection,material_ids,exclusions)：新建 202/miss、進行中 202/joined、完成 200/hit、保存 failed 可 200/joined。用 job_id 輪詢 GET /api/evidence-jobs/:jobId：owner／admin 讀、其他 404，回 usage／error_code／generation_progress／provenance，有草稿才有 data／citation_map。
 - queued/extracting/comparing/generating 持續輪詢，ai_draft/partial_draft/failed/withdrawn/erased 停止；partial 非完整、failed 不等於 no_findings，HTTP 200 非成功，查分區 diagnostics／progress；網路不確定／版本衝突不可自動重送建立 POST。
-- 2026-11-25 交付完整度：任一核心分項 items 空亦使整份 partial_draft；no_findings 仍是有效空結果，不標 failed、不強迫補內容。原覆蓋／失敗／intro 缺口判定保留，root diagnostics／指南／持久狀態由同一 partial 判斷產生；只套0018時新partial不覆蓋舊完整稿，PR merge前不套0019。
+- 2026-11-25 交付完整度：任一核心分項 items 空亦使整份 partial_draft；no_findings 仍是有效空結果，不標 failed、不強迫補內容。原覆蓋／失敗／intro 缺口判定保留，root diagnostics／指南／持久狀態由同一 partial 判斷產生；只套0018時新partial不覆蓋舊完整稿，partial migration 已於 merge main 後改為0022，遠端仍須另行授權。
 - GET /api/evidence-jobs/:jobId/revisions 限 owner／admin 且需 ai_draft／partial_draft 否則 422，回 job_id／ai_base(id:'ai',verification:'ai_unverified',data,citation_map)／revisions；POST 僅 owner（admin 不能代改、404），精確 {parent_revision_id:string,data}，201 回 revision_id／parent_revision_id／human_unverified，舊 parent 409 revision_conflict。
 - 人改先 GET revisions，無人改 parent='ai'，否則最新 revision.id；複製 ai_base.data／最新 payload 完整 data，保留 introduction（若有）、consensus／disputes／positions、三段 Overview、群 Core_concern、真實 Sources。舊 data 可無 introduction，含該欄時須非空文字。revision 用 id/parentId/payload/diff 不猜 snake_case；保留 AI 原稿／diff，human_unverified 不冒稱已驗。
 - POST /api/evidence-maintenance/reconcile 管理、精確 {}，回 {ok,checked,withdrawn,erased} 並可能恢復 queued；erase 管理、精確 {kind:'issue'|'material',id:正安全整數} 回 {ok:true}，按來源清跨依賴 execution／申請者內容，不刪業務來源。
-- GET /api/issues/:id/evidence-summary 必填 language=zh-TW|en|ja、登入，回 {version,has_summary,job,summary}；job／summary 各限該次 owner／admin，其他登入者 null，不進公開 API／SSR。POST 精確 {consent:true,language,expected_version} 全選合格、沿用建立守門並增加 version，舊版 409 summary_conflict 不自動重送。
+- GET /api/issues/:id/evidence-summary 必填 language=zh-TW|en|ja|de、登入，回 {version,has_summary,job,summary}；job／summary 各限該次 owner／admin，其他登入者 null，不進公開 API／SSR。POST 精確 {consent:true,language,expected_version} 全選合格、沿用建立守門並增加 version，舊版 409 summary_conflict 不自動重送。
 - 摘要依語言保存；0018 的 ct_issues.ai_summaries／ct_ai_summary_slots 經 `../migrations/0022_partial_evidence_summaries.sql` 延續原子保存觸發器：最新註冊 partial_draft 僅在語言 slot 空缺時填入，不覆蓋既有完整或部分結果；完整 ai_draft 可依確認更新。JSON/API status 與 review_required:true 明示需人工校對才可發布，仍 ai_unverified／私有；舊完整 JSON 相容。舊完成不蓋新請求，來源撤下清副本、erase 清相依，副本不得繞 fence；0022 僅隔離本機驗，遠端仍另需授權，不稱已部署。
 - 完整成功確認保存，或 partial_draft 有可交付 data 時，#210 暫在操作者瀏覽器 console.log(data)；部分結果須重查summary同一最新job/status/review_required才顯示已保存，其他partial不覆蓋舊結果、未知只重查GET，不送server log／公開紀錄；production元件閘門仍適用。
 - 歷史ai_draft已實際保存且progress明示no_findings時，顯示已保存但有空分項的saved_no_findings提示，不稱內容完整也不謊稱未覆蓋；不回寫歷史工件。P1 v2目標遍讀全文不同實質命題；v19爭點提示明示空direct-disagree seeds不封鎖有正面證據的tension，不能把尺度差異或單純相關自動當取捨／正式反對，引用與來源守門不改。新語義品質仍須人工驗。
@@ -81,6 +81,7 @@
 - #113 公民投票分群與意見綜整獨立於素材證據管線。四位達標才計算，資格納入作者預設票但各須一張真實票；只計未標記公開意見，公開不下發參與者帳號或個人點，群體小／證據不足時抑制群立場。本人群別只來自當下 session，回應 private/no-store。正式預設關閉，AI 有獨立版本開關、Workflow 去重／預留、24h 刷新限制與來源撤下守門；普通本機 dev 不呼叫模型。
 
 ## ANTI-PATTERNS
+- 一鍵彙整支援 zh-TW/en/ja/de；`0023_evidence_summaries_german.sql` 保留既有槽位／版本／job，擴充語言 CHECK 並補德文撤下清除。新 schema 未套用前不可部署依賴德文的流程；遠端 migration 仍須另授權。
 - 不新增 vue-router／vue-i18n、每頁 client entry／Rollup input；全站 router、CSS 載入等結構變動先確認。不恢復 ADMIN_PASSWORD／X-Admin-Token／checkAdmin()／POST /api/admin/login；不對 DB_AUTH 做原始 SQL INSERT/UPDATE/DELETE、auth DDL 或本站 migrations/auth。
 - 改 bug 補可重現回歸；安全／隱私／狀態／排序／限制／併發回歸放 tests，從 vite-plus/test 匯入；i18n 測 key／插值並人工核翻譯，純樣式／文案不鎖無關字串。API／DB 補 CRUD、狀態、400/401/403/404、隱私／CSRF smoke，路由驗新舊 URL；本機檢查不冒充正式驗收。
 - UI 真瀏覽器驗三語、桌機／手機、淺／深、互動／hover／focus／disabled、hydration 無 mismatch；IME／trim／SSR 預設／URL 歷史有對應回歸，不能以讀 CSS／build 代替。Auth 變動取得真人／遠端授權後驗兩 provider、同 email linking、登出／me／401/403／admin HTTP 404，唯讀查 auth sqlite_master 無新表；不重跑已確認結果冒充本輪證據。

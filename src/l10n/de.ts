@@ -226,13 +226,11 @@ export const messages = {
   vol_ai_wait: 'Bitte warten…',
   vol_ai_saved_no_findings: 'Dieser Auftrag wurde privat als ungeprüftes KI-Ergebnis gespeichert, enthält aber Abschnitte ohne passende Einträge und ist daher unvollständig. Er wurde nicht veröffentlicht. Die Daten stehen in der Entwicklerkonsole dieses Browsers. Bitte manuell prüfen und nicht weitergeben.',
   vol_ai_partial_saved: 'Das Teilergebnis wurde als aktuelle private Zusammenfassung gespeichert. Vor einer Veröffentlichung ist eine manuelle Prüfung erforderlich. Die Daten stehen in der Entwicklerkonsole dieses Browsers. Bitte nicht weitergeben.',
-  vol_ai_language_unavailable:
-    'Die Zusammenfassung mit einem Klick ist derzeit auf traditionellem Chinesisch, Englisch und Japanisch verfügbar. Wechsle die Sprache der Benutzeroberfläche, um diese Funktion zu nutzen.',
   vol_ai_dialog_title: 'Einwilligung zur Ein-Klick-Zusammenfassung',
   vol_ai_processing:
     'Das System verarbeitet den Titel und die Beschreibung des Themas sowie alle geeigneten Materialien mitsamt ihren Inhalten, Quellennamen und URLs. Die zur Verarbeitung benötigten Inhalte werden an Cloudflare Workers AI gesendet. Ausgeblendetes Material bleibt unberücksichtigt. Kontodaten der Mitwirkenden werden nicht übermittelt. Die Texte und Quellen können jedoch personenbezogene Daten enthalten. Deine Einwilligung bedeutet nicht, dass alle Betroffenen eingewilligt haben.',
   vol_ai_private:
-    'Ein vollständiges Ergebnis ist nur für die Person sichtbar, die es angefordert hat, und für das Admin-Team. Es ist als ungeprüftes KI-Ergebnis (ai_unverified) gekennzeichnet. Es wird nicht veröffentlicht und ändert den bestehenden Themenüberblick nicht. Unvollständige Ergebnisse oder fehlgeschlagene Aufträge ersetzen kein bestehendes Ergebnis.',
+    'Vollständige und teilweise Ergebnisse sind nur für die anfordernde Person und das Admin-Team sichtbar und als ungeprüfte KI-Ergebnisse (ai_unverified) gekennzeichnet. Sie werden nicht veröffentlicht und ändern den bestehenden Themenüberblick nicht. Gibt es für diese Sprache noch keine gespeicherte Zusammenfassung, wird auch ein Teilergebnis als aktuelle private Zusammenfassung gespeichert. Vor einer Veröffentlichung ist eine manuelle Prüfung erforderlich. Teilergebnisse oder fehlgeschlagene Aufträge ersetzen kein bestehendes Ergebnis.',
   vol_ai_cost_notice:
     'Die Plattform trägt die Modellkosten. Für dich fallen keine Gebühren an. Auch bei einem Fehler können Kosten entstehen. Aufträge werden nicht automatisch erneut gestartet. Pro Konto sind je UTC-Tag höchstens 20 neue kostenpflichtige Aufträge möglich. Für dasselbe Thema gilt eine Wartezeit von fünf Minuten. Das tägliche Modellbudget der Plattform von 5 USD dient als Schätzwert dafür, ob neue Aufträge gestartet werden können, und begrenzt nicht die Gesamtkosten der Plattform.',
   vol_ai_retention:
@@ -254,7 +252,7 @@ export const messages = {
   vol_ai_superseded: 'Dieser Auftrag ist abgeschlossen, aber für diese Sprache gibt es einen neueren Auftrag. Wir können nicht bestätigen, dass dieses Ergebnis die aktuelle Zusammenfassung ist.',
   vol_ai_unsaved:
     'Der Auftrag ist abgeschlossen, aber es ist noch nicht bestätigt, dass sein Ergebnis als aktuelle Zusammenfassung gespeichert wurde. Prüfe den Status erneut, ohne einen neuen Auftrag zu starten.',
-  vol_ai_partial: 'Es wurde nur ein Teilergebnis erstellt. Es wurde nicht als aktuelle Zusammenfassung gespeichert und hat das bisherige Ergebnis nicht ersetzt.',
+  vol_ai_partial: 'Das Teilergebnis wurde nicht als aktuelle Zusammenfassung gespeichert und hat das bisherige Ergebnis nicht ersetzt. Verfügbare Daten stehen nur in der Entwicklerkonsole dieses Browsers. Bitte manuell prüfen und nicht weitergeben.',
   vol_ai_failed:
     'Die Zusammenfassung konnte nicht erstellt werden. Es wurde kein neues Ergebnis gespeichert; das bisherige Ergebnis bleibt unverändert. Auch bei einem Fehler können Modellkosten anfallen.',
   vol_ai_withdrawn: 'Eine Quelle wurde ausgeblendet oder geändert. Das Ergebnis dieses Auftrags wurde deshalb zurückgezogen und ist nicht mehr verfügbar.',

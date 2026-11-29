@@ -215,7 +215,6 @@ export const messages = {
     'At least 2 eligible materials are required to summarize or re-synthesize (currently {count}). Add materials first; materials under review or hidden do not count. Your draft will be kept.',
   vol_gen_summarize: 'Generate Summarize Prompt',
   vol_ai_button: 'One-click summary',
-  vol_ai_language_unavailable: 'One-click summaries are currently available in Traditional Chinese, English, and Japanese. Switch the interface language to use this feature.',
   vol_ai_dialog_title: 'Consent to one-click summary',
   vol_ai_processing: 'The system processes the issue title and description and all eligible materials, including their content, source names, and URLs, and sends the content needed for processing to Cloudflare Workers AI. Hidden materials are excluded. Contributor account fields are not sent, but the text and sources may contain personal information; your consent does not mean that everyone concerned has consented.',
   vol_ai_private: 'Complete and partial results are visible only to the requester and administrators and are marked AI-unverified (ai_unverified). They are not published and do not change the existing briefing. If this language has no saved summary, a partial result is also saved as its current private summary and requires human review before publication. Partial or failed results do not replace an existing result.',

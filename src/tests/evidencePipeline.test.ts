@@ -268,11 +268,12 @@ function createLocalDatabase(includePartialSummaries = true) {
   const migration17 = readFileSync(new URL('../../migrations/0017_evidence_pipeline.sql', import.meta.url), 'utf8')
   const migration18 = readFileSync(new URL('../../migrations/0018_evidence_summaries.sql', import.meta.url), 'utf8')
   const migration22 = readFileSync(new URL('../../migrations/0022_partial_evidence_summaries.sql', import.meta.url), 'utf8')
+  const migration23 = readFileSync(new URL('../../migrations/0023_evidence_summaries_german.sql', import.meta.url), 'utf8')
   return new SQLiteD1(`CREATE TABLE ct_issues (id INTEGER PRIMARY KEY);
     INSERT INTO ct_issues (id) VALUES (7), (8);
     ${migration17}
     ${migration18}
-    ${includePartialSummaries ? migration22 : ''}`)
+    ${includePartialSummaries ? migration22 + migration23 : ''}`)
 }
 
 beforeEach(() => {
@@ -2199,7 +2200,7 @@ describe('evidence API 與實際 SQLite 工作流', () => {
     expect(local.sqlite.prepare("SELECT COUNT(*) AS n FROM ct_ai_usage WHERE step_key = 'complete:draft'").get()).toMatchObject({ n: 1 })
   })
 
-  it.each(['zh-TW', 'en', 'ja'] as const)('三段皆無內容以 %s 狀態文字呈現為 partial，不呼叫補完或建立引用', async language => {
+  it.each(['zh-TW', 'en', 'ja', 'de'] as const)('三段皆無內容以 %s 狀態文字呈現為 partial，不呼叫補完或建立引用', async language => {
     aiRun = async (modelName, input) => {
       const response = await model(modelName, input)
       const body = generationPayload(modelName, input)
@@ -3357,17 +3358,17 @@ describe('私人議題摘要與持久化工作流（#210）', () => {
     expect(local.sqlite.prepare('SELECT COUNT(*) AS n FROM ct_ai_executions').get()).toEqual({ n: 1 })
   })
 
-  it('三種語言各自保存、獨立計算版本與取得最新工作', async () => {
+  it('四種語言各自保存、獨立計算版本與取得最新工作', async () => {
     auth.current = user('owner')
     const jobs = new Map<string, string>()
-    for (const language of ['zh-TW', 'en', 'ja']) {
+    for (const language of ['zh-TW', 'en', 'ja', 'de']) {
       clearIssueCooldown()
       expect((await summaryState(language)).version).toBe(0)
       const created = await createSummary(0, language)
       jobs.set(language, created.job_id)
       expect(await runEvidenceWorkflow(env, created.job_id, testStep())).toEqual({ status: 'ai_draft' })
     }
-    expect(new Set(jobs.values()).size).toBe(3)
+    expect(new Set(jobs.values()).size).toBe(4)
     const versions = new Map<string, number>()
     for (const [language, jobId] of jobs) {
       const state = await summaryState(language)
@@ -3377,7 +3378,7 @@ describe('私人議題摘要與持久化工作流（#210）', () => {
       expect(state.job).toEqual({ job_id: jobId, status: 'ai_draft' })
     }
     const stored = local.sqlite.prepare('SELECT ai_summaries FROM ct_issues WHERE id = 7').get() as { ai_summaries: string }
-    expect(Object.keys(JSON.parse(stored.ai_summaries)).sort()).toEqual(['en', 'ja', 'zh-TW'])
+    expect(Object.keys(JSON.parse(stored.ai_summaries)).sort()).toEqual(['de', 'en', 'ja', 'zh-TW'])
     await new EvidenceStore(local.asD1()).eraseSource({ namespace: SOURCE_NAMESPACE, kind: 'material', id: 2, reason: 'request' })
     expect(local.sqlite.prepare('SELECT ai_summaries FROM ct_issues WHERE id = 7').get()).toEqual({ ai_summaries: '{}' })
     for (const language of jobs.keys()) {

@@ -212,7 +212,6 @@ export const messages = {
   vol_min_materials: '至少需要 2 份可用素材才能彙整或再彙整（目前 {count} 份）。請先新增素材；待審或隱藏素材不計入，已填寫的草稿會保留。',
   vol_gen_summarize: '生成彙整 Prompt',
   vol_ai_button: '一鍵彙整',
-  vol_ai_language_unavailable: '一鍵彙整目前僅支援繁體中文、英文與日文。請切換介面語言以使用。',
   vol_ai_dialog_title: '同意一鍵彙整處理',
   vol_ai_processing: '系統會處理議題標題、簡介及所有可用素材的內容、來源名稱與網址，並將處理所需內容送交 Cloudflare Workers AI。隱藏素材不計入。雖不傳送投稿者帳號欄位，正文與來源仍可能包含個資；你的同意不代表已取得所有當事人的同意。',
   vol_ai_private: '完整或部分結果僅供申請者及管理員查看，標記為「AI 未經人工驗證」（ai_unverified），不會自動發布或更動現有說明頁。若此語言沒有已存彙整，部分結果也會保存為目前私人彙整，需人工校對後才可發布；部分或失敗的結果不會覆蓋既有結果。',

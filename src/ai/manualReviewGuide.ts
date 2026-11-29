@@ -3,8 +3,29 @@ import type { EvidenceRejection } from './evidence'
 import type { GenerationLanguage, GenerationSection, GenerationSectionState } from './generation'
 
 export const MANUAL_REVIEW_GUIDE_POLICY = {
-  version: 'partial-manual-review-v2-empty-sections',
+  version: 'partial-manual-review-v3-german',
   text: {
+    de: {
+      title: 'Leitfaden zur manuellen Prüfung und Ergänzung',
+      notice: 'Dies ist ein Teilentwurf. Er hat keine gespeicherte vollständige Zusammenfassung ersetzt. Diese Angaben sind Verarbeitungsdiagnosen, keine Schlussfolgerungen aus den Quellen. Alle KI-Texte sind weiterhin ungeprüft.',
+      missing: 'Einträge ohne gültigen generierten Inhalt',
+      complete: 'Alle Abschnitte enthalten gültige Ergebnisse. Der Teilstatus ergibt sich aus den unten aufgeführten Lücken bei Extraktion oder Vergleich.',
+      failed: 'Generierung oder Validierung fehlgeschlagen',
+      not_started: 'Generierung nicht gestartet',
+      no_findings: 'Die Verarbeitung wurde ohne geeignete auslieferbare Einträge abgeschlossen (no_findings). Dies ist kein Fehler bei Generierung oder Validierung.',
+      empty: 'Prüfe Originaltext, Extraktionsabdeckung und Kandidaten. Entscheide dann, ob der Abschnitt ergänzt wird oder leer bleibt. Erfinde keinen Konsens, keine Streitpunkte und keine Positionen, um ihn zu füllen.',
+      section: 'Prüfe Originalquellen und Zitate und ergänze Overview und Einträge dieses Abschnitts. Bewahre Zuschreibungen, Bedingungen und unterschiedliche Positionen. Statusplatzhalter sind keine Ergebnisse.',
+      introduction: 'Lies den Themenhintergrund und die gültigen Abschnitte und verfasse eine zusammenhängende Einleitung in Markdown. Hänge die Abschnitte nicht bloß aneinander und deute fehlende Inhalte nicht als Zustimmung oder fehlenden Widerspruch.',
+      coverage: 'Lücken bei Extraktion und Vergleich',
+      material: 'Prüfe den Originaltext dieses Materials, fehlende oder abgelehnte Aussagen und ihre Textpositionen. Prüfe anschließend die Auswirkungen auf die drei Abschnitte.',
+      pair: 'Prüfe die Beziehung dieses Belegpaars direkt. Indirekte Verbindungen oder ein gemeinsames Thema belegen weder Unterstützung noch Widerspruch.',
+      checklist: 'Reihenfolge der Prüfung',
+      checks: [
+        'Schließe zuerst Quellen- und Vergleichslücken, prüfe dann Konsens, Streitpunkte, Positionen und Zitate und verfasse oder lies zuletzt die Einleitung.',
+        'no_findings bedeutet, dass die Verarbeitung ohne geeignete Einträge abgeschlossen wurde. Es ist kein Generierungsfehler. Das Gesamtergebnis bleibt ein Teilentwurf und belegt nicht, dass es tatsächlich keinen Konsens, keine Streitpunkte oder keine Positionen gibt.',
+        'Codes benennen nur bekannte Fehlerbereiche, keine nicht gemeldeten Einträge oder Sätze. Bewahre KI-Original und Zitate. Änderungen bleiben human_unverified und führen weder zur automatischen Veröffentlichung noch zu einem erneuten Modellaufruf.',
+      ],
+    },
     'zh-TW': {
       title: '人工校對補充指南',
       notice: '這是部分草稿，未替換已保存的完整摘要。以下是程式診斷，不是素材結論；所有 AI 文字仍未經人工驗證。',
