@@ -2,6 +2,7 @@ import { createSSRApp, type Component } from 'vue'
 import { provideI18n } from '../l10n'
 import HomeView from '../views/Home.vue'
 import AboutView from '../views/About.vue'
+import FaqView from '../views/Faq.vue'
 import IssueView from '../views/Issue.vue'
 import ContributeView from '../views/Contribute.vue'
 import AdminView from '../views/Admin.vue'
@@ -25,6 +26,7 @@ declare global {
 const pages: Record<PageName, Component> = {
   home: HomeView,
   about: AboutView,
+  faq: FaqView,
   issue: IssueView,
   contribute: ContributeView,
   admin: AdminView,

@@ -14,7 +14,7 @@ const { initViewerRole } = useViewerRole()
 
 const props = withDefaults(
   defineProps<{
-    current?: 'home' | 'about' | 'admin' | 'issue' | 'contribute' | 'profile' | 'appeals' | 'other'
+    current?: 'home' | 'about' | 'faq' | 'admin' | 'issue' | 'contribute' | 'profile' | 'appeals' | 'other'
     backHref?: string
     backLabel?: string
     callbackUrl?: string
@@ -112,6 +112,14 @@ function openFeedback() {
           </svg>
           {{ t('feedback_title') }}
         </button>
+        <a
+          href="/faq"
+          class="rounded-pill px-3 py-1.5 text-[15px] text-vt-fg-2 hover:bg-black/5 dark:hover:bg-white/10"
+          :class="current === 'faq' ? 'font-semibold text-vt-democratic-red underline' : 'no-underline'"
+          :aria-current="current === 'faq' ? 'page' : undefined"
+        >
+          {{ t('nav_faq') }}
+        </a>
         <span class="mx-1 h-4 w-px bg-vt-border" aria-hidden="true" />
         <ViewerRoleSwitch />
         <a
@@ -191,7 +199,7 @@ function openFeedback() {
         </template>
       </nav>
 
-      <!-- 手機單列：頭像（已登入時）、角色切換、回報、漢堡選單。 -->
+      <!-- 手機單列：頭像（已登入時）、角色切換、回報、FAQ、漢堡選單。 -->
       <div class="flex shrink-0 items-center gap-0.5 max-sm:[&_[role=group]_button]:px-1 sm:gap-1.5 xl:hidden">
         <a v-if="authState === 'signed-in'" href="/profile" class="shrink-0 rounded-full" :class="{ 'max-[360px]:hidden': locale === 'de' }" :title="t('profile_title')">
           <div class="avatar h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true">
@@ -214,6 +222,15 @@ function openFeedback() {
           </svg>
           <span class="hidden sm:inline">{{ t('feedback_title') }}</span>
         </button>
+        <a
+          href="/faq"
+          class="h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-1 text-xs text-vt-fg-2 hover:bg-black/5 sm:px-2 sm:text-sm dark:hover:bg-white/10"
+          :class="[locale === 'zh-TW' ? 'inline-flex' : 'hidden sm:inline-flex', current === 'faq' ? 'font-semibold text-vt-democratic-red underline' : 'no-underline']"
+          :aria-label="t('faq_title')"
+          :aria-current="current === 'faq' ? 'page' : undefined"
+        >
+          {{ t('nav_faq') }}
+        </a>
 
         <!-- 漢堡按鈕 -->
         <button
@@ -284,6 +301,16 @@ function openFeedback() {
           @click="closeMenu"
         >
           {{ t('nav_about') }}
+        </a>
+        <a
+          v-if="locale !== 'zh-TW'"
+          href="/faq"
+          class="rounded-lg px-3 py-2.5 text-[15px] no-underline hover:bg-black/5 sm:hidden dark:hover:bg-white/10"
+          :class="current === 'faq' ? 'font-semibold text-vt-democratic-red' : 'text-vt-fg-1'"
+          :aria-current="current === 'faq' ? 'page' : undefined"
+          @click="closeMenu"
+        >
+          {{ t('nav_faq') }}
         </a>
         <a
           v-if="hasAdminAccess"

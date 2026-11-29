@@ -1,4 +1,45 @@
 export const messages = {
+  nav_faq: 'FAQ',
+  faq_title: '常見問答',
+  faq_description: '認識 Civic Talk 的定位、參與方法與素材授權。點選問題即可展開或收合解答。',
+  faq_q1: '請問 vTaiwan 的公共議題討論平台（Civic Talk）跟國發會的公共政策討論平台（JOIN 平台）有什麼異同？有設定不同的目標嗎？',
+  faq_a1: `國發會的「公共政策網路參與平臺」（JOIN）與 Civic Talk，其實有著不同的定位，也具有互補性。
+
+JOIN 是公民向政府提出政策建議、取得附議及官方回應的制度化管道；Civic Talk 則更著重於公民之間的理性討論、廣泛傾聽與共識探索。
+
+相較於 JOIN，Civic Talk 特別強化了意見綜整的功能，透過公民意見、投票、視覺化分群及 AI 輔助綜整，讓不同立場的共識與分歧更容易被看見。每則意見以及綜整成果也都有專屬連結，方便公開分享、引用及延續討論。
+
+公民可以在 Civic Talk 充分討論、凝聚共識，再透過 JOIN 將討論成果整理成具體的政策提案，帶入正式的政策參與管道。
+
+兩個平台相互搭橋，讓公民參與不只停留在表達意見，也能促進彼此理解，進而影響公共政策。
+
+JOIN：https://join.gov.tw/
+
+Civic Talk：https://civic.vtaiwan.tw/`,
+  faq_q2: 'Civic Talk 有點類似網路民調，背景資訊是否會影響大家判斷？如何讓議題的背景資訊更完整？',
+  faq_a2: '在 Civic Talk 五個環節中的第二環節「建立客觀討論基礎」確實很重要。背景資訊的客觀、完整性都會影響到大家的判斷。當您覺得某個議題說明的背景不夠完整，可以從導航列切換成「志願者」角色，為該議題補充您覺得重要的素材。之後還可以進一步在「志願者工具」頁面，重新生成該議題的說明頁內容。',
+  faq_q3: '志願者在第二環節「建立客觀討論基礎」提交素材時，要如何注意授權？',
+  faq_a3: '補充素材時請留意原始素材的來源授權，若授權不明，僅提交摘要而非全文複製貼上。如有創用 CC 授權的素材，才可以視授權種類，在註明出處下，全文複製貼上。',
+  faq_q4: '什麼是創用 CC 授權？',
+  faq_a4: `創用 CC（Creative Commons，簡稱 CC）是一套國際通用的著作權授權機制，讓創作者在保有著作權的同時，主動開放他人使用、分享或改作自己的作品。
+
+創用 CC 授權由四種基本條件組合而成：
+
+- **姓名標示（BY）**：須標示原作者及出處。
+- **非商業性（NC）**：不得用於商業目的。
+- **禁止改作（ND）**：不得散布經過改作的版本。
+- **相同方式分享（SA）**：散布改作後的作品時，須採用相同的授權條款。
+
+**常見授權標示範例：**
+
+- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hant)：可以自由分享、改作及商業使用，但須標示原作者及出處。
+- [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant)：除了標示原作者及出處，散布改作成果時也須採用相同授權。
+- [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant)：可以分享及改作，但須標示原作者及出處，且不得用於商業目的。
+- [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/deed.zh-hant)：可以分享原作，包括商業使用，但須標示原作者及出處，不得散布改作版本。
+
+透過創用 CC 授權，我們可以在尊重創作者權利的前提下，促進公共知識的流通、共享與再利用。
+
+更多資訊：[Creative Commons 創用 CC 官方網站](https://creativecommons.org/share-your-work/cclicenses/)`,
   contributor_unnamed: '未具名投稿者',
   contributor_history: '公開貢獻歷程',
   contributor_joined: 'vTaiwan 註冊日期：',
