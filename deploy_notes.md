@@ -12,6 +12,8 @@ civic-talk-hono 的部署與環境設定參考。日常開發看 [`README.md`](.
 
 ## 原始碼與授權 notices 的提供
 
+一鍵彙整的 0022／0023 migration 可先於新版 Worker 套用：partial 保存只接受工作 manifest 中 `settings.config.summary_persistence = "partial-aware-v1"` 的明確宣告。舊 Worker 不會產生此宣告，其完成與快取掛載維持只保存完整稿；既有資料及槽位版本不回填、不重寫。這項相容性守門不會關閉正式證據 API，也不會自動建立工作或發布摘要。兩份 migration 尚未在遠端套用前修正此守門；已套用舊檔案的本機需保留資料並重新套用這兩份 DDL，使 trigger 與來源一致。
+
 本專案整體軟體採 AGPL-3.0-only。維護者兼法務已核准切換；首個正式版以合併後建立的 `v0.2.0` tag 界定。來源限制與決策見 [`docs/licensing-review.md`](./docs/licensing-review.md)。本文件不聲稱新版本已合併、建立 tag 或部署。
 
 footer 提供該次建置固定 Git commit 的 source archive 與 LICENSE；沒有可靠版本資訊時仍提供 GNU AGPL v3 條款，不提供可能錯誤的原始碼連結。client 與 Worker 的第三方 notices 位於 `/licenses/client.txt` 與 `/licenses/worker.txt`。來源 metadata 是建置時設定，不是 Worker secret 或執行時 `.dev.vars`。

@@ -1,9 +1,10 @@
 import { messages as zhTW } from '../l10n/zh-TW'
 import { messages as en } from '../l10n/en'
 import { messages as ja } from '../l10n/ja'
+import { messages as de } from '../l10n/de'
 import type { GenerationLanguage, GenerationSection } from './generation'
 
-const catalogs = { 'zh-TW': zhTW, en, ja } as const
+const catalogs = { 'zh-TW': zhTW, en, ja, de } as const
 const sectionKeys = {
   consensus: 'ai_overview_section_consensus',
   disputes: 'ai_overview_section_disputes',

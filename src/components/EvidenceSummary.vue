@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createEvidenceSummary, type SummaryPhase } from '../client/evidenceSummary'
+import { logExtractionDebug } from '../client/extractionDebug'
 import { useI18n } from '../l10n'
 import type { MessageKey } from '../l10n/zh-TW'
 
@@ -19,6 +20,8 @@ const phaseKeys: Partial<Record<SummaryPhase, MessageKey>> = {
   loading: 'vol_ai_loading',
   submitting: 'vol_ai_submitting',
   saved: 'vol_ai_saved',
+  saved_no_findings: 'vol_ai_saved_no_findings',
+  partial_saved: 'vol_ai_partial_saved',
   superseded: 'vol_ai_superseded',
   unsaved: 'vol_ai_unsaved',
   partial: 'vol_ai_partial',
@@ -70,18 +73,21 @@ const controller = createEvidenceSummary(props.issueId, {
     blocked.value = true
     emit('banned')
   },
-  // 使用者要求暫時輸出；部分草稿可供排查，但不代表已保存為目前結果。
+  // 保存狀態由 controller 另行確認；部分草稿仍需人工校對才可發布。
   onResult: data => console.log('一鍵彙整結果（私人、未經人工驗證）', data),
+  onExtraction: import.meta.env.DEV ? logExtractionDebug : undefined,
 })
 const state = controller.state
 const message = computed(() => messageFor(state.phase, state.error, state.status))
+const busy = computed(() => ['loading', 'submitting', 'progress'].includes(state.phase))
 const disabled = computed(() => !props.canSummarize || props.banned || blocked.value || props.sessionExpired || ['idle', 'loading', 'submitting', 'progress', 'error', 'unknown', 'unsaved'].includes(state.phase))
 const costMessage = computed(() => {
   if (!state.jobId && state.error !== 'post_unknown') return ''
   if (!state.usage || state.usage.uncertain > 0) return t('vol_ai_cost_unknown')
   return t('vol_ai_cost_known', { actual: (state.usage.actualMicroUsd / 1_000_000).toFixed(6), reserved: (state.usage.reservedMicroUsd / 1_000_000).toFixed(6) })
 })
-const languageLabel = computed(() => t(state.language === 'zh-TW' ? 'language_zh_tw' : state.language === 'en' ? 'language_en' : 'language_ja'))
+const languageKeys = { 'zh-TW': 'language_zh_tw', en: 'language_en', ja: 'language_ja', de: 'language_de' } as const
+const languageLabel = computed(() => state.language ? t(languageKeys[state.language]) : '')
 
 function closeDialog() {
   if (dialog.value?.open) dialog.value.close()
@@ -89,7 +95,7 @@ function closeDialog() {
 
 function syncScope() {
   closeDialog()
-  void controller.setScope(props.active && !props.banned && !blocked.value && !props.sessionExpired && locale.value !== 'de' ? locale.value : null)
+  void controller.setScope(props.active && !props.banned && !blocked.value && !props.sessionExpired ? locale.value : null)
 }
 
 onMounted(() => {
@@ -133,9 +139,7 @@ function confirm() {
 </script>
 
 <template>
-  <p v-if="locale === 'de'" class="m-0 basis-full text-sm text-muted">{{ t('vol_ai_language_unavailable') }}</p>
   <button
-    v-else
     ref="trigger"
     type="button"
     class="btn btn-wheat-yellow btn-sm text-vt-black"
@@ -148,9 +152,12 @@ function confirm() {
     {{ t('vol_ai_button') }}
   </button>
   <div v-if="message || banned || blocked || costMessage" class="basis-full" role="status" aria-live="polite" data-testid="evidence-summary-status">
-    <div class="alert mb-0 text-sm" :class="['error', 'failed', 'partial', 'withdrawn', 'erased', 'unknown', 'unsaved', 'superseded'].includes(state.phase) || banned || blocked ? 'alert-warn' : 'alert-info'">
+    <div class="alert mb-0 text-sm" :class="['error', 'failed', 'partial', 'partial_saved', 'saved_no_findings', 'withdrawn', 'erased', 'unknown', 'unsaved', 'superseded'].includes(state.phase) || banned || blocked ? 'alert-warn' : 'alert-info'">
       <p v-if="banned || blocked" class="m-0">{{ t('banned_toast') }}</p>
-      <p v-else-if="message" class="m-0">{{ message }}</p>
+      <p v-else-if="message" class="m-0 flex max-w-lg items-start gap-2">
+        <span v-if="busy" class="mt-0.5 inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true" data-testid="evidence-summary-loader" />
+        <span>{{ message }}<span v-if="busy" class="ml-1">{{ t('vol_ai_wait') }}</span></span>
+      </p>
       <p v-if="costMessage" class="mt-2 mb-0">{{ costMessage }}</p>
       <button v-if="state.canResume && !banned && !blocked && !sessionExpired" type="button" class="btn btn-secondary btn-sm mt-3" data-testid="evidence-summary-resume" @click="controller.resume()">
         {{ t('vol_ai_resume') }}
