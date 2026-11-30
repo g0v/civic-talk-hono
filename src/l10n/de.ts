@@ -200,8 +200,29 @@ export const messages = {
   issue_tab_actions: 'Aktionen',
   mat_title: 'Materialien',
   mat_submit_btn: '+ Material einreichen',
+  mat_collection_copy_btn: 'Prompt zur Materialsuche kopieren',
+  mat_collection_copy_failed: 'Der Prompt zur Materialsuche konnte nicht kopiert werden. Prüfe die Berechtigungen für die Zwischenablage im Browser und versuche es erneut.',
+  mat_collection_no_description: '(Keine Beschreibung vorhanden)',
+  mat_collection_prompt: `Sammle Materialien zum folgenden Thema für Civic Talk, eine Plattform zur öffentlichen Diskussion gesellschaftlicher Fragen.
+
+Titel des Themas: {title}
+Beschreibung des Themas: {description}
+
+Welche Materialien sind besonders hilfreich?
+• Verfassung und Rechtsvorschriften: einschlägige Verfassungsartikel, Gesetze, Verordnungen und amtliche Auslegungen
+• Justizmaterialien: einschlägige Gerichtsentscheidungen, gerichtliche Auffassungen und juristische Analysen
+• Internationale Übereinkommen: von Taiwan unterzeichnete oder in nationales Recht umgesetzte Übereinkommen und Dokumente zu einschlägigen internationalen Entwicklungen
+• Regierungsdokumente: amtliche Erläuterungen, politische Berichte und Veröffentlichungen des Legislativ-Yuan
+• Stellungnahmen von NGOs: Positionspapiere von Umweltverbänden, sozialen Bewegungen und anderen zivilgesellschaftlichen Organisationen
+• Medienberichte: Kernaussagen, kurze Zitate und Quellenlinks aus verschiedenen Medien
+• Beiträge in sozialen Medien: repräsentative Beiträge oder Zusammenfassungen von Diskussionen
+• Wissenschaftliche Studien: Forschungsergebnisse, Abstracts und bibliografische Angaben
+
+Liste überprüfbare Materialien mit Titel, Quellenlink und einer kurzen Erläuterung auf, wie sie mit dem Thema zusammenhängen. Erfinde keine Quellen und kennzeichne Angaben, die du nicht überprüfen kannst.
+
+Prüfe zuerst die Lizenz oder die Nutzungsbedingungen der Quelle. Entscheide dann, ob du den vollständigen Text übernehmen, einen zulässigen Auszug zitieren oder eine Zusammenfassung einreichen kannst. Wenn unklar ist, ob du den Text vollständig wiedergeben darfst, reiche eine Zusammenfassung mit Quellenlink ein, um das Risiko einer Rechtsverletzung zu verringern.`,
   mat_alert:
-    'Freiwillige können hier den Originaltext von Webseiten direkt einfügen. Lass den Originaltext unverändert, ohne etwas herauszufiltern oder umzuschreiben. Wenn mehrere Personen dasselbe Material einreichen, erfasst die Plattform, wie gut die Einreichungen übereinstimmen.',
+    'Freiwillige können den Prompt zur Materialsuche kopieren und in das KI-Tool ihrer Wahl einfügen, um passende Materialien zu finden. Füge je nach Lizenz den Originaltext der Webseite oder eine Zusammenfassung hier ein. Bewahre den ursprünglichen Wortlaut so weit wie möglich, statt ihn umzuformulieren.',
   mat_empty: 'Es gibt noch kein Material. Reiche als Erstes etwas ein!',
   mat_source_unknown: 'Unbekannte Quelle',
   mat_link: '🔗 Quelle',
