@@ -1,6 +1,47 @@
 import type { MessageKey } from './zh-TW'
 
 export const messages = {
+  nav_faq: 'FAQ',
+  faq_title: 'Häufige Fragen',
+  faq_description: 'Hier erfährst du mehr über Civic Talk, die Teilnahme und Lizenzen für Materialien. Wähle eine Frage, um die Antwort auf- oder zuzuklappen.',
+  faq_q1: 'Wie unterscheidet sich vTaiwans Diskussionsplattform Civic Talk von JOIN, der Plattform des Nationalen Entwicklungsrats? Haben sie unterschiedliche Ziele?',
+  faq_a1: `Die Plattform für öffentliche Online-Beteiligung des Nationalen Entwicklungsrats (JOIN) und Civic Talk haben unterschiedliche Aufgaben und ergänzen einander.
+
+JOIN bietet einen institutionellen Weg, auf dem Bürgerinnen und Bürger der Regierung politische Vorschläge unterbreiten, Unterstützung sammeln und offizielle Antworten erhalten können. Civic Talk legt den Schwerpunkt dagegen auf sachliche Diskussionen zwischen Menschen, breites Zuhören und die Suche nach Gemeinsamkeiten.
+
+Im Vergleich zu JOIN setzt Civic Talk besonders auf die Synthese von Stellungnahmen. Beiträge, Abstimmungen, visualisierte Gruppen und KI-gestützte Synthesen machen Gemeinsamkeiten und Unterschiede zwischen Positionen leichter sichtbar. Jede Stellungnahme und jedes Syntheseergebnis hat einen eigenen Link zum öffentlichen Teilen, Zitieren und Weiterdiskutieren.
+
+Auf Civic Talk können Menschen Themen ausführlich diskutieren und Gemeinsamkeiten finden. Anschließend können sie die Ergebnisse in konkrete politische Vorschläge überführen und über JOIN in einen formellen Beteiligungsprozess einbringen.
+
+So schlagen die beiden Plattformen eine Brücke: Beteiligung bleibt nicht beim Äußern von Meinungen stehen, sondern fördert gegenseitiges Verständnis und kann die öffentliche Politik beeinflussen.
+
+JOIN: https://join.gov.tw/
+
+Civic Talk: https://civic.vtaiwan.tw/`,
+  faq_q2: 'Civic Talk erinnert etwas an eine Online-Umfrage. Beeinflussen Hintergrundinformationen die Urteilsbildung? Wie lassen sie sich vervollständigen?',
+  faq_a2: 'Die zweite der fünf Phasen von Civic Talk, „Eine objektive Diskussionsgrundlage schaffen“, ist tatsächlich sehr wichtig. Objektivität und Vollständigkeit der Hintergrundinformationen beeinflussen die Urteilsbildung. Wenn dir im Themenüberblick wichtige Hintergründe fehlen, wechsle in der Navigation zur Rolle „Mithelfen“ und ergänze relevante Materialien. Anschließend kannst du auf der Seite mit den Werkzeugen für Freiwillige den Themenüberblick neu erstellen lassen.',
+  faq_q3: 'Worauf sollten Freiwillige bei Lizenzen achten, wenn sie in der zweiten Phase Materialien einreichen?',
+  faq_a3: 'Prüfe beim Ergänzen von Materialien die Lizenz der Originalquelle. Ist die Lizenz unklar, reiche nur eine Zusammenfassung ein, statt den vollständigen Text zu kopieren. Bei Materialien unter einer Creative-Commons-Lizenz darfst du den vollständigen Text mit Quellenangabe nur übernehmen, soweit die jeweilige Lizenz das erlaubt.',
+  faq_q4: 'Was sind Creative-Commons-Lizenzen?',
+  faq_a4: `Creative Commons (CC) ist ein international genutztes System für Urheberrechtslizenzen. Urheberinnen und Urheber behalten ihr Urheberrecht und erlauben anderen gleichzeitig, ihre Werke zu nutzen, zu teilen oder zu bearbeiten.
+
+CC-Lizenzen kombinieren vier grundlegende Bedingungen:
+
+- **Namensnennung (BY)**: Nenne die ursprüngliche Urheberin oder den ursprünglichen Urheber und die Quelle.
+- **Nicht kommerziell (NC)**: Nutze das Werk nicht für kommerzielle Zwecke.
+- **Keine Bearbeitungen (ND)**: Verbreite keine bearbeiteten Fassungen.
+- **Weitergabe unter gleichen Bedingungen (SA)**: Verbreite Bearbeitungen unter denselben Lizenzbedingungen.
+
+**Häufige Lizenzbeispiele:**
+
+- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de): Teilen, Bearbeiten und kommerzielle Nutzung sind mit Namens- und Quellenangabe erlaubt.
+- [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de): Neben der Namensnennung müssen Bearbeitungen unter derselben Lizenz verbreitet werden.
+- [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.de): Teilen und Bearbeiten sind mit Namensnennung erlaubt, aber nicht für kommerzielle Zwecke.
+- [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/deed.de): Du darfst das Original mit Namensnennung auch kommerziell teilen, aber keine bearbeiteten Fassungen verbreiten.
+
+CC-Lizenzen fördern die Verbreitung, gemeinsame Nutzung und Wiederverwendung öffentlichen Wissens und respektieren dabei die Rechte der Urheberinnen und Urheber.
+
+Mehr dazu: [Offizielle Website von Creative Commons](https://creativecommons.org/share-your-work/cclicenses/)`,
   contributor_unnamed: 'Mitwirkende Person ohne Namen',
   contributor_history: 'Öffentlicher Beitragsverlauf',
   contributor_joined: 'Bei vTaiwan registriert: ',

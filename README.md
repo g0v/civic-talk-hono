@@ -80,6 +80,7 @@ vp run dev
 | `/issues/:id/source/:materialId`、`/issues/:id/comment/:opinionId` | 可分享的素材／意見詳情                                                      |
 | `/contribute/:id`                                                  | 素材投稿                                                                    |
 | `/about`、`/privacy`、`/terms`                                     | 平台介紹、隱私政策、使用條款                                                |
+| `/faq`                                                             | 常見問答：平台定位、素材補充與創用 CC 授權；四語、單題展開／收合              |
 | `/admin`                                                           | `admin`／`super-admin` 後台；預設使用者回報                                 |
 
 一般 API 入口為 `src/api/`，完整相容守則見 [`AGENTS.md`](./AGENTS.md)：

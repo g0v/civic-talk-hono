@@ -18,6 +18,7 @@ import {
   headForAppeals,
   headForContribute,
   headForContributor,
+  headForFaq,
   headForHome,
   headForIssue,
   headForMaterial,
@@ -29,6 +30,7 @@ import {
 } from './ssr/heads'
 import HomeView from './views/Home.vue'
 import AboutView from './views/About.vue'
+import FaqView from './views/Faq.vue'
 import IssueView from './views/Issue.vue'
 import ContributeView from './views/Contribute.vue'
 import AdminView from './views/Admin.vue'
@@ -135,6 +137,14 @@ app.get('/about', async c => {
   const origin = new URL(c.req.url).origin
   const html = await renderPage(AboutView, {}, headForAbout(origin), {
     hydrate: { page: 'about', state: {} },
+  })
+  return c.html(html)
+})
+
+app.get('/faq', async c => {
+  const origin = new URL(c.req.url).origin
+  const html = await renderPage(FaqView, {}, headForFaq(origin), {
+    hydrate: { page: 'faq', state: {} },
   })
   return c.html(html)
 })

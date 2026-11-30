@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import AppHeader from '../components/AppHeader.vue'
+import AppFooter from '../components/AppFooter.vue'
+import { useI18n } from '../l10n'
+import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
+
+const { t } = useI18n()
+const expandedFaqId = ref<number | null>(null)
+const faqs = computed(() =>
+  ([1, 2, 3, 4] as const).map(id => ({
+    id,
+    question: t(`faq_q${id}`),
+    answerHtml: renderSafeMarkdown(t(`faq_a${id}`)),
+  }))
+)
+
+function toggleFaq(id: number) {
+  expandedFaqId.value = expandedFaqId.value === id ? null : id
+}
+</script>
+
+<template>
+  <div>
+    <AppHeader current="faq" />
+    <main class="page-container py-12">
+      <div class="mx-auto max-w-3xl">
+        <h1 class="mt-0 mb-4 w-fit border-b-2 border-vt-democratic-red py-2 font-serif text-3xl font-bold sm:text-4xl">{{ t('faq_title') }}</h1>
+        <p class="mt-0 mb-6 text-vt-fg-2">{{ t('faq_description') }}</p>
+
+        <div class="overflow-hidden rounded-xl border border-vt-border bg-vt-bg-1 shadow-md">
+          <article v-for="faq in faqs" :key="faq.id" class="border-t border-vt-border first:border-t-0">
+            <h2 class="m-0 text-base font-bold sm:text-lg">
+              <button
+                :id="`faq-question-${faq.id}`"
+                type="button"
+                class="flex w-full cursor-pointer items-center gap-4 p-4 text-left text-vt-fg-1 hover:bg-vt-bg-2 focus-visible:-outline-offset-4 sm:p-6"
+                :aria-controls="`faq-answer-${faq.id}`"
+                :aria-expanded="expandedFaqId === faq.id"
+                @click="toggleFaq(faq.id)"
+              >
+                <span class="min-w-0 flex-1">{{ faq.question }}</span>
+                <span
+                  class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-vt-red-tint text-vt-democratic-red transition-transform motion-reduce:transition-none"
+                  :class="{ 'rotate-45': expandedFaqId === faq.id }"
+                  aria-hidden="true"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+              </button>
+            </h2>
+            <div
+              :id="`faq-answer-${faq.id}`"
+              role="region"
+              :aria-labelledby="`faq-question-${faq.id}`"
+              :hidden="expandedFaqId !== faq.id"
+              class="px-4 pb-4 sm:px-6 sm:pb-6"
+            >
+              <div class="markdown-content text-vt-fg-2" v-html="faq.answerHtml" />
+            </div>
+          </article>
+        </div>
+      </div>
+    </main>
+    <AppFooter />
+  </div>
+</template>

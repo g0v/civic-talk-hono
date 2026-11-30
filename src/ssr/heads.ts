@@ -56,6 +56,16 @@ export function headForAbout(origin: string): HeadConfig {
   }
 }
 
+export function headForFaq(origin: string): HeadConfig {
+  const title = `常見問答 — ${SITE_NAME}`
+  const description = '認識 Civic Talk 與 JOIN 的定位、補充議題背景素材的方法，以及創用 CC 授權。'
+  return {
+    title,
+    description,
+    meta: buildOg(title, description, DEFAULT_OG_IMAGE(origin), `${origin}/faq`),
+  }
+}
+
 export function headForIssue(title: string, description: string, id: number, origin: string): HeadConfig {
   const pageTitle = `${title} — ${SITE_NAME}`
   const desc = description || 'Civic Talk 議題說明與公眾參與'

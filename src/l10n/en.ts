@@ -1,4 +1,45 @@
 export const messages = {
+  nav_faq: 'FAQ',
+  faq_title: 'Frequently asked questions',
+  faq_description: 'Learn about Civic Talk, how to participate, and material licensing. Select a question to expand or collapse its answer.',
+  faq_q1: 'How does vTaiwan’s Civic Talk platform compare with the National Development Council’s JOIN platform? Do they have different goals?',
+  faq_a1: `The National Development Council’s Public Policy Network Participation Platform (JOIN) and Civic Talk serve different, complementary purposes.
+
+JOIN is an institutional channel for citizens to propose policies to government, gather endorsements, and receive official responses. Civic Talk focuses on reasoned discussion among citizens, broad listening, and exploring common ground.
+
+Compared with JOIN, Civic Talk places particular emphasis on synthesizing opinions. Citizen opinions, voting, visualized grouping, and AI-assisted synthesis make agreement and disagreement across perspectives easier to see. Each opinion and synthesis result also has its own link for public sharing, citation, and continued discussion.
+
+Citizens can discuss issues thoroughly and build common ground on Civic Talk, then use JOIN to turn those discussions into concrete policy proposals within a formal participation process.
+
+Together, the two platforms can help participation go beyond expressing opinions, fostering mutual understanding and influencing public policy.
+
+JOIN: https://join.gov.tw/
+
+Civic Talk: https://civic.vtaiwan.tw/`,
+  faq_q2: 'Civic Talk seems somewhat like an online opinion poll. Can background information affect people’s judgments? How can we make it more complete?',
+  faq_a2: 'The second of Civic Talk’s five stages, “Build an objective discussion foundation,” is indeed important. The objectivity and completeness of background information affect people’s judgments. If an issue briefing lacks important context, switch to the “Volunteer” role in the navigation bar and contribute materials you consider important. You can then use the “Volunteer tools” page to regenerate the issue briefing.',
+  faq_q3: 'What should volunteers consider about licensing when submitting materials in the second stage, “Build an objective discussion foundation”?',
+  faq_a3: 'Check the original source’s license when contributing materials. If licensing is unclear, submit only a summary rather than copying and pasting the full text. For materials under a Creative Commons license, you may copy the full text with attribution only as permitted by that particular license.',
+  faq_q4: 'What are Creative Commons licenses?',
+  faq_a4: `Creative Commons (CC) is an internationally used copyright licensing framework. It lets creators retain copyright while granting others permission to use, share, or adapt their work.
+
+CC licenses combine four basic conditions:
+
+- **Attribution (BY)**: Credit the original creator and source.
+- **NonCommercial (NC)**: Do not use the work for commercial purposes.
+- **NoDerivatives (ND)**: Do not distribute adapted versions.
+- **ShareAlike (SA)**: Distribute adaptations under the same license terms.
+
+**Common license examples:**
+
+- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en): Sharing, adaptation, and commercial use are permitted with attribution to the original creator and source.
+- [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.en): Attribution is required, and adaptations must be distributed under the same license.
+- [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.en): Sharing and adaptation are permitted with attribution, but not for commercial purposes.
+- [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/deed.en): You may share the original work, including commercially, with attribution, but may not distribute adapted versions.
+
+CC licenses help public knowledge circulate, be shared, and be reused while respecting creators’ rights.
+
+Learn more: [Creative Commons official website](https://creativecommons.org/share-your-work/cclicenses/)`,
   contributor_unnamed: 'Unnamed contributor',
   contributor_history: 'Public contribution history',
   contributor_joined: 'Registered with vTaiwan: ',
