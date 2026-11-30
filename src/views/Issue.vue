@@ -573,6 +573,21 @@ async function copyPrompt(type: string) {
   }
 }
 
+async function copyMaterialCollectionPrompt() {
+  const current = issue.value
+  if (!current?.title || current.abuse_flagged >= 2) return
+  const prompt = t('mat_collection_prompt', {
+    title: current.title,
+    description: current.description?.trim() || t('mat_collection_no_description'),
+  })
+  try {
+    await navigator.clipboard.writeText(prompt)
+    toast.value?.show(t('vol_toast_copied'))
+  } catch {
+    toast.value?.show(t('mat_collection_copy_failed'))
+  }
+}
+
 async function copyRssUrl() {
   const url = `${window.location.origin}/issues/${props.issueId}/rss.xml`
   try {
@@ -1013,9 +1028,19 @@ async function submitOpinion() {
             </div>
           </div>
           <section v-show="activeStep === 'materials'">
-            <div class="mb-2 flex items-center justify-between gap-3">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-3">
               <h2 class="m-0 font-serif text-xl">{{ t('mat_title') }}</h2>
-              <a :href="`/contribute/${issueId}`" class="btn btn-primary btn-sm">{{ t('mat_submit_btn') }}</a>
+              <div class="ml-auto flex gap-2">
+                <button
+                  type="button"
+                  class="btn btn-wheat-yellow btn-sm min-h-11 whitespace-normal text-vt-black"
+                  :disabled="!issue.title || issue.abuse_flagged >= 2"
+                  @click="copyMaterialCollectionPrompt"
+                >
+                  {{ t('mat_collection_copy_btn') }}
+                </button>
+                <a :href="`/contribute/${issueId}`" class="btn btn-primary btn-sm min-h-11 whitespace-normal">{{ t('mat_submit_btn') }}</a>
+              </div>
             </div>
             <div class="alert alert-info mb-4">{{ t('mat_alert') }}</div>
             <div v-if="!materials.length" class="empty">

@@ -233,8 +233,29 @@ Learn more: [Creative Commons official website](https://creativecommons.org/shar
   issue_tab_actions: 'Actions',
   mat_title: 'Materials',
   mat_submit_btn: '+ Submit Material',
+  mat_collection_copy_btn: 'Copy Material Collection Prompt',
+  mat_collection_copy_failed: 'Could not copy the material collection prompt. Check your browser’s clipboard permissions and try again.',
+  mat_collection_no_description: '(No description provided)',
+  mat_collection_prompt: `Help collect materials on the issue below for Civic Talk, a platform for public discussion of civic issues.
+
+Issue title: {title}
+Issue description: {description}
+
+What materials are most useful?
+• Constitutional and legal sources: relevant constitutional provisions, laws, administrative orders, and official interpretations
+• Judicial sources: relevant rulings, court opinions, and legal analyses
+• International conventions: conventions Taiwan has signed or incorporated into domestic law, plus documents on related international developments
+• Government documents: official statements, policy reports, and Legislative Yuan gazettes
+• NGO statements: position papers from environmental groups, social movements, and other civil society organizations
+• News coverage: key points, short quotations, and source links from different outlets
+• Social media posts: representative posts or summaries of discussions
+• Academic research: findings, abstracts, and citation details
+
+List verifiable materials with a title, source link, and brief explanation of how each relates to the issue. Do not invent sources; flag anything you cannot verify.
+
+Check the source’s license or terms of use before deciding whether to reproduce the full text, quote a short excerpt as permitted, or submit a summary. If you are unsure whether you may republish the full text, share a summary with a source link to reduce the risk of infringement.`,
   mat_alert:
-    'Volunteers can paste raw web content directly here. Please preserve the original text without filtering or rewriting. If multiple people submit the same material, the platform tracks consistency.',
+    'Volunteers can copy the material collection prompt and paste it into their preferred AI tool to find materials on this issue. Depending on the source’s license, paste the original webpage text or a summary here. Preserve the original wording as much as possible rather than rewriting it.',
   mat_empty: 'No materials yet. Be the first to contribute!',
   mat_source_unknown: 'Unknown source',
   mat_link: '🔗 Source',
