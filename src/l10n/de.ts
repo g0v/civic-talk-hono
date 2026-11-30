@@ -202,7 +202,7 @@ Mehr dazu: [Offizielle Website von Creative Commons](https://creativecommons.org
     'Wähle, wie du mitmachen möchtest. Wir passen die Reihenfolge der Themen und die Schwerpunkte auf den Seiten an deine Rolle an. In der Navigationsleiste kannst du die Rolle jederzeit wechseln.',
   welcome_intro_mobile: 'Wähle, wie du mitmachen möchtest.',
   welcome_learn_more: 'Mehr erfahren',
-  welcome_citizen_desc: 'Lies Themenüberblicke, diskutiere mit und teile deine Sicht auf öffentliche Themen.',
+  welcome_citizen_desc: 'Lies Themenüberblicke, diskutiere mit, stimme ab und teile deine Sicht auf öffentliche Themen.',
   welcome_citizen_priority: 'Zeigt zuerst Themen mit fertigen Themenüberblicken, die zur Diskussion bereitstehen.',
   welcome_volunteer_desc: 'Sammle Materialien und ordne die Informationen mit deinen eigenen KI-Tools, um eine gemeinsame Grundlage für die öffentliche Diskussion zu schaffen.',
   welcome_volunteer_priority: 'Zeigt zuerst Themen, für die noch Materialien oder eine Zusammenfassung fehlen.',
