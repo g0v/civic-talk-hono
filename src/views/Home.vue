@@ -298,70 +298,72 @@ async function copyRssUrl() {
         aria-modal="true"
         aria-labelledby="welcome-title"
         tabindex="-1"
-        class="relative isolate my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-y-auto rounded-xl border border-vt-border bg-vt-bg-1 p-3 shadow-xl outline-none sm:max-h-[calc(100vh-2rem)] sm:p-7"
+        class="relative isolate my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-hidden rounded-xl border border-vt-border bg-vt-bg-1 shadow-xl outline-none max-sm:flex max-sm:flex-col sm:max-h-[calc(100vh-2rem)] sm:overflow-y-auto sm:p-7"
       >
         <HomeNatureBackdrop placement="welcome" />
         <button
           type="button"
-          class="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-2xl leading-none text-vt-fg-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vt-democratic-red dark:hover:bg-white/10"
+          class="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-2xl leading-none text-vt-fg-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vt-democratic-red max-sm:z-10 max-sm:bg-vt-bg-1 dark:hover:bg-white/10"
           :aria-label="t('welcome_close')"
           @click="skipWelcomePrompt"
         >
           <span aria-hidden="true">×</span>
         </button>
 
-        <div class="mb-2 pr-10 sm:mb-5">
-          <div class="section-label mb-1 flex items-center gap-2 sm:mb-2">
-            <HomeGrowthIllustration variant="seedling" class="h-6 w-8 shrink-0" />
-            <span>{{ t('welcome_badge') }}</span>
+        <div class="max-sm:min-h-0 max-sm:overflow-y-auto max-sm:p-3 sm:contents">
+          <div class="mb-3 pr-10 sm:mb-5">
+            <div class="section-label mb-1 flex items-center gap-2 sm:mb-2">
+              <HomeGrowthIllustration variant="seedling" class="h-6 w-8 shrink-0" />
+              <span>{{ t('welcome_badge') }}</span>
+            </div>
+            <h2 id="welcome-title" class="mt-0 mb-1 font-serif text-xl font-bold text-vt-fg-1 sm:mb-2 sm:text-2xl">{{ t('welcome_title') }}</h2>
+            <p class="m-0 text-vt-fg-2 max-sm:text-sm">
+              <span class="sm:hidden">{{ t('welcome_intro_mobile') }}</span>
+              <span class="hidden sm:inline">{{ t('welcome_intro') }}</span>
+              <a
+                href="/about"
+                class="ml-1 text-vt-democratic-red underline hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vt-democratic-red dark:text-vt-fg-1 dark:focus-visible:outline-vt-fg-1"
+                >{{ t('welcome_learn_more') }}</a
+              >
+            </p>
           </div>
-          <h2 id="welcome-title" class="mt-0 mb-1 font-serif text-xl font-bold text-vt-fg-1 sm:mb-2 sm:text-2xl">{{ t('welcome_title') }}</h2>
-          <p class="m-0 text-vt-fg-2 max-sm:text-sm">
-            <span class="sm:hidden">{{ t('welcome_intro_mobile') }}</span>
-            <span class="hidden sm:inline">{{ t('welcome_intro') }}</span>
-            <a
-              href="/about"
-              class="ml-1 text-vt-democratic-red underline hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vt-democratic-red dark:text-vt-fg-1 dark:focus-visible:outline-vt-fg-1"
-              >{{ t('welcome_learn_more') }}</a
+
+          <div class="mb-3 grid gap-3 sm:mb-5 sm:grid-cols-2">
+            <label
+              v-for="role in ['citizen', 'volunteer'] as const"
+              :key="role"
+              class="cursor-pointer rounded-xl border-2 p-2 text-left transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-vt-democratic-red max-sm:flex max-sm:items-center max-sm:gap-2 sm:p-4"
+              :class="welcomeRole === role ? 'border-vt-democratic-red bg-vt-democratic-red/5' : 'border-vt-border bg-vt-bg-1 hover:border-vt-democratic-red/50'"
             >
-          </p>
+              <input v-model="welcomeRole" type="radio" name="welcome-role" :value="role" class="sr-only" />
+              <span class="w-20 shrink-0 sm:contents">
+                <HomeGrowthIllustration :variant="role === 'citizen' ? 'seedling' : 'tending'" class="h-8 w-11 sm:mb-2" />
+                <span class="block font-serif font-bold text-vt-fg-1 sm:mb-1 sm:text-lg">{{ t(role === 'citizen' ? 'idx_role_citizen' : 'idx_role_volunteer') }}</span>
+              </span>
+              <span class="block text-sm leading-snug text-vt-fg-2 max-[22rem]:[&:lang(de)]:text-xs max-sm:min-w-0 max-sm:wrap-break-word sm:leading-relaxed">{{ t(role === 'citizen' ? 'welcome_citizen_desc' : 'welcome_volunteer_desc') }}</span>
+              <span class="hidden text-sm font-medium text-vt-democratic-red sm:mt-2 sm:block">{{ t(role === 'citizen' ? 'welcome_citizen_priority' : 'welcome_volunteer_priority') }}</span>
+            </label>
+          </div>
+
+          <div class="space-y-1 rounded-lg bg-vt-bg-2 p-2 max-sm:text-sm sm:mb-5 sm:space-y-3 sm:p-4">
+            <label class="flex cursor-pointer items-start gap-2.5">
+              <input v-model="rememberWelcomeRole" type="checkbox" class="mt-1 w-auto" />
+              <span>
+                <span class="block font-medium text-vt-fg-1">{{ t('welcome_remember_role') }}</span>
+                <span class="hidden text-sm text-vt-fg-3 sm:block">{{ t('welcome_remember_role_hint') }}</span>
+              </span>
+            </label>
+            <label class="flex cursor-pointer items-start gap-2.5">
+              <input v-model="hideWelcomePromptNextTime" type="checkbox" class="mt-1 w-auto" />
+              <span>
+                <span class="block font-medium text-vt-fg-1">{{ t('welcome_hide_prompt') }}</span>
+                <span class="hidden text-sm text-vt-fg-3 sm:block">{{ t('welcome_hide_prompt_hint') }}</span>
+              </span>
+            </label>
+          </div>
         </div>
 
-        <div class="mb-2 grid gap-2 sm:mb-5 sm:grid-cols-2 sm:gap-3">
-          <label
-            v-for="role in ['citizen', 'volunteer'] as const"
-            :key="role"
-            class="cursor-pointer rounded-xl border-2 p-2 text-left transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-vt-democratic-red max-sm:flex max-sm:items-center max-sm:gap-2 sm:p-4"
-            :class="welcomeRole === role ? 'border-vt-democratic-red bg-vt-democratic-red/5' : 'border-vt-border bg-vt-bg-1 hover:border-vt-democratic-red/50'"
-          >
-            <input v-model="welcomeRole" type="radio" name="welcome-role" :value="role" class="sr-only" />
-            <span class="w-20 shrink-0 sm:contents">
-              <HomeGrowthIllustration :variant="role === 'citizen' ? 'seedling' : 'tending'" class="h-8 w-11 sm:mb-2" />
-              <span class="block font-serif font-bold text-vt-fg-1 sm:mb-1 sm:text-lg">{{ t(role === 'citizen' ? 'idx_role_citizen' : 'idx_role_volunteer') }}</span>
-            </span>
-            <span class="hidden text-sm leading-relaxed text-vt-fg-2 sm:block">{{ t(role === 'citizen' ? 'welcome_citizen_desc' : 'welcome_volunteer_desc') }}</span>
-            <span class="block text-sm font-medium text-vt-democratic-red max-sm:min-w-0 max-sm:leading-snug max-sm:wrap-break-word sm:mt-2">{{ t(role === 'citizen' ? 'welcome_citizen_priority' : 'welcome_volunteer_priority') }}</span>
-          </label>
-        </div>
-
-        <div class="mb-2 space-y-1 rounded-lg bg-vt-bg-2 p-2 max-sm:text-sm sm:mb-5 sm:space-y-3 sm:p-4">
-          <label class="flex cursor-pointer items-start gap-2.5">
-            <input v-model="rememberWelcomeRole" type="checkbox" class="mt-1 w-auto" />
-            <span>
-              <span class="block font-medium text-vt-fg-1">{{ t('welcome_remember_role') }}</span>
-              <span class="hidden text-sm text-vt-fg-3 sm:block">{{ t('welcome_remember_role_hint') }}</span>
-            </span>
-          </label>
-          <label class="flex cursor-pointer items-start gap-2.5">
-            <input v-model="hideWelcomePromptNextTime" type="checkbox" class="mt-1 w-auto" />
-            <span>
-              <span class="block font-medium text-vt-fg-1">{{ t('welcome_hide_prompt') }}</span>
-              <span class="hidden text-sm text-vt-fg-3 sm:block">{{ t('welcome_hide_prompt_hint') }}</span>
-            </span>
-          </label>
-        </div>
-
-        <div class="flex flex-wrap justify-end gap-2">
+        <div class="flex flex-wrap justify-end gap-2 max-sm:shrink-0 max-sm:px-3 max-sm:pb-3">
           <button type="button" class="btn btn-secondary max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-sm" @click="skipWelcomePrompt">{{ t('welcome_later') }}</button>
           <button type="button" class="btn btn-primary max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-sm" :disabled="welcomeRole === null" @click="confirmWelcomeRole">{{ t('welcome_start') }}</button>
         </div>

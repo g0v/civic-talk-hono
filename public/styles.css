@@ -1328,6 +1328,10 @@
     --tw-leading: var(--leading-relaxed);
     line-height: var(--leading-relaxed);
   }
+  .leading-snug {
+    --tw-leading: var(--leading-snug);
+    line-height: var(--leading-snug);
+  }
   .font-bold {
     --tw-font-weight: var(--font-weight-bold);
     font-weight: var(--font-weight-bold);
@@ -1650,11 +1654,17 @@
     }
   }
   @media (width < 40rem) {
+    .max-sm\:z-10 {
+      z-index: 10;
+    }
     .max-sm\:mb-0 {
       margin-bottom: 0px;
     }
     .max-sm\:flex {
       display: flex;
+    }
+    .max-sm\:min-h-0 {
+      min-height: 0px;
     }
     .max-sm\:min-h-11 {
       min-height: calc(var(--spacing) * 11);
@@ -1668,22 +1678,39 @@
     .max-sm\:flex-1 {
       flex: 1;
     }
+    .max-sm\:shrink-0 {
+      flex-shrink: 0;
+    }
+    .max-sm\:flex-col {
+      flex-direction: column;
+    }
     .max-sm\:items-center {
       align-items: center;
     }
     .max-sm\:gap-2 {
       gap: calc(var(--spacing) * 2);
     }
+    .max-sm\:overflow-y-auto {
+      overflow-y: auto;
+    }
+    .max-sm\:bg-vt-bg-1 {
+      background-color: var(--color-vt-bg-1);
+    }
+    .max-sm\:p-3 {
+      padding: calc(var(--spacing) * 3);
+    }
     .max-sm\:px-1 {
       padding-inline: var(--spacing);
+    }
+    .max-sm\:px-3 {
+      padding-inline: calc(var(--spacing) * 3);
+    }
+    .max-sm\:pb-3 {
+      padding-bottom: calc(var(--spacing) * 3);
     }
     .max-sm\:text-sm {
       font-size: var(--text-sm);
       line-height: var(--tw-leading, var(--text-sm--line-height));
-    }
-    .max-sm\:leading-snug {
-      --tw-leading: var(--leading-snug);
-      line-height: var(--leading-snug);
     }
     .max-sm\:wrap-break-word {
       overflow-wrap: break-word;
@@ -1843,9 +1870,6 @@
     .sm\:gap-2 {
       gap: calc(var(--spacing) * 2);
     }
-    .sm\:gap-3 {
-      gap: calc(var(--spacing) * 3);
-    }
     .sm\:gap-4 {
       gap: calc(var(--spacing) * 4);
     }
@@ -1856,6 +1880,9 @@
     }
     .sm\:justify-self-stretch {
       justify-self: stretch;
+    }
+    .sm\:overflow-y-auto {
+      overflow-y: auto;
     }
     .sm\:p-4 {
       padding: calc(var(--spacing) * 4);
@@ -1916,6 +1943,10 @@
     .sm\:text-xs {
       font-size: var(--text-xs);
       line-height: var(--tw-leading, var(--text-xs--line-height));
+    }
+    .sm\:leading-relaxed {
+      --tw-leading: var(--leading-relaxed);
+      line-height: var(--leading-relaxed);
     }
     .sm\:whitespace-nowrap {
       white-space: nowrap;
@@ -2073,6 +2104,12 @@
   .\[\&_select\]\:text-xs select {
     font-size: var(--text-xs);
     line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  @media (width < 22rem) {
+    .max-\[22rem\]\:\[\&\:lang\(de\)\]\:text-xs:lang(de) {
+      font-size: var(--text-xs);
+      line-height: var(--tw-leading, var(--text-xs--line-height));
+    }
   }
   .\[\&\>a\]\:px-2 > a {
     padding-inline: calc(var(--spacing) * 2);
