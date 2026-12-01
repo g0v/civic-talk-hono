@@ -84,6 +84,17 @@ const sessionExpired = ref(false)
 const moderationNotice = ref<{ appealType: 'rejected_submission' | 'account_ban'; reportId?: number; policyCode?: string; rationale?: string } | null>(null)
 
 const backHref = computed(() => `/issues/${props.issueId}`)
+const missingFields = computed(() =>
+  (
+    [
+      { value: sourceName.value, label: 'contrib_label_source' },
+      { value: sourceUrl.value, label: 'contrib_label_url' },
+      { value: content.value, label: 'contrib_label_content' },
+    ] as const
+  )
+    .filter(field => !field.value.trim())
+    .map(field => t('contrib_field_required', { field: t(field.label) }))
+)
 // 登入後導回這一頁，使用者可以接著把剛才想投的素材貼上
 const loginCallbackUrl = computed(() => `/contribute/${props.issueId}`)
 const factCheckKey = computed(() => factCheckInputKey(content.value, sourceUrl.value))
@@ -138,8 +149,8 @@ watch(
 async function checkFact() {
   if (factChecking.value) return
   const text = content.value.trim()
-  if (!text) {
-    toast.value?.show(t('contrib_toast_required'))
+  if (missingFields.value.length) {
+    toast.value?.show(missingFields.value.join(' '))
     return
   }
   if (text.length < 30) {
@@ -230,9 +241,10 @@ async function loadTitle() {
 }
 
 async function submitMaterial() {
+  if (submitting.value) return
   const text = content.value.trim()
-  if (!text) {
-    toast.value?.show(t('contrib_toast_required'))
+  if (missingFields.value.length) {
+    toast.value?.show(missingFields.value.join(' '))
     return
   }
   if (text.length < 30) {
@@ -364,18 +376,27 @@ async function submitMaterial() {
             {{ t('contrib_signed_in_as', { name: session?.user.name || session?.user.email || '' }) }}
           </p>
           <div class="form-group">
-            <label>
+            <label for="material-source-name">
               <span>{{ t('contrib_label_source') }}</span>
               <span class="label-hint">{{ t('contrib_hint_source') }}</span>
             </label>
-            <input v-model="sourceName" type="text" :placeholder="t('contrib_ph_source')" />
+            <input id="material-source-name" v-model="sourceName" type="text" required :placeholder="t('contrib_ph_source')" />
           </div>
           <div class="form-group">
-            <label>
+            <label for="material-source-url">
               <span>{{ t('contrib_label_url') }}</span>
               <span class="label-hint">{{ t('contrib_hint_url') }}</span>
             </label>
-            <input v-model="sourceUrl" type="url" :placeholder="t('contrib_ph_url')" :readonly="factCheckLocked" :aria-readonly="factCheckLocked" :class="{ 'opacity-60': factCheckLocked }" />
+            <input
+              id="material-source-url"
+              v-model="sourceUrl"
+              type="url"
+              required
+              :placeholder="t('contrib_ph_url')"
+              :readonly="factCheckLocked"
+              :aria-readonly="factCheckLocked"
+              :class="{ 'opacity-60': factCheckLocked }"
+            />
           </div>
           <div class="form-group">
             <label>
@@ -404,7 +425,7 @@ async function submitMaterial() {
             <p class="label-hint">{{ t('contrib_hint_content') }}</p>
           </div>
           <div class="form-group">
-            <button v-if="!factCheckResult" type="button" class="btn btn-secondary" :disabled="factChecking" @click="checkFact">
+            <button v-if="!factCheckResult" type="button" class="btn btn-secondary" :disabled="factChecking || missingFields.length > 0" @click="checkFact">
               {{ factChecking ? t('contrib_factcheck_checking') : t('contrib_factcheck_button') }}
             </button>
             <p v-if="factCheckError === 'upstream_unavailable'" class="mt-2 mb-0 text-sm text-red">{{ t('contrib_factcheck_upstream_error') }}</p>
@@ -446,20 +467,23 @@ async function submitMaterial() {
               >
             </label>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button v-if="factCheckResult" type="button" class="btn btn-secondary" @click="editFactCheckInput">
               {{ t('contrib_factcheck_edit') }}
             </button>
             <button
-              v-if="factCheckResult"
               type="button"
               class="btn btn-primary"
-              :disabled="submitting || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey"
+              :disabled="submitting || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey"
+              :aria-describedby="missingFields.length ? 'material-required-hints' : undefined"
               @click="submitMaterial"
             >
               {{ t('contrib_submit') }}
             </button>
             <a :href="backHref" class="btn btn-secondary">{{ t('cancel') }}</a>
+            <div v-if="missingFields.length" id="material-required-hints" class="text-sm text-muted" aria-live="polite">
+              <p v-for="message in missingFields" :key="message" class="m-0">{{ message }}</p>
+            </div>
           </div>
         </div>
 

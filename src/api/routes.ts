@@ -527,7 +527,9 @@ export function registerApiRoutes(app: App): void {
     } catch {
       return error(c, 'Invalid JSON')
     }
-    if (!body.content?.trim()) return error(c, 'content is required')
+    if (typeof body?.content !== 'string' || !body.content.trim()) return error(c, 'content is required')
+    if (typeof body.source_name !== 'string' || !body.source_name.trim()) return error(c, 'source_name is required')
+    if (typeof body.source_url !== 'string' || !body.source_url.trim()) return error(c, 'source_url is required')
     const invalidOptions = validateSubmissionOptions(body)
     if (invalidOptions) return invalidOptions
     const duplicateNameEmailPreflight = await requireDuplicateNameEmail(c, auth.context, body.show_email)
@@ -535,8 +537,8 @@ export function registerApiRoutes(app: App): void {
     const submission: ModerationSubmission = {
       type: 'material',
       fields: {
-        source_name: body.source_name ?? '',
-        source_url: body.source_url ?? '',
+        source_name: body.source_name.trim(),
+        source_url: body.source_url.trim(),
         stance: body.stance ?? 'unknown',
         content: body.content.trim(),
       },
@@ -549,8 +551,8 @@ export function registerApiRoutes(app: App): void {
       id,
       {
         content: body.content.trim(),
-        source_name: body.source_name ?? '',
-        source_url: body.source_url ?? '',
+        source_name: body.source_name.trim(),
+        source_url: body.source_url.trim(),
         stance: body.stance ?? 'unknown',
         ...buildAuthorSnapshot(auth.context.user, body.show_email === true),
         terms_version: TERMS_VERSION,

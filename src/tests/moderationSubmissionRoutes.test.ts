@@ -73,6 +73,25 @@ describe('moderation submission routes', () => {
     vi.clearAllMocks()
   })
 
+  it.each(['source_name', 'source_url', 'content'] as const)('素材缺漏或無效的 %s 在審查與寫入前回 400 (#252)', async field => {
+    for (const value of [undefined, null, '', ' \n\t　', 42, {}, []]) {
+      const response = await testApp().request(
+        '/api/issues/1/materials',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source_name: '來源標題', source_url: 'https://example.test/source', content: '素材內容', terms_accepted: true, show_email: false, [field]: value }),
+        },
+        env
+      )
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({ error: `${field} is required` })
+      expect(moderation.moderateSubmission).not.toHaveBeenCalled()
+      expect(db.createMaterial).not.toHaveBeenCalled()
+    }
+  })
+
   it('writes a violation as a hidden issue and returns the normal success shape plus moderation metadata', async () => {
     const response = await testApp().request('/api/issues', { method: 'POST', body: issueBody() }, env)
 
@@ -96,7 +115,11 @@ describe('moderation submission routes', () => {
     const headers = { 'Content-Type': 'application/json' }
     const responses = [
       await testApp().request('/api/issues', { method: 'POST', headers, body: issueBody() }, env),
-      await testApp().request('/api/issues/1/materials', { method: 'POST', headers, body: JSON.stringify({ content: '足夠長的素材內容', terms_accepted: true, show_email: false }) }, env),
+      await testApp().request(
+        '/api/issues/1/materials',
+        { method: 'POST', headers, body: JSON.stringify({ source_name: '來源標題', source_url: 'https://example.test/source', content: '足夠長的素材內容', terms_accepted: true, show_email: false }) },
+        env
+      ),
       await testApp().request('/api/issues/1/briefing', { method: 'POST', headers, body: JSON.stringify({ consensus: '共識', show_email: false }) }, env),
       await testApp().request('/api/issues/1/opinions', { method: 'POST', headers, body: JSON.stringify({ summary: '這是一段意見摘要', terms_accepted: true, show_email: false }) }, env),
     ]
@@ -117,7 +140,11 @@ describe('moderation submission routes', () => {
     const headers = { 'Content-Type': 'application/json' }
     const responses = [
       await testApp().request('/api/issues', { method: 'POST', headers, body: issueBody() }, env),
-      await testApp().request('/api/issues/1/materials', { method: 'POST', headers, body: JSON.stringify({ content: '足夠長的素材內容', terms_accepted: true, show_email: false }) }, env),
+      await testApp().request(
+        '/api/issues/1/materials',
+        { method: 'POST', headers, body: JSON.stringify({ source_name: '來源標題', source_url: 'https://example.test/source', content: '足夠長的素材內容', terms_accepted: true, show_email: false }) },
+        env
+      ),
       await testApp().request('/api/issues/1/briefing', { method: 'POST', headers, body: JSON.stringify({ consensus: '共識', show_email: false }) }, env),
       await testApp().request('/api/issues/1/opinions', { method: 'POST', headers, body: JSON.stringify({ summary: '這是一段意見摘要', terms_accepted: true, show_email: false }) }, env),
     ]
@@ -136,7 +163,11 @@ describe('moderation submission routes', () => {
     const headers = { 'Content-Type': 'application/json' }
     const responses = [
       await testApp().request('/api/issues', { method: 'POST', headers, body: JSON.stringify({ title: '公共政策討論', description: '內容', terms_accepted: true, show_email: true }) }, env),
-      await testApp().request('/api/issues/1/materials', { method: 'POST', headers, body: JSON.stringify({ content: '足夠長的素材內容', terms_accepted: true, show_email: true }) }, env),
+      await testApp().request(
+        '/api/issues/1/materials',
+        { method: 'POST', headers, body: JSON.stringify({ source_name: '來源標題', source_url: 'https://example.test/source', content: '足夠長的素材內容', terms_accepted: true, show_email: true }) },
+        env
+      ),
       await testApp().request('/api/issues/1/briefing', { method: 'POST', headers, body: JSON.stringify({ consensus: '共識', show_email: true }) }, env),
       await testApp().request('/api/issues/1/opinions', { method: 'POST', headers, body: JSON.stringify({ summary: '這是一段意見摘要', terms_accepted: true, show_email: true }) }, env),
     ]
