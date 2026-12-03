@@ -340,21 +340,41 @@ describe('independent issue closure lifecycle', () => {
 
 describe('discussion deadline independent of manual closure', () => {
   const createPayload = { title: 'A dated issue', terms_accepted: true, show_email: false }
+  let databaseNow: number | undefined
 
   function post(app: TestApp, path: string, value: object, method = 'POST') {
     return app.request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) }, env())
   }
 
   beforeEach(() => {
+    databaseNow = undefined
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-12-03T15:59:59.999Z'))
     sqlite.function('date', (clock, modifier) => {
       if (clock !== 'now' || modifier !== '+8 hours') throw new Error('Unexpected SQLite date arguments')
-      return new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)
+      return new Date((databaseNow ?? Date.now()) + 8 * 3_600_000).toISOString().slice(0, 10)
     })
   })
 
   afterEach(() => vi.useRealTimers())
+
+  it('uses the D1 clock to reject a date that expires between request validation and the write', async () => {
+    const app = testApp()
+    const id = seedIssue()
+    const originalIssues = sqlite.prepare('SELECT id, discussion_end_date FROM ct_issues ORDER BY id').all()
+    databaseNow = Date.parse('2026-12-03T16:00:00Z')
+    const pendingDate = { discussion_end_date: '2026-12-03' }
+    authState.current = user
+    const create = await post(app, '/api/issues', { ...createPayload, ...pendingDate })
+    authState.current = admin
+    const patch = await post(app, `/api/issues/${id}/deadline`, pendingDate, 'PATCH')
+    for (const response of [create, patch]) {
+      expect(response.status).toBe(400)
+      await expect(response.json()).resolves.toEqual({ error: 'invalid_discussion_end_date' })
+    }
+    expect(sqlite.prepare('SELECT id, discussion_end_date FROM ct_issues ORDER BY id').all()).toEqual(originalIssues)
+    expect(sqlite.prepare('SELECT user_id FROM ct_contributors').all()).toEqual([])
+  })
 
   it('projects the optional date, rejects invalid dates before moderation, and lets only active admins modify or remove it', async () => {
     const app = testApp()

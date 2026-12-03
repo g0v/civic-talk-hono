@@ -19,15 +19,21 @@ export function useDiscussionToday(initial?: string, onRefresh?: () => void) {
     onRefresh?.()
   }
 
+  function refreshWhenVisible() {
+    if (document.visibilityState === 'visible') refresh()
+  }
+
   onMounted(() => {
     const initialToday = today.value
     refreshToday()
     if (initialToday !== today.value) onRefresh?.()
-    window.addEventListener('focus', refresh)
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
   })
   onUnmounted(() => {
     clearTimeout(timer)
-    window.removeEventListener('focus', refresh)
+    window.removeEventListener('focus', refreshWhenVisible)
+    document.removeEventListener('visibilitychange', refreshWhenVisible)
   })
   return today
 }
