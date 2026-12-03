@@ -1,7 +1,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import { taipeiDate } from '../lib/discussionDeadline'
 
-export function useDiscussionToday(initial?: string) {
+export function useDiscussionToday(initial?: string, onRefresh?: () => void) {
   const today = ref(initial ?? taipeiDate())
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -11,16 +11,23 @@ export function useDiscussionToday(initial?: string) {
     today.value = taipeiDate(now)
     // 台北現行 UTC+08:00；從今天起點算到下一個台北午夜。
     const nextMidnight = Date.parse(`${today.value}T00:00:00+08:00`) + 86_400_000
-    timer = setTimeout(refreshToday, nextMidnight - now.getTime())
+    timer = setTimeout(refresh, nextMidnight - now.getTime())
+  }
+
+  function refresh() {
+    refreshToday()
+    onRefresh?.()
   }
 
   onMounted(() => {
+    const initialToday = today.value
     refreshToday()
-    window.addEventListener('focus', refreshToday)
+    if (initialToday !== today.value) onRefresh?.()
+    window.addEventListener('focus', refresh)
   })
   onUnmounted(() => {
     clearTimeout(timer)
-    window.removeEventListener('focus', refreshToday)
+    window.removeEventListener('focus', refresh)
   })
   return today
 }

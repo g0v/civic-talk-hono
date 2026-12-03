@@ -19,13 +19,12 @@ import EvidenceSummary from '../components/EvidenceSummary.vue'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { briefingMarkdown, copyTextWhenReady, type BriefingMarkdownField } from '../client/clipboard'
 import { useAuth } from '../composables/useAuth'
-import { useDiscussionToday } from '../composables/useDiscussionToday'
+import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
 import { useSubmitGuard } from '../composables/useSubmitGuard'
 import { useViewerRole } from '../composables/useViewerRole'
 import type { Briefing, Issue, Material, Opinion, OpinionVoteState } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
-import { discussionDaysLeft } from '../lib/discussionDeadline'
 import {
   parseIssueBriefingSlide,
   parseIssueCommentAction,
@@ -67,20 +66,8 @@ const { viewerRole } = useViewerRole()
 const toast = ref<{ show: (msg: string) => void } | null>(null)
 
 const issue = ref<Issue | null>(props.initialDetail?.issue ?? null)
-const discussionToday = useDiscussionToday(props.initialDiscussionToday)
-const refusedDiscussionEnd = ref<string | null>()
-const discussionEnded = computed(() => {
-  const end = issue.value?.discussion_end_date
-  return (discussionDaysLeft(end, discussionToday.value) ?? 0) < 0 || (refusedDiscussionEnd.value !== undefined && end === refusedDiscussionEnd.value)
-})
+const { discussionToday, discussionEnded, markDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday, loadOpinions)
 const opinionDisabledReason = computed(() => (discussionEnded.value ? t('deadline_opinion_disabled') : undefined))
-watch(
-  () => issue.value?.discussion_end_date,
-  () => {
-    refusedDiscussionEnd.value = undefined
-  },
-  { flush: 'sync' }
-)
 const materials = ref<Material[]>(props.initialDetail?.materials ?? [])
 const eligibleMaterialCount = computed(() => materials.value.reduce((count, material) => count + Number(material.abuse_flagged === 0), 0))
 const canSummarize = computed(() => eligibleMaterialCount.value >= 2)
@@ -88,6 +75,7 @@ const briefing = ref<Briefing | null>(props.initialDetail?.briefing ?? null)
 const opinions = ref<Array<Opinion & Partial<OpinionVoteState>>>(props.initialDetail?.opinions ?? [])
 const opinionSort = ref<'recent' | 'responses'>('recent')
 const opinionsLoading = ref(false)
+let opinionsRequest = 0
 const viewerOpinionsReady = ref(false)
 const opinionsError = ref(false)
 const loading = ref(!props.initialDetail)
@@ -441,13 +429,12 @@ function stanceClass(s: string) {
   return 'text-muted'
 }
 
-async function loadIssue(deadlineOnly = false) {
-  const snapshot = issue.value
-  if (!deadlineOnly) loading.value = true
+async function loadIssue() {
+  loading.value = true
   try {
     const res = await fetch(`/api/issues/${props.issueId}`)
     if (!res.ok) {
-      if (!deadlineOnly) toast.value?.show(t('vol_toast_load_fail'))
+      toast.value?.show(t('vol_toast_load_fail'))
       return
     }
     const data = (await res.json()) as {
@@ -456,44 +443,33 @@ async function loadIssue(deadlineOnly = false) {
       briefing?: Briefing | null
       opinions?: Opinion[]
     }
-    if (deadlineOnly) {
-      if (issue.value === snapshot) {
-        issue.value = data.issue
-        if (snapshot?.discussion_end_date !== data.issue.discussion_end_date && !discussionEnded.value) await loadOpinions()
-      }
-      return
-    }
     issue.value = data.issue
     materials.value = data.materials ?? []
     briefing.value = data.briefing ?? null
     opinions.value = data.opinions ?? []
   } finally {
-    if (!deadlineOnly) loading.value = false
+    loading.value = false
   }
   await loadOpinions()
 }
 
-function refreshDiscussionDeadline() {
-  if (!issue.value || refusedDiscussionEnd.value !== undefined) return
-  refusedDiscussionEnd.value = issue.value.discussion_end_date
-  void loadIssue(true).catch(() => toast.value?.show(t('vol_toast_load_fail')))
-}
-
 async function loadOpinions(sort: 'recent' | 'responses' = opinionSort.value) {
+  const request = ++opinionsRequest
   opinionsLoading.value = true
   opinionsError.value = false
   try {
     const res = await fetch(`/api/issues/${props.issueId}/opinions?sort=${sort}`)
-    if (!res.ok) {
-      opinionsError.value = true
-      return
-    }
-    opinions.value = (await res.json()) as Opinion[]
+    if (!res.ok) throw new Error('Unable to load opinions')
+    const rows = (await res.json()) as Opinion[]
+    if (request !== opinionsRequest) return false
+    opinions.value = rows
     viewerOpinionsReady.value = true
+    return true
   } catch {
-    opinionsError.value = true
+    if (request === opinionsRequest) opinionsError.value = true
+    return false
   } finally {
-    opinionsLoading.value = false
+    if (request === opinionsRequest) opinionsLoading.value = false
   }
 }
 
@@ -816,7 +792,7 @@ async function submitOpinion() {
   if (res.status === 409) {
     const body = (await res.json().catch(() => null)) as { readonly error?: string } | null
     if (body?.error === 'discussion_ended') {
-      if (issue.value?.discussion_end_date === discussionEndDate) refreshDiscussionDeadline()
+      if (issue.value?.discussion_end_date === discussionEndDate) markDiscussionEnded()
       toast.value?.show(t('deadline_opinion_disabled'))
       return
     }
@@ -1469,7 +1445,7 @@ async function submitOpinion() {
                 @compose="setIssueCommentAction('commit')"
                 @retry="loadOpinions()"
                 @sign-in-required="rememberOpinionPosition"
-                @discussion-ended="refreshDiscussionDeadline"
+                @discussion-ended="markDiscussionEnded"
               />
               <OpinionSynthesis
                 v-else-if="opinionSynthesisEnabled && commentView === 'synthesis' && activeStep === 'comments'"
@@ -1576,7 +1552,7 @@ async function submitOpinion() {
                         :discussion-end-date="issue.discussion_end_date"
                         @update="updateOpinionVote(o.id, $event)"
                         @sign-in-required="rememberOpinionPosition(o.id)"
-                        @discussion-ended="refreshDiscussionDeadline"
+                        @discussion-ended="markDiscussionEnded"
                       />
                       <div v-if="typeof o.response_count === 'number'" class="mt-3 flex justify-end">
                         <span

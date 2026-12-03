@@ -379,7 +379,6 @@ export function registerApiRoutes(app: App): void {
     })
     const duplicateNameEmail = await requireDuplicateNameEmail(c, auth.context, body.show_email)
     if (duplicateNameEmail) return duplicateNameEmail
-    if (date !== null && date < taipeiDate()) return error(c, 'invalid_discussion_end_date')
     const id = await db.createIssue(
       c.env.DB,
       {
@@ -393,6 +392,7 @@ export function registerApiRoutes(app: App): void {
       },
       { moderationHidden: moderation.hidden }
     )
+    if (id === null) return error(c, 'invalid_discussion_end_date')
     if (!moderation.hidden || moderation.decision.outcome !== 'violation') return c.json({ id, title: body.title.trim() }, 201)
     const reportId = await recordModerationViolation(
       c.env,
@@ -510,7 +510,9 @@ export function registerApiRoutes(app: App): void {
     if (typeof body !== 'object' || body === null || Array.isArray(body)) return error(c, 'Request body must be an object')
     const { discussion_end_date: date } = body as { discussion_end_date?: unknown }
     if (date !== null && !isValidDiscussionEndDate(date, taipeiDate())) return error(c, 'invalid_discussion_end_date')
-    if (!(await db.updateIssueDeadline(c.env.DB, id, date))) return error(c, 'Issue not found', 404)
+    const result = await db.updateIssueDeadline(c.env.DB, id, date)
+    if (result === 'missing') return error(c, 'Issue not found', 404)
+    if (result === 'past') return error(c, 'invalid_discussion_end_date')
     return c.json({ ok: true })
   })
 

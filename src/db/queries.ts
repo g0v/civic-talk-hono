@@ -297,6 +297,7 @@ const ISSUE_COUNT_SUBQUERIES = `
 
 /** #77：last_activity_at 由寫入路徑維護；NULL（尚無子內容活動）在 SQL 層 fallback 到 created_at */
 const ISSUE_LAST_ACTIVITY_COLUMN = 'COALESCE(last_activity_at, created_at) AS last_activity_at'
+const TAIPEI_TODAY = "date('now', '+8 hours')"
 
 type IssueRow<T extends { tags: string[] }> = Omit<T, 'tags'> & { tags: string | null }
 
@@ -366,17 +367,20 @@ export async function createIssue(
   } & AuthorSnapshotInput &
     SubmissionConsentInput,
   options: { moderationHidden?: boolean } = {}
-): Promise<number> {
+): Promise<number | null> {
   const { meta } = await db
     .prepare(
-      'INSERT INTO ct_issues (title, description, polis_id, tags, discussion_end_date, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)'
+      `WITH deadline(discussion_end_date) AS (VALUES (?))
+       INSERT INTO ct_issues (title, description, polis_id, tags, discussion_end_date, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged)
+       SELECT ?, ?, ?, ?, discussion_end_date, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?
+       FROM deadline WHERE discussion_end_date IS NULL OR discussion_end_date >= ${TAIPEI_TODAY}`
     )
     .bind(
+      input.discussion_end_date ?? null,
       input.title,
       input.description ?? '',
       input.polis_id ?? null,
       JSON.stringify(normalizeIssueTags(input.tags ?? [])),
-      input.discussion_end_date ?? null,
       input.author_id,
       input.author_name,
       input.author_email,
@@ -385,6 +389,7 @@ export async function createIssue(
       options.moderationHidden ? 3 : 0
     )
     .run()
+  if (meta.changes === 0) return null
   await registerContributor(db, input.author_id)
   return meta.last_row_id
 }
@@ -414,9 +419,13 @@ export async function updateIssue(
     .run()
 }
 
-export async function updateIssueDeadline(db: D1Database, id: number, date: string | null): Promise<boolean> {
-  const { meta } = await db.prepare('UPDATE ct_issues SET discussion_end_date = ? WHERE id = ?').bind(date, id).run()
-  return meta.changes > 0
+export async function updateIssueDeadline(db: D1Database, id: number, date: string | null): Promise<'updated' | 'missing' | 'past'> {
+  const [result, existing] = await db.batch<{ id: number }>([
+    db.prepare(`UPDATE ct_issues SET discussion_end_date = ? WHERE id = ? AND (? IS NULL OR ? >= ${TAIPEI_TODAY})`).bind(date, id, date, date),
+    db.prepare('SELECT id FROM ct_issues WHERE id = ?').bind(id),
+  ])
+  if (result.meta.changes > 0) return 'updated'
+  return existing.results.length ? 'past' : 'missing'
 }
 
 /** 原子更新最近一次結案／重開理由，不改變內容處理狀態或活動時間。 */
@@ -696,7 +705,7 @@ function opinionVoteCte(voteScope: 'issue' | 'opinion'): string {
 const OPINION_RESPONSE_COUNT = 'COALESCE(vc.agree_count, 0) + COALESCE(vc.disagree_count, 0) + COALESCE(vc.pass_count, 0) + CASE WHEN o.author_id IS NOT NULL THEN 1 ELSE 0 END'
 
 // 比較 DATE-only 且含截止當天；在寫入陳述式內使用 D1 時計，避免跨午夜或管理員改期競態。
-const DISCUSSION_OPEN = "(i.discussion_end_date IS NULL OR i.discussion_end_date >= date('now', '+8 hours'))"
+const DISCUSSION_OPEN = `(i.discussion_end_date IS NULL OR i.discussion_end_date >= ${TAIPEI_TODAY})`
 
 const OPINION_VOTE_FIELDS = `
   CASE WHEN o.abuse_flagged IN (0, 1) THEN ${OPINION_RESPONSE_COUNT} ELSE NULL END AS response_count,

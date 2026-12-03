@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import AppHeader from '../components/AppHeader.vue'
 import AppFooter from '../components/AppFooter.vue'
 import AuthorEmailLink from '../components/AuthorEmailLink.vue'
@@ -8,9 +8,8 @@ import OpinionVote from '../components/OpinionVote.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { formatDate, useI18n } from '../l10n'
 import { useAuth } from '../composables/useAuth'
-import { useDiscussionToday } from '../composables/useDiscussionToday'
+import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
 import type { Issue, Opinion, OpinionVoteState } from '../db/queries'
-import { discussionDaysLeft } from '../lib/discussionDeadline'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 
 const props = defineProps<{
@@ -28,45 +27,26 @@ const { authState, ensureAuthSession } = useAuth()
 
 const opinion = ref<Opinion | null>(props.initialData?.opinion ?? null)
 const issue = ref<Issue | null>(props.initialData?.issue ?? null)
-const discussionToday = useDiscussionToday(props.initialDiscussionToday)
-const refusedDiscussionEnd = ref<string | null>()
-const discussionEnded = computed(() => {
-  const end = issue.value?.discussion_end_date
-  return (discussionDaysLeft(end, discussionToday.value) ?? 0) < 0 || (refusedDiscussionEnd.value !== undefined && end === refusedDiscussionEnd.value)
-})
-watch(
-  () => issue.value?.discussion_end_date,
-  () => {
-    refusedDiscussionEnd.value = undefined
-  },
-  { flush: 'sync' }
-)
+const { discussionEnded, markDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday, loadViewerOpinion)
 const renderedSummary = computed(() => (opinion.value?.abuse_flagged === 3 ? '' : renderSafeMarkdown(opinion.value?.summary ?? null)))
 const loading = ref(!props.initialData)
 const notFound = ref(false)
 const linkCopied = ref(false)
 const shareUrl = ref('')
+let viewerOpinionRequest = 0
 
-async function load(deadlineOnly = false) {
-  const snapshot = issue.value
-  if (!deadlineOnly) loading.value = true
+async function load() {
+  loading.value = true
   try {
     // 從議題詳情端點撈全部意見，再根據 opinionId 找到目標
     const res = await fetch(`/api/issues/${props.issueId}`)
     if (!res.ok) {
-      if (!deadlineOnly) notFound.value = true
+      notFound.value = true
       return
     }
     const data = (await res.json()) as {
       issue: Issue
       opinions?: Opinion[]
-    }
-    if (deadlineOnly) {
-      if (issue.value === snapshot) {
-        issue.value = data.issue
-        if (snapshot?.discussion_end_date !== data.issue.discussion_end_date && !discussionEnded.value && authState.value === 'signed-in') await loadViewerOpinion()
-      }
-      return
     }
     issue.value = data.issue
     const found = (data.opinions ?? []).find(o => o.id === props.opinionId)
@@ -76,26 +56,19 @@ async function load(deadlineOnly = false) {
     }
     opinion.value = found
   } finally {
-    if (!deadlineOnly) loading.value = false
-  }
-}
-
-async function refreshDiscussionDeadline() {
-  if (!issue.value || refusedDiscussionEnd.value !== undefined) return
-  refusedDiscussionEnd.value = issue.value.discussion_end_date
-  try {
-    await load(true)
-  } catch {
-    // 刷新失敗仍依伺服器剛拒絕的狀態停用投票，保留頁面與分布。
+    loading.value = false
   }
 }
 
 async function loadViewerOpinion() {
+  const request = ++viewerOpinionRequest
   const res = await fetch(`/api/issues/${props.issueId}/opinions?sort=recent`)
-  if (!res.ok) return
+  if (!res.ok) return false
   const rows = (await res.json()) as Opinion[]
   const found = rows.find(row => row.id === props.opinionId)
-  if (found) opinion.value = found
+  if (!found || request !== viewerOpinionRequest) return false
+  opinion.value = found
+  return true
 }
 
 function updateOpinionVote(state: OpinionVoteState) {
@@ -173,7 +146,7 @@ async function copyLink() {
               :discussion-ended="discussionEnded"
               :discussion-end-date="issue.discussion_end_date"
               @update="updateOpinionVote"
-              @discussion-ended="refreshDiscussionDeadline"
+              @discussion-ended="markDiscussionEnded"
             />
           </div>
 

@@ -36,9 +36,12 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const discussionToday = useDiscussionToday(props.initialDiscussionToday)
+const discussionToday = useDiscussionToday(props.initialDiscussionToday, () => {
+  if (!loading.value) void loadIssues(true)
+})
 const issues = ref<IssueListItem[]>(props.initialIssues ?? [])
 const loading = ref(!props.initialIssues)
+let issuesRequest = 0
 const issueTitle = ref<HTMLInputElement | null>(null)
 const deadlineInput = ref<InstanceType<typeof IssueDeadlineInput> | null>(null)
 const submitting = ref(false)
@@ -180,13 +183,18 @@ function scrollToTop(): void {
   window.scrollTo({ top: 0, behavior: 'auto' })
 }
 
-async function loadIssues() {
-  loading.value = true
+async function loadIssues(background = false) {
+  const request = ++issuesRequest
+  if (!background) loading.value = true
   try {
-    const res = await fetch('/api/issues')
-    if (res.ok) issues.value = await res.json()
+    const res = await fetch('/api/issues', { credentials: 'omit' })
+    if (!res.ok) return
+    const rows = (await res.json()) as IssueListItem[]
+    if (request === issuesRequest) issues.value = rows
+  } catch {
+    // 保留目前清單與預覽，下次切回頁面時重查。
   } finally {
-    loading.value = false
+    if (!background) loading.value = false
   }
 }
 
