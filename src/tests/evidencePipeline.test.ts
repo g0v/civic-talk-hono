@@ -269,7 +269,7 @@ function createLocalDatabase(includePartialSummaries = true) {
   const migration18 = readFileSync(new URL('../../migrations/0018_evidence_summaries.sql', import.meta.url), 'utf8')
   const migration22 = readFileSync(new URL('../../migrations/0022_partial_evidence_summaries.sql', import.meta.url), 'utf8')
   const migration23 = readFileSync(new URL('../../migrations/0023_evidence_summaries_german.sql', import.meta.url), 'utf8')
-  return new SQLiteD1(`CREATE TABLE ct_issues (id INTEGER PRIMARY KEY);
+  return new SQLiteD1(`CREATE TABLE ct_issues (id INTEGER PRIMARY KEY, discussion_end_date TEXT);
     INSERT INTO ct_issues (id) VALUES (7), (8);
     ${migration17}
     ${migration18}
@@ -346,6 +346,73 @@ afterEach(() => {
 })
 
 describe('evidence API 與實際 SQLite 工作流', () => {
+  it('blocks expired evidence admissions and queued recovery without closing reads; extension and removal restore eligibility', async () => {
+    auth.current = user('owner')
+    let dbToday = '2026-12-03'
+    local.sqlite.function('date', (_clock, _modifier) => dbToday)
+    local.sqlite.prepare('UPDATE ct_issues SET discussion_end_date = ? WHERE id = 7').run(dbToday)
+    const summaryPath = '/api/issues/7/evidence-summary'
+    const jobsPath = '/api/issues/7/evidence-jobs'
+    const summary = { consent: true, language: 'zh-TW', expected_version: 0 }
+    const sourceQuery = vi.spyOn(source, 'prepare')
+    dbToday = '2026-12-04'
+    for (const [path, body] of [[summaryPath, summary], [jobsPath, { consent: true }]] as const) {
+      const denied = await send('POST', path, body)
+      expect(denied.status).toBe(409)
+      await expect(denied.json()).resolves.toEqual({ error: 'discussion_ended' })
+    }
+    expect(sourceQuery).not.toHaveBeenCalled()
+    expect(workflowCreates).toBe(0)
+    for (const table of ['ct_ai_jobs', 'ct_ai_executions', 'ct_ai_usage', 'ct_ai_issue_cooldowns', 'ct_ai_source_fences', 'ct_ai_summary_slots']) {
+      expect(local.sqlite.prepare(`SELECT 1 FROM ${table}`).all()).toEqual([])
+    }
+
+    local.sqlite.prepare('UPDATE ct_issues SET discussion_end_date = ? WHERE id = 7').run(dbToday)
+    const accepted = await send('POST', summaryPath, summary)
+    expect(accepted.status).toBe(202)
+    const job = object(await accepted.json())
+    expect(workflowCreates).toBe(1)
+    // 模擬 admitted/queued 尚未有可用 instance；截止後不可重新啟動。
+    instances.clear()
+    dbToday = '2026-12-05'
+    auth.current = user('admin', 'admin')
+    expect((await send('POST', '/api/evidence-maintenance/reconcile', {})).status).toBe(200)
+    expect(workflowCreates).toBe(1)
+    auth.current = user('owner')
+    const status = await send('GET', `${summaryPath}?language=zh-TW`)
+    expect(status.status).toBe(200)
+    await expect(status.json()).resolves.toMatchObject({ version: 1, job: { job_id: job.job_id, status: 'queued' } })
+    expect(workflowCreates).toBe(1)
+    expect((await send('POST', jobsPath, { consent: true })).status).toBe(409)
+
+    local.sqlite.exec('UPDATE ct_issues SET discussion_end_date = NULL WHERE id = 7')
+    const reopened = await send('POST', jobsPath, { consent: true })
+    expect(reopened.status).toBe(202)
+    await expect(reopened.json()).resolves.toMatchObject({ cache: 'joined', job_id: job.job_id })
+    expect(workflowCreates).toBe(2)
+    expect(recordedRequests).toEqual([])
+  })
+
+  it('rechecks evidence admission against the D1 clock after source reads cross midnight', async () => {
+    auth.current = user('owner')
+    let dbToday = '2026-12-03'
+    local.sqlite.function('date', (_clock, _modifier) => dbToday)
+    local.sqlite.prepare('UPDATE ct_issues SET discussion_end_date = ? WHERE id = 7').run(dbToday)
+    const prepare = source.prepare.bind(source)
+    vi.spyOn(source, 'prepare').mockImplementation(sql => {
+      dbToday = '2026-12-04'
+      return prepare(sql)
+    })
+    const response = await send('POST', '/api/issues/7/evidence-summary', { consent: true, language: 'zh-TW', expected_version: 0 })
+    expect(response.status).toBe(409)
+    await expect(response.json()).resolves.toEqual({ error: 'discussion_ended' })
+    for (const table of ['ct_ai_jobs', 'ct_ai_executions', 'ct_ai_usage', 'ct_ai_issue_cooldowns', 'ct_ai_source_fences', 'ct_ai_summary_slots']) {
+      expect(local.sqlite.prepare(`SELECT 1 FROM ${table}`).all()).toEqual([])
+    }
+    expect(workflowCreates).toBe(0)
+    expect(recordedRequests).toEqual([])
+  })
+
   it('正式工作將三個raw錨點轉成兩方完整主張，保留全部raw對應', async () => {
     const title = '自學團體籲補助國中小自學生 全教總：對「偽自學」產生巨大誘因'
     source.sqlite.prepare('UPDATE ct_materials SET content = ? WHERE id = 2').run(title)

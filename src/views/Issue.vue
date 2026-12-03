@@ -66,8 +66,10 @@ const { viewerRole } = useViewerRole()
 const toast = ref<{ show: (msg: string) => void } | null>(null)
 
 const issue = ref<Issue | null>(props.initialDetail?.issue ?? null)
-const { discussionToday, discussionEnded, markDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday, loadOpinions)
+const { discussionToday, discussionEnded, markDiscussionEnded, consumeDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday, loadOpinions)
 const opinionDisabledReason = computed(() => (discussionEnded.value ? t('deadline_opinion_disabled') : undefined))
+const materialDisabledReason = computed(() => (discussionEnded.value ? t('deadline_material_disabled') : undefined))
+const briefingDisabledReason = computed(() => (discussionEnded.value ? t('deadline_briefing_disabled') : undefined))
 const materials = ref<Material[]>(props.initialDetail?.materials ?? [])
 const eligibleMaterialCount = computed(() => materials.value.reduce((count, material) => count + Number(material.abuse_flagged === 0), 0))
 const canSummarize = computed(() => eligibleMaterialCount.value >= 2)
@@ -161,7 +163,7 @@ const volunteerModerationNotice = ref<ModerationNotice | null>(null)
 const opinionModerationNotice = ref<ModerationNotice | null>(null)
 
 async function postIssueSubmission(path: string, body: Record<string, unknown>): Promise<Response | null> {
-  return postSubmissionWithDuplicateNameCheck(path, body, () => window.confirm(t('duplicate_name_submission_confirm', { email: session.value?.user.email || '' })))
+  return postSubmissionWithDuplicateNameCheck(path, body, () => !discussionEnded.value && window.confirm(t('duplicate_name_submission_confirm', { email: session.value?.user.email || '' })))
 }
 
 async function handleModerationResult(res: Response, source: 'volunteer' | 'opinion'): Promise<boolean> {
@@ -608,8 +610,25 @@ async function copyRssUrl() {
   }
 }
 
+async function postVolunteerBriefing(body: Record<string, string>): Promise<Response | null> {
+  if (discussionEnded.value) return null
+  const submittedEndDate = issue.value?.discussion_end_date
+  const res = await postIssueSubmission(`/api/issues/${props.issueId}/briefing`, { ...body, show_email: volunteerShowEmail.value })
+  if (!res) return null
+  if (await consumeDiscussionEnded(res, submittedEndDate)) {
+    toast.value?.show(t('deadline_briefing_disabled'))
+    return null
+  }
+  if (res.status === 401) {
+    volunteerSessionExpired.value = true
+    toast.value?.show(t('login_expired_toast'))
+    return null
+  }
+  return res
+}
+
 async function submitSummarize(copyNarrative = false) {
-  if (!requireSummaryMaterials()) return
+  if (discussionEnded.value || !requireSummaryMaterials()) return
   await runSummarySubmit(async () => {
     const body = {
       consensus: consensus.value.trim(),
@@ -623,16 +642,8 @@ async function submitSummarize(copyNarrative = false) {
     let saved = false
     const preparePrompt = async (): Promise<string | null> => {
       try {
-        const res = await postIssueSubmission(`/api/issues/${props.issueId}/briefing`, {
-          ...body,
-          show_email: volunteerShowEmail.value,
-        })
+        const res = await postVolunteerBriefing(body)
         if (!res) return null
-        if (res.status === 401) {
-          volunteerSessionExpired.value = true
-          toast.value?.show(t('login_expired_toast'))
-          return null
-        }
         if (await handleMaterialMinimum(res)) return null
         if (await handleModerationResult(res, 'volunteer')) return null
         if (!res.ok) {
@@ -663,7 +674,7 @@ async function submitSummarize(copyNarrative = false) {
 }
 
 async function submitSynthesis() {
-  if (!requireSummaryMaterials()) return
+  if (discussionEnded.value || !requireSummaryMaterials()) return
   const body = {
     consensus: synthConsensus.value.trim(),
     disputes: synthDisputes.value.trim(),
@@ -673,16 +684,8 @@ async function submitSynthesis() {
     toast.value?.show(t('vol_toast_fill_one'))
     return
   }
-  const res = await postIssueSubmission(`/api/issues/${props.issueId}/briefing`, {
-    ...body,
-    show_email: volunteerShowEmail.value,
-  })
+  const res = await postVolunteerBriefing(body)
   if (!res) return
-  if (res.status === 401) {
-    volunteerSessionExpired.value = true
-    toast.value?.show(t('login_expired_toast'))
-    return
-  }
   if (await handleMaterialMinimum(res)) return
   if (await handleModerationResult(res, 'volunteer')) return
   if (res.ok) {
@@ -693,23 +696,15 @@ async function submitSynthesis() {
 }
 
 async function submitNarrative() {
+  if (discussionEnded.value) return
   const text = narrative.value.trim()
   if (!text) {
     toast.value?.show(t('vol_toast_no_content'))
     return
   }
   if (typeof window !== 'undefined' && !window.confirm(t('vol_confirm_submit_narrative'))) return
-  const body = { narrative: text }
-  const res = await postIssueSubmission(`/api/issues/${props.issueId}/briefing`, {
-    ...body,
-    show_email: volunteerShowEmail.value,
-  })
+  const res = await postVolunteerBriefing({ narrative: text })
   if (!res) return
-  if (res.status === 401) {
-    volunteerSessionExpired.value = true
-    toast.value?.show(t('login_expired_toast'))
-    return
-  }
   if (await handleModerationResult(res, 'volunteer')) return
   if (res.ok) {
     narrative.value = ''
@@ -789,13 +784,9 @@ async function submitOpinion() {
     terms_accepted: opinionTosAgreed.value,
   })
   if (!res) return
-  if (res.status === 409) {
-    const body = (await res.json().catch(() => null)) as { readonly error?: string } | null
-    if (body?.error === 'discussion_ended') {
-      if (issue.value?.discussion_end_date === discussionEndDate) markDiscussionEnded()
-      toast.value?.show(t('deadline_opinion_disabled'))
-      return
-    }
+  if (await consumeDiscussionEnded(res, discussionEndDate)) {
+    toast.value?.show(t('deadline_opinion_disabled'))
+    return
   }
   // session 可能在打字期間過期——守門在伺服器端，前端接住 401 但保留已寫的意見
   if (res.status === 401) {
@@ -895,12 +886,16 @@ async function submitOpinion() {
                   </div>
                   <template v-if="!briefing">
                     <div class="alert alert-warn mb-4">{{ t('brief_no_briefing_alert') }}</div>
-                    <div class="empty">
+                    <div v-if="!discussionEnded" class="empty">
                       <div class="empty-icon">📝</div>
                       {{ t('brief_go_volunteer') }}
                     </div>
+                    <p v-else id="carousel-material-deadline" class="mb-0 text-muted" role="status">{{ materialDisabledReason }}</p>
                     <div class="mt-4 flex gap-2">
-                      <a :href="`/contribute/${issueId}`" class="btn btn-primary">{{ t('brief_submit_material') }}</a>
+                      <button v-if="discussionEnded" type="button" class="btn btn-primary" disabled :title="materialDisabledReason" aria-describedby="carousel-material-deadline">
+                        {{ t('brief_submit_material') }}
+                      </button>
+                      <a v-else :href="`/contribute/${issueId}`" class="btn btn-primary">{{ t('brief_submit_material') }}</a>
                       <button type="button" class="btn btn-secondary" @click="setIssueStep('volunteer')">{{ t('tab_volunteer') }}</button>
                     </div>
                   </template>
@@ -1062,10 +1057,14 @@ async function submitOpinion() {
                 >
                   {{ t('mat_collection_copy_btn') }}
                 </button>
-                <a :href="`/contribute/${issueId}`" class="btn btn-primary btn-sm min-h-11 whitespace-normal">{{ t('mat_submit_btn') }}</a>
+                <button v-if="discussionEnded" type="button" class="btn btn-primary btn-sm min-h-11 whitespace-normal" disabled :title="materialDisabledReason" aria-describedby="materials-deadline">
+                  {{ t('mat_submit_btn') }}
+                </button>
+                <a v-else :href="`/contribute/${issueId}`" class="btn btn-primary btn-sm min-h-11 whitespace-normal">{{ t('mat_submit_btn') }}</a>
               </div>
             </div>
-            <div class="alert alert-info mb-4">{{ t('mat_alert') }}</div>
+            <p v-if="discussionEnded" id="materials-deadline" class="alert alert-warn mb-4" role="status">{{ materialDisabledReason }}</p>
+            <div v-else class="alert alert-info mb-4">{{ t('mat_alert') }}</div>
             <div v-if="!materials.length" class="empty">
               <div class="empty-icon">📭</div>
               {{ t('mat_empty') }}
@@ -1123,6 +1122,7 @@ async function submitOpinion() {
           <section v-show="activeStep === 'volunteer'" :class="{ 'max-sm:[&_label]:text-sm': isJapanese }">
             <h2 class="mt-0 mb-2 font-serif text-xl">{{ t('vol_title') }}</h2>
             <p class="mb-6 text-muted">{{ t('vol_intro') }}</p>
+            <p v-if="discussionEnded" id="briefing-deadline" class="alert alert-warn mb-4" role="status">{{ briefingDisabledReason }}</p>
             <p v-if="authState === 'loading'" class="m-0 text-muted">{{ t('loading') }}</p>
 
             <template v-else-if="authState === 'anonymous'">
@@ -1176,11 +1176,14 @@ async function submitOpinion() {
                     :issue-id="issueId"
                     :active="activeStep === 'volunteer'"
                     :can-summarize="canSummarize"
+                    :discussion-ended="discussionEnded"
+                    :discussion-end-date="issue.discussion_end_date"
                     :banned="session?.banned === true"
                     :session-expired="volunteerSessionExpired"
                     @notify="toast?.show($event)"
                     @session-expired="volunteerSessionExpired = true"
                     @banned="volunteerModerationNotice = { appealType: 'account_ban' }"
+                    @discussion-ended="$event === issue.discussion_end_date && markDiscussionEnded()"
                   />
                   <button v-if="promptVisible.summarize" type="button" class="btn btn-secondary btn-sm" :disabled="!canSummarize" @click="copyPrompt('summarize')">
                     {{ t('vol_copy') }}
@@ -1205,8 +1208,9 @@ async function submitOpinion() {
                   <button
                     type="button"
                     class="btn btn-primary"
-                    :disabled="summarySubmitting || !canSummarize"
-                    :aria-describedby="!canSummarize ? 'summary-material-minimum' : undefined"
+                    :disabled="discussionEnded || summarySubmitting || !canSummarize"
+                    :title="briefingDisabledReason"
+                    :aria-describedby="discussionEnded ? 'briefing-deadline' : !canSummarize ? 'summary-material-minimum' : undefined"
                     @click="submitSummarize()"
                   >
                     {{ summarySubmitting ? t('submitting_pending') : t('vol_submit_summarize') }}
@@ -1214,8 +1218,9 @@ async function submitOpinion() {
                   <button
                     type="button"
                     class="btn btn-wheat-yellow whitespace-normal text-vt-black"
-                    :disabled="summarySubmitting || !canSummarize"
-                    :aria-describedby="!canSummarize ? 'summary-material-minimum' : undefined"
+                    :disabled="discussionEnded || summarySubmitting || !canSummarize"
+                    :title="briefingDisabledReason"
+                    :aria-describedby="discussionEnded ? 'briefing-deadline' : !canSummarize ? 'summary-material-minimum' : undefined"
                     @click="submitSummarize(true)"
                   >
                     {{ summarySubmitting ? t('submitting_pending') : t('vol_submit_summarize_copy') }}
@@ -1239,7 +1244,14 @@ async function submitOpinion() {
                   <label for="briefing-narrative">{{ t('vol_paste_narrative') }}</label>
                   <MarkdownEditor id="briefing-narrative" v-model="narrative" :label="t('vol_paste_narrative')" :rows="6" :placeholder="t('vol_ph_narrative')" />
                 </div>
-                <button type="button" class="btn btn-primary" @click="submitNarrative">
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  :disabled="discussionEnded"
+                  :title="briefingDisabledReason"
+                  :aria-describedby="discussionEnded ? 'briefing-deadline' : undefined"
+                  @click="submitNarrative"
+                >
                   {{ t('vol_submit_narrative') }}
                 </button>
               </div>
@@ -1277,7 +1289,14 @@ async function submitOpinion() {
                   <label for="synthesis-positions">{{ t('vol_label_positions') }}</label>
                   <MarkdownEditor id="synthesis-positions" v-model="synthPositions" :label="t('vol_label_positions')" :rows="4" :placeholder="t('vol_ph_positions')" />
                 </div>
-                <button type="button" class="btn btn-primary" :disabled="!canSummarize" :aria-describedby="!canSummarize ? 'synthesis-material-minimum' : undefined" @click="submitSynthesis">
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  :disabled="discussionEnded || !canSummarize"
+                  :title="briefingDisabledReason"
+                  :aria-describedby="discussionEnded ? 'briefing-deadline' : !canSummarize ? 'synthesis-material-minimum' : undefined"
+                  @click="submitSynthesis"
+                >
                   {{ t('vol_submit_synthesis') }}
                 </button>
                 <div v-if="synthesisDone" class="alert alert-info mt-4 text-sm">{{ t('vol_synth_done_hint') }}</div>

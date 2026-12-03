@@ -217,10 +217,16 @@ app.get('/contribute/:id', async c => {
   const origin = new URL(c.req.url).origin
   const issue = await getIssue(c.env.DB, id)
   if (!issue) return c.html(await notFoundHtml(origin), 404)
-  const html = await renderPage(ContributeView, { issueId: id, issueTitle: issue.title ?? '' }, headForContribute(issue.title ?? '', id, origin), {
+  const contributeProps = {
+    issueId: id,
+    issueTitle: issue.title ?? '',
+    initialDiscussionEndDate: issue.discussion_end_date,
+    initialDiscussionToday: taipeiDate(),
+  }
+  const html = await renderPage(ContributeView, contributeProps, headForContribute(issue.title ?? '', id, origin), {
     hydrate: {
       page: 'contribute',
-      state: { issueId: id, issueTitle: issue.title ?? '' },
+      state: contributeProps,
     },
   })
   return c.html(html)

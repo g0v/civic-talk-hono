@@ -298,6 +298,13 @@ const ISSUE_COUNT_SUBQUERIES = `
 /** #77：last_activity_at 由寫入路徑維護；NULL（尚無子內容活動）在 SQL 層 fallback 到 created_at */
 const ISSUE_LAST_ACTIVITY_COLUMN = 'COALESCE(last_activity_at, created_at) AS last_activity_at'
 const TAIPEI_TODAY = "date('now', '+8 hours')"
+// 台北日期含截止當天；放在寫入陳述式內可防跨午夜或管理員改期競態。
+export const DISCUSSION_OPEN = `(i.discussion_end_date IS NULL OR i.discussion_end_date >= ${TAIPEI_TODAY})`
+
+export async function isIssueDiscussionOpen(db: D1Database, issueId: number): Promise<boolean | null> {
+  const row = await db.prepare(`SELECT ${DISCUSSION_OPEN} AS is_open FROM ct_issues i WHERE i.id = ?`).bind(issueId).first<{ is_open: number }>()
+  return row ? row.is_open === 1 : null
+}
 
 type IssueRow<T extends { tags: string[] }> = Omit<T, 'tags'> & { tags: string | null }
 
@@ -480,13 +487,13 @@ export async function createMaterial(
   } & AuthorSnapshotInput &
     SubmissionConsentInput,
   options: { moderationHidden?: boolean; skipStatusTransition?: boolean } = {}
-): Promise<number> {
+): Promise<number | null> {
   const { meta } = await db
     .prepare(
-      'INSERT INTO ct_materials (issue_id, source_name, source_url, stance, content, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)'
+      `INSERT INTO ct_materials (issue_id, source_name, source_url, stance, content, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged)
+       SELECT i.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ? FROM ct_issues i WHERE i.id = ? AND ${DISCUSSION_OPEN}`
     )
     .bind(
-      issueId,
       input.source_name ?? '',
       input.source_url ?? '',
       input.stance ?? 'unknown',
@@ -496,9 +503,11 @@ export async function createMaterial(
       input.author_email,
       input.show_email ? 1 : 0,
       input.terms_version,
-      options.moderationHidden ? 3 : 0
+      options.moderationHidden ? 3 : 0,
+      issueId
     )
     .run()
+  if (meta.changes === 0) return null
   // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。
   // skipStatusTransition 只影響狀態轉換，不影響此判斷。
@@ -546,7 +555,7 @@ export async function createBriefing(
     opinion_prompt?: string
   },
   options: { moderationHidden?: boolean; skipStatusTransition?: boolean } = {}
-): Promise<number> {
+): Promise<number | null> {
   // 版本計算與 INSERT 必須是同一個 SQL statement；拆成 MAX(version) + INSERT 時，
   // 兩個同時投稿可能選到同一版號。
   //
@@ -564,15 +573,15 @@ export async function createBriefing(
          issue_id, consensus, disputes, positions, narrative, opinion_prompt, version,
          author_id, author_name, author_email, show_email, abuse_flagged
        )
-       SELECT ?,
+       SELECT i.id,
               COALESCE(?, prev.consensus, ''),
               COALESCE(?, prev.disputes, ''),
               COALESCE(?, prev.positions, ''),
               COALESCE(?, prev.narrative, ''),
               COALESCE(?, prev.opinion_prompt, ''),
-              COALESCE((SELECT MAX(version) FROM ct_briefings WHERE issue_id = ?), 0) + 1,
+              COALESCE((SELECT MAX(version) FROM ct_briefings WHERE issue_id = i.id), 0) + 1,
               ?, ?, ?, ?, ?
-       FROM (SELECT 1) AS anchor
+       FROM ct_issues i
        LEFT JOIN (
          SELECT consensus, disputes, positions, narrative, opinion_prompt
          FROM ct_briefings
@@ -580,25 +589,25 @@ export async function createBriefing(
          ORDER BY version DESC
          LIMIT 1
        ) AS prev ON 1 = 1
+       WHERE i.id = ? AND ${DISCUSSION_OPEN}
        RETURNING version`
     )
     .bind(
-      issueId,
       blankToNull(input.consensus),
       blankToNull(input.disputes),
       blankToNull(input.positions),
       blankToNull(input.narrative),
       blankToNull(input.opinion_prompt),
-      issueId,
       author.author_id,
       author.author_name,
       author.author_email,
       author.show_email ? 1 : 0,
       options.moderationHidden ? 3 : 0,
+      issueId,
       issueId
     )
     .first<{ version: number }>()
-  if (!inserted) throw new Error('Briefing insert did not return a version')
+  if (!inserted) return null
   // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。
   if (!options.moderationHidden) {
@@ -703,9 +712,6 @@ function opinionVoteCte(voteScope: 'issue' | 'opinion'): string {
 }
 
 const OPINION_RESPONSE_COUNT = 'COALESCE(vc.agree_count, 0) + COALESCE(vc.disagree_count, 0) + COALESCE(vc.pass_count, 0) + CASE WHEN o.author_id IS NOT NULL THEN 1 ELSE 0 END'
-
-// 比較 DATE-only 且含截止當天；在寫入陳述式內使用 D1 時計，避免跨午夜或管理員改期競態。
-const DISCUSSION_OPEN = `(i.discussion_end_date IS NULL OR i.discussion_end_date >= ${TAIPEI_TODAY})`
 
 const OPINION_VOTE_FIELDS = `
   CASE WHEN o.abuse_flagged IN (0, 1) THEN ${OPINION_RESPONSE_COUNT} ELSE NULL END AS response_count,

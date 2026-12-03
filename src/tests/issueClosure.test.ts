@@ -358,6 +358,73 @@ describe('discussion deadline independent of manual closure', () => {
 
   afterEach(() => vi.useRealTimers())
 
+  const materialPayload = { source_name: 'Local source', source_url: 'https://example.test/material', content: 'Documented material', terms_accepted: true, show_email: false }
+
+  it('stops new materials and all volunteer briefing submissions after cutoff, leaving reads and explicit admin edits intact', async () => {
+    const app = testApp()
+    const id = seedIssue('collecting')
+    const issuePath = `/api/issues/${id}`
+    const briefingPath = `${issuePath}/briefing`
+    const patchDate = (date: string | null) => post(app, `${issuePath}/deadline`, { discussion_end_date: date }, 'PATCH')
+    authState.current = admin
+    expect((await patchDate('2026-12-03')).status).toBe(200)
+    authState.current = user
+    expect((await post(app, `${issuePath}/materials`, materialPayload)).status).toBe(201)
+    expect((await post(app, briefingPath, { narrative: 'Before cutoff' })).status).toBe(201)
+
+    vi.setSystemTime(new Date('2026-12-03T16:00:00Z'))
+    vi.mocked(moderateSubmission).mockClear()
+    const submissions = [
+      post(app, `${issuePath}/materials`, materialPayload),
+      ...['consensus', 'disputes', 'positions', 'narrative'].map(field => post(app, briefingPath, { [field]: 'Rejected after cutoff' })),
+    ]
+    for (const response of await Promise.all(submissions)) {
+      expect(response.status).toBe(409)
+      await expect(response.json()).resolves.toEqual({ error: 'discussion_ended' })
+    }
+    expect(moderateSubmission).not.toHaveBeenCalled()
+    const materialList = await app.request(`${issuePath}/materials`, undefined, env())
+    await expect(materialList.json()).resolves.toMatchObject([{ source_name: materialPayload.source_name }])
+    const briefing = await app.request(briefingPath, undefined, env())
+    await expect(briefing.json()).resolves.toMatchObject({ narrative: 'Before cutoff', version: 1 })
+    expect((await post(app, briefingPath, { narrative: 'No admin permission' }, 'PUT')).status).toBe(403)
+
+    authState.current = admin
+    expect((await post(app, briefingPath, { narrative: 'Explicit admin edit' }, 'PUT')).status).toBe(200)
+    expect((await patchDate('2026-12-04')).status).toBe(200)
+    authState.current = user
+    expect((await post(app, `${issuePath}/materials`, materialPayload)).status).toBe(201)
+    expect((await post(app, briefingPath, { consensus: 'Updated after extension' })).status).toBe(201)
+    vi.setSystemTime(new Date('2026-12-04T16:00:00Z'))
+    authState.current = admin
+    expect((await patchDate(null)).status).toBe(200)
+    authState.current = user
+    const resumed = await post(app, briefingPath, { narrative: 'After removal' })
+    expect(resumed.status).toBe(201)
+    await expect(resumed.json()).resolves.toEqual({ version: 3 })
+  })
+
+  it.each([
+    ['materials', materialPayload, 'ct_materials'],
+    ['briefing', { narrative: 'In-flight briefing' }, 'ct_briefings'],
+  ] as const)('rechecks %s at the write after async moderation crosses midnight', async (endpoint, payload, table) => {
+    const app = testApp()
+    const id = seedIssue()
+    sqlite.prepare('UPDATE ct_issues SET discussion_end_date = ? WHERE id = ?').run('2026-12-03', id)
+    authState.current = user
+    vi.mocked(moderateSubmission).mockImplementationOnce(async () => {
+      databaseNow = Date.parse('2026-12-03T16:00:00Z')
+      return { outcome: 'violation', policy_code: 'hate_speech', rationale: 'Synthetic', confidence: 1 }
+    })
+    const rejected = await post(app, `/api/issues/${id}/${endpoint}`, payload)
+    expect(rejected.status).toBe(409)
+    await expect(rejected.json()).resolves.toEqual({ error: 'discussion_ended' })
+    expect(sqlite.prepare(`SELECT id FROM ${table} WHERE issue_id = ?`).all(id)).toEqual([])
+    expect(sqlite.prepare('SELECT user_id FROM ct_contributors').all()).toEqual([])
+    expect(sqlite.prepare('SELECT id FROM ct_abuse_reports').all()).toEqual([])
+    expect(sqlite.prepare('SELECT status, last_activity_at FROM ct_issues WHERE id = ?').get(id)).toEqual({ status: 'collecting', last_activity_at: '2026-10-20 08:00:00' })
+  })
+
   it('uses the D1 clock to reject a date that expires between request validation and the write', async () => {
     const app = testApp()
     const id = seedIssue()

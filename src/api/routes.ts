@@ -543,6 +543,7 @@ export function registerApiRoutes(app: App): void {
     if (!id) return error(c, 'Invalid id')
     const issue = await db.getIssue(c.env.DB, id)
     if (!issue) return error(c, 'Issue not found', 404)
+    if (issue.discussion_end_date && issue.discussion_end_date < taipeiDate()) return error(c, 'discussion_ended', 409)
     let body: {
       content?: string
       source_name?: string
@@ -586,6 +587,10 @@ export function registerApiRoutes(app: App): void {
       },
       { moderationHidden: moderation.hidden, skipStatusTransition: moderation.hidden }
     )
+    if (materialId === null) {
+      if (!(await db.getIssue(c.env.DB, id))) return error(c, 'Issue not found', 404)
+      return error(c, 'discussion_ended', 409)
+    }
     if (!moderation.hidden || moderation.decision.outcome !== 'violation') return c.json({ id: materialId }, 201)
     const reportId = await recordModerationViolation(c.env, auth.context, submission, moderation.decision, {
       issue_id: null,
@@ -613,6 +618,7 @@ export function registerApiRoutes(app: App): void {
     if (!id) return error(c, 'Invalid id')
     const issue = await db.getIssue(c.env.DB, id)
     if (!issue) return error(c, 'Issue not found', 404)
+    if (issue.discussion_end_date && issue.discussion_end_date < taipeiDate()) return error(c, 'discussion_ended', 409)
     let body: {
       consensus?: string
       disputes?: string
@@ -651,6 +657,10 @@ export function registerApiRoutes(app: App): void {
       moderationHidden: moderation.hidden,
       skipStatusTransition: moderation.hidden,
     })
+    if (version === null) {
+      if (!(await db.getIssue(c.env.DB, id))) return error(c, 'Issue not found', 404)
+      return error(c, 'discussion_ended', 409)
+    }
     if (!moderation.hidden || moderation.decision.outcome !== 'violation') return c.json({ version }, 201)
     const briefingId = await db.getBriefingIdByVersion(c.env.DB, id, version)
     const reportId =
