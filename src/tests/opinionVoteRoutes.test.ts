@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { Hono } from 'hono'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { registerApiRoutes } from '../api/routes'
@@ -25,6 +25,8 @@ async function withVoteDatabase(run: (db: D1Database) => Promise<void>) {
   authContext.current = null
   try {
     sqlite.exec(`
+      CREATE TABLE ct_issues (id INTEGER PRIMARY KEY, discussion_end_date TEXT);
+      INSERT INTO ct_issues (id) VALUES (7), (8);
       CREATE TABLE ct_opinions (
         id INTEGER PRIMARY KEY, issue_id INTEGER NOT NULL, summary TEXT, created_at TEXT,
         abuse_flagged INTEGER NOT NULL, author_id TEXT, author_name TEXT, author_email TEXT,
@@ -46,23 +48,40 @@ async function withVoteDatabase(run: (db: D1Database) => Promise<void>) {
         (1, 'voter', 1), (1, 'other', -1), (1, 'passer', 0),
         (3, 'foreign-voter', 1), (5, 'hidden-voter', 1), (7, 'confirmed-voter', 1);
     `)
+    function prepare(query: string) {
+      const statement = sqlite.prepare(query)
+      return {
+        bind(...args: SQLInputValue[]) {
+          return {
+            async all() {
+              return { results: statement.all(...args) }
+            },
+            async first() {
+              return statement.get(...args) ?? null
+            },
+            async run() {
+              const result = statement.run(...args)
+              return { meta: { changes: Number(result.changes), last_row_id: Number(result.lastInsertRowid) } }
+            },
+            execute() {
+              if (statement.columns().length) return { results: statement.all(...args) }
+              return { meta: { changes: Number(statement.run(...args).changes) } }
+            },
+          }
+        },
+      }
+    }
     const db = {
-      prepare(query: string) {
-        return {
-          bind(...args: (string | number | null)[]) {
-            return {
-              async all() {
-                return { results: sqlite.prepare(query).all(...args) }
-              },
-              async first() {
-                return sqlite.prepare(query).get(...args) ?? null
-              },
-              async run() {
-                const result = sqlite.prepare(query).run(...args)
-                return { meta: { changes: Number(result.changes), last_row_id: Number(result.lastInsertRowid) } }
-              },
-            }
-          },
+      prepare,
+      async batch(statements: { execute(): unknown }[]) {
+        sqlite.exec('BEGIN')
+        try {
+          const results = statements.map(statement => statement.execute())
+          sqlite.exec('COMMIT')
+          return results
+        } catch (err) {
+          sqlite.exec('ROLLBACK')
+          throw err
         }
       },
     } as unknown as D1Database

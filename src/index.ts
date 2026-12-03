@@ -11,6 +11,7 @@ import { registerEvidenceRoutes } from './ai/routes'
 import { opinionSynthesisEnabled, registerOpinionSynthesisRoute } from './opinions/synthesis'
 import { listIssues, getIssue, getIssueDetail, getMaterialWithIssue, getOpinionWithIssue } from './db/queries'
 import { handleIssueRss, handleRss } from './rss'
+import { taipeiDate } from './lib/discussionDeadline'
 import { renderPage } from './ssr/render'
 import {
   headForAbout,
@@ -126,7 +127,7 @@ app.get('/', async c => {
   const initialPreviewIssueId = readHomeIssuePreviewId(requestUrl)
   const initialSearchQuery = readHomeSearchQuery(requestUrl)
   const initialLifecycleTab = readHomeLifecycleTab(requestUrl)
-  const homeState = { initialIssues, initialPreviewIssueId, initialSearchQuery, initialLifecycleTab }
+  const homeState = { initialIssues, initialPreviewIssueId, initialSearchQuery, initialLifecycleTab, initialDiscussionToday: taipeiDate() }
   const html = await renderPage(HomeView, homeState, headForHome(origin), {
     hydrate: { page: 'home', state: homeState },
   })
@@ -163,6 +164,7 @@ app.get('/issues/:id', async c => {
   const initialBriefingSlide = parseIssueBriefingSlide(requestUrl.search)
   const issueProps = {
     issueId: id, initialDetail: detail, initialStep, initialCommentAction, initialCommentView, initialCommentSearch, initialBriefingSlide,
+    initialDiscussionToday: taipeiDate(),
     ...(opinionSynthesisEnabled(c.env) && detail.issue.abuse_flagged === 0 ? { opinionSynthesisEnabled: true } : {}),
   }
   const html = await renderPage(IssueView, issueProps, headForIssue(detail.issue.title ?? '', detail.issue.description ?? '', id, origin), {
@@ -202,8 +204,9 @@ app.get('/issues/:id/comment/:opinionId', async c => {
   // 已確認違規（abuse_flagged = 2）→ 410 Gone，不渲染任何內容
   if (data.opinion.abuse_flagged === 2) return c.html(await notFoundHtml(origin), 410)
   const { opinion, issue } = data
-  const html = await renderPage(OpinionDetailView, { issueId, opinionId, initialData: { opinion, issue } }, headForOpinion(opinion.summary ?? '', issue.title ?? '', issueId, opinionId, origin), {
-    hydrate: { page: 'opinion', state: { issueId, opinionId, initialData: { opinion, issue } } },
+  const opinionProps = { issueId, opinionId, initialData: { opinion, issue }, initialDiscussionToday: taipeiDate() }
+  const html = await renderPage(OpinionDetailView, opinionProps, headForOpinion(opinion.summary ?? '', issue.title ?? '', issueId, opinionId, origin), {
+    hydrate: { page: 'opinion', state: opinionProps },
   })
   return c.html(html)
 })

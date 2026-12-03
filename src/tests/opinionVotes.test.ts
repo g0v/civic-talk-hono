@@ -42,6 +42,8 @@ describe('opinion vote queries', () => {
     const sqlite = new DatabaseSync(':memory:')
     sqlite.exec(`
       CREATE TABLE ct_contributors (user_id TEXT PRIMARY KEY, public_id TEXT UNIQUE);
+      CREATE TABLE ct_issues (id INTEGER PRIMARY KEY, discussion_end_date TEXT);
+      INSERT INTO ct_issues (id) VALUES (7), (8);
       CREATE TABLE ct_opinions (
         id INTEGER PRIMARY KEY, issue_id INTEGER NOT NULL, summary TEXT, created_at TEXT,
         abuse_flagged INTEGER NOT NULL, author_id TEXT, author_name TEXT, author_email TEXT,

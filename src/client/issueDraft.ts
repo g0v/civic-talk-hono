@@ -2,14 +2,15 @@ export type IssueDraft = {
   title: string
   description: string
   tags: string
+  discussionEndDate: string
 }
 
 export function emptyIssueDraft(): IssueDraft {
-  return { title: '', description: '', tags: '' }
+  return { title: '', description: '', tags: '', discussionEndDate: '' }
 }
 
 export function hasIssueDraft(draft: IssueDraft): boolean {
-  return Boolean(draft.title || draft.description || draft.tags)
+  return Boolean(draft.title || draft.description || draft.tags || draft.discussionEndDate)
 }
 
 export async function issueDraftKey(accountId: string): Promise<string | null> {
@@ -38,7 +39,8 @@ export function readIssueDraft(key: string): { draft: IssueDraft; available: boo
       if (data && typeof data === 'object' && 'title' in data && 'description' in data && 'tags' in data) {
         const { title, description, tags } = data
         if (typeof title === 'string' && typeof description === 'string' && typeof tags === 'string') {
-          return { draft: { title, description, tags }, available: true }
+          const discussionEndDate = 'discussionEndDate' in data && typeof data.discussionEndDate === 'string' ? data.discussionEndDate : ''
+          return { draft: { title, description, tags, discussionEndDate }, available: true }
         }
       }
     } catch (error) {
@@ -51,8 +53,8 @@ export function readIssueDraft(key: string): { draft: IssueDraft; available: boo
 export function saveIssueDraft(key: string, draft: IssueDraft): boolean {
   try {
     if (hasIssueDraft(draft)) {
-      const { title, description, tags } = draft
-      window.localStorage.setItem(key, JSON.stringify({ title, description, tags }))
+      const { title, description, tags, discussionEndDate } = draft
+      window.localStorage.setItem(key, JSON.stringify({ title, description, tags, discussionEndDate }))
     } else {
       window.localStorage.removeItem(key)
     }

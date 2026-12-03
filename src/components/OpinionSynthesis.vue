@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useAuth } from '../composables/useAuth'
 import { useI18n } from '../l10n'
 
-const props = defineProps<{ readonly issueId: number }>()
+const props = defineProps<{ readonly issueId: number; readonly discussionEnded?: boolean }>()
 const emit = defineEmits<{ vote: []; compose: [] }>()
 const { t, locale } = useI18n()
 const { authState, session } = useAuth()
@@ -214,10 +214,23 @@ onMounted(() => {
         </p>
       </div>
       <div v-if="result.status === 'insufficient' || result.status === 'unclustered'" class="flex flex-wrap gap-2">
-        <button v-if="result.votesRequired > 0" type="button" class="btn btn-primary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4" @click="emit('vote')">
+        <button
+          v-if="result.votesRequired > 0"
+          type="button"
+          class="btn btn-primary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4"
+          :disabled="discussionEnded"
+          :title="discussionEnded ? t('deadline_vote_disabled') : undefined"
+          @click="emit('vote')"
+        >
           {{ t('opinion_synthesis_vote') }}
         </button>
-        <button type="button" class="btn btn-secondary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4" @click="emit('compose')">
+        <button
+          type="button"
+          class="btn btn-secondary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4"
+          :disabled="discussionEnded"
+          :title="discussionEnded ? t('deadline_opinion_disabled') : undefined"
+          @click="emit('compose')"
+        >
           {{ t('op_start_commit') }}
         </button>
       </div>

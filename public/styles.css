@@ -1016,6 +1016,12 @@
   .bg-vt-red-tint {
     background-color: var(--color-vt-red-tint);
   }
+  .bg-vt-wheat-yellow\/15 {
+    background-color: color-mix(in srgb, #db7700 15%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-vt-wheat-yellow) 15%, transparent);
+    }
+  }
   .fill-amber {
     fill: var(--color-amber);
   }
@@ -1851,6 +1857,9 @@
     }
     .sm\:flex-row {
       flex-direction: row;
+    }
+    .sm\:flex-nowrap {
+      flex-wrap: nowrap;
     }
     .sm\:flex-wrap {
       flex-wrap: wrap;

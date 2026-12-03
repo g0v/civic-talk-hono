@@ -4,18 +4,22 @@ import AppHeader from '../components/AppHeader.vue'
 import AppFooter from '../components/AppFooter.vue'
 import SignInButtons from '../components/SignInButtons.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import IssueDeadlineInput from '../components/IssueDeadlineInput.vue'
 import Toast from '../components/Toast.vue'
 import { formatDate, useI18n } from '../l10n'
 import type { MessageKey } from '../l10n/zh-TW'
 import { useAuth } from '../composables/useAuth'
+import { useDiscussionToday } from '../composables/useDiscussionToday'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { isAdminSession } from '../client/auth-session'
 import { parseIssueTagsInput } from '../lib/issueTags'
+import { discussionDaysLeft } from '../lib/discussionDeadline'
 import type { AbuseReport, BriefingWithAuthor, Feedback, IssueListItemWithAuthor, IssueStatus, MaterialWithAuthor, ModerationAppeal, OpinionWithAuthor } from '../db/queries'
 
 type AdminTab = 'issues' | 'materials' | 'opinions' | 'reports' | 'moderation' | 'feedback'
 
 const { t, locale } = useI18n()
+const discussionToday = useDiscussionToday()
 const toast = ref<{ show: (msg: string) => void } | null>(null)
 
 /**
@@ -67,6 +71,15 @@ const editId = ref<number | null>(null)
 const formTitle = ref('')
 const formDesc = ref('')
 const formTags = ref('')
+const formDeadline = ref('')
+const newDeadlineInput = ref<InstanceType<typeof IssueDeadlineInput> | null>(null)
+const creatingIssue = ref(false)
+const deadlineIssue = ref<IssueListItemWithAuthor | null>(null)
+const deadlineDate = ref('')
+const deadlinePending = ref(false)
+const deadlineError = ref('')
+const deadlineDialog = ref<HTMLDialogElement | null>(null)
+const deadlineInput = ref<InstanceType<typeof IssueDeadlineInput> | null>(null)
 const formStatus = ref<IssueStatus>('collecting')
 const formTermsAgreed = ref(false)
 const formShowEmailConfirmed = ref(false)
@@ -80,6 +93,19 @@ const briefingAuthor = ref<BriefingWithAuthor | null>(null)
 // 管理端請求靠同源 cookie 帶 session，不再有 X-Admin-Token
 function authHeaders(): HeadersInit {
   return { 'Content-Type': 'application/json' }
+}
+
+function deadlineEnded(issue: IssueListItemWithAuthor): boolean {
+  return (discussionDaysLeft(issue.discussion_end_date, discussionToday.value) ?? 0) < 0
+}
+
+function confirmIssueMutation(issueId: number | null | undefined, actionMessage?: string): boolean {
+  const issue = issues.value.find(item => item.id === issueId)
+  if (issue && deadlineEnded(issue)) {
+    const warning = t('adm_deadline_ended_confirm')
+    return window.confirm(actionMessage ? `${warning}\n\n${actionMessage}` : warning)
+  }
+  return !actionMessage || window.confirm(actionMessage)
 }
 
 onMounted(async () => {
@@ -108,6 +134,7 @@ async function loadStats() {
 async function loadIssues() {
   const res = await fetch('/api/issues')
   if (res.ok) issues.value = await res.json()
+  return res.ok
 }
 
 async function loadMaterials() {
@@ -140,6 +167,7 @@ async function onOpIssueChange() {
 async function loadAbuseReports() {
   const res = await fetch('/api/admin/abuse-reports', { headers: authHeaders() })
   if (res.ok) abuseReports.value = await res.json()
+  return res.ok
 }
 async function loadModeration() {
   const appealsRes = await fetch('/api/admin/moderation/appeals', { headers: authHeaders() })
@@ -186,7 +214,30 @@ function liveUser(userId: string): LiveUserEntry | null {
   return v && typeof v === 'object' ? v : null
 }
 
-async function resolveReport(id: number, action: 'false_report' | 'confirmed_abuse' | 'confirmed_broken', banUser = true) {
+async function confirmModerationMutation(reportId: number | null, messages: { confirm: MessageKey; failed: MessageKey }): Promise<boolean> {
+  let report = abuseReports.value.find(item => item.id === reportId)
+  try {
+    // 管理端各清單平行載入；寫入不能把仍未載入的關聯誤當成沒有關聯。
+    if (reportId !== null && !report) {
+      if (!(await loadAbuseReports())) {
+        toast.value?.show(t(messages.failed))
+        return false
+      }
+      report = abuseReports.value.find(item => item.id === reportId)
+    }
+    const issueId = report?.target_issue_id
+    if (issueId != null && !issues.value.some(issue => issue.id === issueId) && !(await loadIssues())) {
+      toast.value?.show(t(messages.failed))
+      return false
+    }
+    return confirmIssueMutation(issueId, t(messages.confirm))
+  } catch {
+    toast.value?.show(t(messages.failed))
+    return false
+  }
+}
+
+async function resolveReport(report: AbuseReport, action: 'false_report' | 'confirmed_abuse' | 'confirmed_broken', banUser = true) {
   const confirmKey =
     action === 'false_report'
       ? banUser
@@ -197,8 +248,8 @@ async function resolveReport(id: number, action: 'false_report' | 'confirmed_abu
           ? 'adm_rpt_confirm_abuse'
           : 'adm_rpt_confirm_abuse_no_ban'
         : 'adm_rpt_confirm_broken'
-  if (!confirm(t(confirmKey))) return
-  const res = await fetch(`/api/admin/abuse-reports/${id}/resolve`, {
+  if (!(await confirmModerationMutation(report.id, { confirm: confirmKey, failed: 'adm_rpt_toast_fail' }))) return
+  const res = await fetch(`/api/admin/abuse-reports/${report.id}/resolve`, {
     method: 'PATCH',
     headers: authHeaders(),
     body: JSON.stringify({ action, banUser }),
@@ -218,10 +269,10 @@ async function resolveReport(id: number, action: 'false_report' | 'confirmed_abu
   }
 }
 
-async function resolveAppeal(id: number, action: 'uphold' | 'overturn') {
+async function resolveAppeal(appeal: ModerationAppeal, action: 'uphold' | 'overturn') {
   const confirmKey = action === 'uphold' ? 'adm_mod_confirm_uphold' : 'adm_mod_confirm_overturn'
-  if (!confirm(t(confirmKey))) return
-  const res = await fetch(`/api/admin/moderation/appeals/${id}/resolve`, {
+  if (!(await confirmModerationMutation(appeal.abuse_report_id, { confirm: confirmKey, failed: 'adm_mod_toast_fail' }))) return
+  const res = await fetch(`/api/admin/moderation/appeals/${appeal.id}/resolve`, {
     method: 'PATCH',
     headers: authHeaders(),
     body: JSON.stringify({ action }),
@@ -245,6 +296,7 @@ function openNew() {
   formTitle.value = ''
   formDesc.value = ''
   formTags.value = ''
+  formDeadline.value = ''
   formTermsAgreed.value = false
   formShowEmailConfirmed.value = false
   modalNew.value = true
@@ -272,6 +324,7 @@ async function openBriefing(issue: IssueListItemWithAuthor) {
 }
 
 async function createIssue() {
+  if (creatingIssue.value || newDeadlineInput.value?.invalid) return
   if (!formTitle.value.trim()) {
     toast.value?.show(t('adm_toast_title_required'))
     return
@@ -280,21 +333,34 @@ async function createIssue() {
     toast.value?.show(t('tos_required_toast'))
     return
   }
-  const res = await postSubmissionWithDuplicateNameCheck(
-    '/api/issues',
-    {
-      title: formTitle.value.trim(),
-      description: formDesc.value,
-      tags: parseIssueTagsInput(formTags.value),
-      show_email: formShowEmailConfirmed.value,
-      terms_accepted: formTermsAgreed.value,
-    },
-    () => window.confirm(t('duplicate_name_submission_confirm', { email: session.value?.user.email || '' }))
-  )
-  if (!res) return
-  if (!res.ok) return
-  toast.value?.show(t('adm_toast_create'))
-  modalNew.value = false
+  creatingIssue.value = true
+  try {
+    const res = await postSubmissionWithDuplicateNameCheck(
+      '/api/issues',
+      {
+        title: formTitle.value.trim(),
+        description: formDesc.value,
+        tags: parseIssueTagsInput(formTags.value),
+        show_email: formShowEmailConfirmed.value,
+        terms_accepted: formTermsAgreed.value,
+        discussion_end_date: formDeadline.value || null,
+      },
+      () => window.confirm(t('duplicate_name_submission_confirm', { email: session.value?.user.email || '' }))
+    )
+    if (!res) return
+    if (!res.ok) {
+      const data = res.status === 400 ? await res.json().catch(() => null) : null
+      toast.value?.show(t(data?.error === 'invalid_discussion_end_date' ? 'deadline_date_invalid' : 'idx_toast_create_fail'))
+      return
+    }
+    toast.value?.show(t('adm_toast_create'))
+    modalNew.value = false
+  } catch {
+    toast.value?.show(t('idx_toast_create_fail'))
+    return
+  } finally {
+    creatingIssue.value = false
+  }
   await bootstrap()
 }
 
@@ -303,6 +369,7 @@ async function saveIssue() {
     toast.value?.show(t('adm_toast_title_required'))
     return
   }
+  if (!confirmIssueMutation(editId.value)) return
   const res = await fetch(`/api/issues/${editId.value}`, {
     method: 'PUT',
     headers: authHeaders(),
@@ -318,6 +385,48 @@ async function saveIssue() {
   toast.value?.show(t('adm_toast_save'))
   modalEdit.value = false
   await bootstrap()
+}
+
+function openDeadline(issue: IssueListItemWithAuthor) {
+  deadlineIssue.value = issue
+  deadlineDate.value = issue.discussion_end_date ?? ''
+  deadlineError.value = ''
+  void nextTick(() => deadlineDialog.value?.showModal())
+}
+
+function closeDeadline() {
+  if (deadlinePending.value) return
+  deadlineDialog.value?.close()
+  deadlineIssue.value = null
+}
+
+async function saveDeadline() {
+  const issue = deadlineIssue.value
+  const endDate = deadlineDate.value || null
+  if (!issue || deadlinePending.value || deadlineInput.value?.invalid || endDate === issue.discussion_end_date) return
+  if (!confirmIssueMutation(issue.id)) return
+  deadlinePending.value = true
+  deadlineError.value = ''
+  try {
+    const res = await fetch(`/api/issues/${issue.id}/deadline`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ discussion_end_date: endDate }),
+    })
+    if (!res.ok) {
+      const data = res.status === 400 ? await res.json().catch(() => null) : null
+      deadlineError.value = t(data?.error === 'invalid_discussion_end_date' ? 'deadline_date_invalid' : 'adm_deadline_save_failed')
+      return
+    }
+    issues.value = issues.value.map(item => (item.id === issue.id ? { ...item, discussion_end_date: endDate } : item))
+    deadlinePending.value = false
+    closeDeadline()
+    toast.value?.show(t('adm_toast_save'))
+  } catch {
+    deadlineError.value = t('adm_deadline_save_failed')
+  } finally {
+    deadlinePending.value = false
+  }
 }
 
 function openClosure(issue: IssueListItemWithAuthor, event: MouseEvent) {
@@ -353,6 +462,7 @@ async function saveClosure() {
     closureError.value = t('adm_closure_reason_invalid')
     return
   }
+  if (!confirmIssueMutation(closureIssue.value.id)) return
   const closed = closureIssue.value.is_closed !== 1
   closurePending.value = true
   closureError.value = ''
@@ -381,7 +491,7 @@ async function saveClosure() {
 
 async function deleteIssue(issue: IssueListItemWithAuthor) {
   const msg = t('adm_confirm_delete', { title: issue.title ?? '' })
-  if (!confirm(msg)) return
+  if (!confirmIssueMutation(issue.id, msg)) return
   const res = await fetch(`/api/issues/${issue.id}`, {
     method: 'DELETE',
     headers: authHeaders(),
@@ -392,16 +502,18 @@ async function deleteIssue(issue: IssueListItemWithAuthor) {
 }
 
 async function saveBriefing() {
-  if (!briefingIssueId.value) return
+  const issueId = briefingIssueId.value
+  if (!issueId) return
   const body = {
     consensus: briefConsensus.value,
     disputes: briefDisputes.value,
     positions: briefPositions.value,
     narrative: briefNarrative.value,
   }
-  const existing = await fetch(`/api/issues/${briefingIssueId.value}/briefing`)
+  const url = `/api/issues/${issueId}/briefing`
+  const existing = await fetch(url)
   const has = existing.ok && (await existing.json())
-  const url = `/api/issues/${briefingIssueId.value}/briefing`
+  if (!modalBriefing.value || briefingIssueId.value !== issueId || !confirmIssueMutation(issueId)) return
   let res: Response | null
   if (has) {
     res = await fetch(url, {
@@ -419,9 +531,9 @@ async function saveBriefing() {
   await loadStats()
 }
 
-async function deleteMaterial(id: number) {
-  if (!confirm(t('adm_confirm_mat'))) return
-  const res = await fetch(`/api/materials/${id}`, {
+async function deleteMaterial(material: MaterialWithAuthor) {
+  if (!confirmIssueMutation(material.issue_id, t('adm_confirm_mat'))) return
+  const res = await fetch(`/api/materials/${material.id}`, {
     method: 'DELETE',
     headers: authHeaders(),
   })
@@ -431,9 +543,9 @@ async function deleteMaterial(id: number) {
   await loadStats()
 }
 
-async function deleteOpinion(id: number) {
-  if (!confirm(t('adm_confirm_op'))) return
-  const res = await fetch(`/api/opinions/${id}`, {
+async function deleteOpinion(opinion: OpinionWithAuthor) {
+  if (!confirmIssueMutation(opinion.issue_id, t('adm_confirm_op'))) return
+  const res = await fetch(`/api/opinions/${opinion.id}`, {
     method: 'DELETE',
     headers: authHeaders(),
   })
@@ -700,7 +812,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                     <p class="mt-1 whitespace-pre-wrap text-sm">{{ appeal.message }}</p>
                   </div>
                   <div v-if="appeal.status === 'pending'" class="flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-ghost btn-sm" @click="resolveAppeal(appeal.id, 'uphold')">
+                    <button type="button" class="btn btn-ghost btn-sm" @click="resolveAppeal(appeal, 'uphold')">
                       {{ t('adm_mod_btn_uphold') }}
                     </button>
                     <button
@@ -708,7 +820,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                       class="btn btn-ghost btn-sm text-teal"
                       :disabled="appeal.appeal_type === 'account_ban' && session?.role !== 'super-admin'"
                       :title="appeal.appeal_type === 'account_ban' && session?.role !== 'super-admin' ? t('adm_mod_need_super_admin') : undefined"
-                      @click="resolveAppeal(appeal.id, 'overturn')"
+                      @click="resolveAppeal(appeal, 'overturn')"
                     >
                       {{ t('adm_mod_btn_overturn') }}
                     </button>
@@ -740,6 +852,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                     <th class="px-3 py-2 text-left">{{ t('adm_th_id') }}</th>
                     <th class="px-3 py-2 text-left">{{ t('adm_th_title') }}</th>
                     <th class="px-3 py-2 text-left">{{ t('adm_th_status') }}</th>
+                    <th class="px-3 py-2 text-left">{{ t('deadline_label') }}</th>
                     <th class="px-3 py-2 text-left">{{ t('adm_th_materials') }}</th>
                     <th class="px-3 py-2 text-left">{{ t('adm_th_author') }}</th>
                     <th class="px-3 py-2 text-left">{{ t('adm_th_created') }}</th>
@@ -747,7 +860,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="issue in filteredIssues" :key="issue.id" class="border-t border-border">
+                  <tr v-for="issue in filteredIssues" :key="issue.id" class="border-t border-border" :class="{ 'bg-vt-wheat-yellow/15': deadlineEnded(issue) }">
                     <td class="px-3 py-2">{{ issue.id }}</td>
                     <td class="px-3 py-2">
                       <a :href="`/issues/${issue.id}`">{{ issue.title }}</a>
@@ -758,6 +871,15 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                     <td class="px-3 py-2">
                       <StatusBadge :status="issue.status" short />
                       <span class="mt-1 block text-xs text-muted">{{ t(issue.is_closed === 1 ? 'idx_tab_closed' : 'idx_tab_open') }}</span>
+                    </td>
+                    <td class="px-3 py-2">
+                      <template v-if="issue.discussion_end_date">
+                        <time class="whitespace-nowrap tabular-nums" :datetime="issue.discussion_end_date">
+                          {{ new Date(`${issue.discussion_end_date}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC' }) }}
+                        </time>
+                        <span v-if="deadlineEnded(issue)" class="mt-1 block font-semibold text-vt-fg-1">{{ t('deadline_ended') }}</span>
+                      </template>
+                      <span v-else class="text-muted">{{ t('adm_deadline_none') }}</span>
                     </td>
                     <td class="px-3 py-2">{{ issue.material_count }}</td>
                     <td class="px-3 py-2">
@@ -774,6 +896,9 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                         <button type="button" class="btn btn-ghost btn-sm" @click="openEdit(issue)">
                           {{ t('adm_btn_edit') }}
                         </button>
+                        <button type="button" class="btn btn-ghost btn-sm min-h-11" @click="openDeadline(issue)">
+                          {{ t('adm_deadline_edit') }}
+                        </button>
                         <button type="button" class="btn btn-ghost btn-sm" @click="openBriefing(issue)">
                           {{ t('adm_btn_briefing') }}
                         </button>
@@ -787,7 +912,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                     </td>
                   </tr>
                   <tr v-if="filteredIssues.length === 0">
-                    <td colspan="7" class="px-3 py-4 text-center text-sm text-muted">
+                    <td colspan="8" class="px-3 py-4 text-center text-sm text-muted">
                       {{ issueSearch ? t('adm_search_no_result', { keyword: issueSearch }) : '' }}
                     </td>
                   </tr>
@@ -821,7 +946,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
               <div v-for="m in filteredMaterials" :key="m.id" class="card mb-3">
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <strong>{{ m.source_name || t('adm_mat_source_unknown') }}</strong>
-                  <button type="button" class="btn btn-ghost btn-sm text-red" @click="deleteMaterial(m.id)">
+                  <button type="button" class="btn btn-ghost btn-sm text-red" @click="deleteMaterial(m)">
                     {{ t('adm_btn_delete') }}
                   </button>
                 </div>
@@ -865,7 +990,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
               <div v-for="o in filteredOpinions" :key="o.id" class="card mb-3">
                 <div class="mb-2 flex items-center justify-between gap-2">
                   <span class="text-sm text-muted">{{ formatDate(o.created_at, locale) }}</span>
-                  <button type="button" class="btn btn-ghost btn-sm text-red" @click="deleteOpinion(o.id)">
+                  <button type="button" class="btn btn-ghost btn-sm text-red" @click="deleteOpinion(o)">
                     {{ t('adm_btn_delete') }}
                   </button>
                 </div>
@@ -986,7 +1111,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                         <div class="flex flex-col gap-1">
                           <!-- 誤報（broken_link 不 ban，其餘停權回報者 → super-admin only） -->
                           <button
-                            @click="resolveReport(r.id, 'false_report', r.source !== 'ai' && r.reason !== 'broken_link')"
+                            @click="resolveReport(r, 'false_report', r.source !== 'ai' && r.reason !== 'broken_link')"
                             class="btn btn-ghost btn-sm text-amber-700"
                             :disabled="(r.source !== 'ai' && r.reason !== 'broken_link' && session?.role !== 'super-admin') || (r.source !== 'ai' && r.reporter_id === session?.user?.id)"
                             :title="
@@ -1000,7 +1125,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                             {{ r.source === 'ai' || r.reason === 'broken_link' ? t('adm_rpt_btn_false_no_ban') : t('adm_rpt_btn_false') }}
                           </button>
                           <!-- 確認失效（藏住素材，不停權）→ 所有 admin 都可以；僅 broken_link 顯示 -->
-                          <button v-if="r.reason === 'broken_link'" type="button" class="btn btn-ghost btn-sm text-amber-600" @click="resolveReport(r.id, 'confirmed_broken')">
+                          <button v-if="r.reason === 'broken_link'" type="button" class="btn btn-ghost btn-sm text-amber-600" @click="resolveReport(r, 'confirmed_broken')">
                             {{ t('adm_rpt_btn_broken') }}
                           </button>
                           <!-- 確認濫用（停權張貼者）→ super-admin only；非 broken_link 才顯示 -->
@@ -1010,15 +1135,15 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                             class="btn btn-ghost btn-sm text-red"
                             :disabled="session?.role !== 'super-admin' || r.target_author_id === session?.user?.id"
                             :title="session?.role !== 'super-admin' ? t('adm_rpt_need_super_admin') : r.target_author_id === session?.user?.id ? t('adm_rpt_cannot_ban_self') : undefined"
-                            @click="resolveReport(r.id, 'confirmed_abuse')"
+                            @click="resolveReport(r, 'confirmed_abuse')"
                           >
                             {{ t('adm_rpt_btn_abuse') }}
                           </button>
                           <!-- 不停權裁判只更新內容與回報，所有 admin 皆可使用。 -->
-                          <button v-if="r.source !== 'ai' && r.reason !== 'broken_link'" type="button" class="btn btn-ghost btn-sm text-amber-700" @click="resolveReport(r.id, 'false_report', false)">
+                          <button v-if="r.source !== 'ai' && r.reason !== 'broken_link'" type="button" class="btn btn-ghost btn-sm text-amber-700" @click="resolveReport(r, 'false_report', false)">
                             {{ t('adm_rpt_btn_false_no_ban') }}
                           </button>
-                          <button v-if="r.reason !== 'broken_link'" type="button" class="btn btn-ghost btn-sm text-red" @click="resolveReport(r.id, 'confirmed_abuse', false)">
+                          <button v-if="r.reason !== 'broken_link'" type="button" class="btn btn-ghost btn-sm text-red" @click="resolveReport(r, 'confirmed_abuse', false)">
                             {{ t('adm_rpt_btn_abuse_no_ban') }}
                           </button>
                           <span v-if="!r.target_author_id && r.review_status === 'pending' && r.reason !== 'broken_link'" class="text-xs text-muted">{{ t('adm_rpt_no_author') }}</span>
@@ -1105,7 +1230,28 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
       </form>
     </dialog>
 
-    <div v-if="modalNew" class="modal-overlay" @click.self="modalNew = false">
+    <dialog
+      v-if="deadlineIssue"
+      ref="deadlineDialog"
+      class="modal m-auto max-h-[90dvh] max-w-[calc(100%-2rem)] border border-vt-border text-vt-fg-1 backdrop:bg-black/50"
+      aria-labelledby="admin-deadline-title"
+      @cancel.prevent="closeDeadline"
+    >
+      <form :aria-busy="deadlinePending" novalidate @submit.prevent="saveDeadline">
+        <h2 id="admin-deadline-title" class="mt-0 mb-4 font-serif text-xl">{{ t('adm_deadline_edit') }}</h2>
+        <p class="wrap-break-word font-medium">{{ deadlineIssue.title }}</p>
+        <IssueDeadlineInput id="admin-edit-deadline" ref="deadlineInput" v-model="deadlineDate" :today="discussionToday" :disabled="deadlinePending" />
+        <p class="text-sm text-vt-fg-1" role="alert">{{ deadlineError }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-primary min-h-11" :disabled="deadlinePending || deadlineInput?.invalid || (deadlineDate || null) === deadlineIssue.discussion_end_date">
+            {{ t('adm_btn_save') }}
+          </button>
+          <button type="button" class="btn btn-secondary min-h-11" :disabled="deadlinePending" @click="closeDeadline">{{ t('adm_btn_cancel') }}</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div v-if="modalNew" class="modal-overlay" @click.self="!creatingIssue && (modalNew = false)">
       <div class="modal">
         <h2 class="mt-0 mb-4 font-serif text-xl">{{ t('adm_modal_new_title') }}</h2>
         <div class="form-group">
@@ -1121,6 +1267,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
           <input id="admin-new-tags" v-model="formTags" type="text" :placeholder="t('issue_tags_placeholder')" aria-describedby="admin-new-tags-hint" />
           <p id="admin-new-tags-hint" class="mt-1 text-sm text-muted">{{ t('issue_tags_hint') }}</p>
         </div>
+        <IssueDeadlineInput id="admin-new-deadline" ref="newDeadlineInput" v-model="formDeadline" :today="discussionToday" :disabled="creatingIssue" />
         <div class="form-group">
           <label class="flex items-start gap-2 font-normal">
             <input v-model="formTermsAgreed" type="checkbox" class="mt-1 w-auto" />
@@ -1135,8 +1282,8 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
           {{ t('duplicate_name_email_required', { email: session?.user.email || '' }) }}
         </div>
         <div class="flex gap-2">
-          <button type="button" class="btn btn-primary" @click="createIssue">{{ t('adm_btn_create') }}</button>
-          <button type="button" class="btn btn-secondary" @click="modalNew = false">{{ t('adm_btn_cancel') }}</button>
+          <button type="button" class="btn btn-primary" :disabled="creatingIssue || newDeadlineInput?.invalid" @click="createIssue">{{ t('adm_btn_create') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="creatingIssue" @click="modalNew = false">{{ t('adm_btn_cancel') }}</button>
         </div>
       </div>
     </div>

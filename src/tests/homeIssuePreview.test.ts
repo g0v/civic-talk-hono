@@ -22,6 +22,7 @@ function taggedIssue(id: number, tags: string[], abuse_flagged: IssueListItem['a
     last_activity_at: '2026-08-01 00:00:00',
     is_closed: 0,
     closure_reason: null,
+    discussion_end_date: null,
     closure_changed_at: null,
   }
 }

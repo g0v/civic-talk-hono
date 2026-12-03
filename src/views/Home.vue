@@ -4,6 +4,7 @@ import AppHeader from '../components/AppHeader.vue'
 import AppFooter from '../components/AppFooter.vue'
 import IssueCard from '../components/IssueCard.vue'
 import IssuePreviewCard from '../components/IssuePreviewCard.vue'
+import IssueDeadlineInput from '../components/IssueDeadlineInput.vue'
 import SignInButtons from '../components/SignInButtons.vue'
 import Toast from '../components/Toast.vue'
 import ModerationAppealNotice from '../components/ModerationAppealNotice.vue'
@@ -14,6 +15,7 @@ import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { emptyIssueDraft, hasIssueDraft, saveIssueDraft } from '../client/issueDraft'
 import { useAuth } from '../composables/useAuth'
+import { useDiscussionToday } from '../composables/useDiscussionToday'
 import { useIssueDraft } from '../composables/useIssueDraft'
 import { useViewerRole, type ViewerRole } from '../composables/useViewerRole'
 import type { IssueListItem } from '../db/queries'
@@ -30,12 +32,15 @@ const props = defineProps<{
   initialPreviewIssueId?: number | null
   initialSearchQuery?: string
   initialLifecycleTab?: HomeLifecycleTab
+  initialDiscussionToday?: string
 }>()
 
 const { t } = useI18n()
+const discussionToday = useDiscussionToday(props.initialDiscussionToday)
 const issues = ref<IssueListItem[]>(props.initialIssues ?? [])
 const loading = ref(!props.initialIssues)
 const issueTitle = ref<HTMLInputElement | null>(null)
+const deadlineInput = ref<InstanceType<typeof IssueDeadlineInput> | null>(null)
 const submitting = ref(false)
 const issueTosAgreed = ref(false)
 // Email 公開選項（#27）
@@ -59,6 +64,7 @@ watch(issueDraftAccount, () => {
 })
 
 function clearIssueDraft(): void {
+  deadlineInput.value?.clear()
   draft.value = emptyIssueDraft()
   issueTosAgreed.value = false
   issueShowEmail.value = false
@@ -202,8 +208,8 @@ onBeforeUnmount(() => {
 })
 
 async function createIssue() {
-  if (submitting.value || draftLoading.value || descriptionTooLong.value) return
-  const { title, description, tags } = draft.value
+  if (submitting.value || draftLoading.value || descriptionTooLong.value || deadlineInput.value?.invalid) return
+  const { title, description, tags, discussionEndDate } = draft.value
   if (!title.trim()) {
     toast.value?.show(t('idx_toast_title_required'))
     return
@@ -225,6 +231,7 @@ async function createIssue() {
         show_email: issueShowEmail.value,
         terms_accepted: issueTosAgreed.value,
         tags: parseIssueTagsInput(tags),
+        discussion_end_date: discussionEndDate || null,
       },
       () => window.confirm(t('duplicate_name_submission_confirm', { email: session.value?.user.email || '' }))
     )
@@ -243,7 +250,8 @@ async function createIssue() {
       return
     }
     if (!res.ok) {
-      toast.value?.show(t('idx_toast_create_fail'))
+      const data = res.status === 400 ? await res.json().catch(() => null) : null
+      toast.value?.show(t(data?.error === 'invalid_discussion_end_date' ? 'deadline_date_invalid' : 'idx_toast_create_fail'))
       return
     }
     const data = (await res.json()) as { id: number; moderation?: { hidden?: boolean; policy_code?: string; rationale?: string; report_id?: number | null } }
@@ -408,7 +416,7 @@ async function copyRssUrl() {
     <main class="relative isolate pt-0 pb-4 sm:pt-2 sm:pb-4">
       <HomeNatureBackdrop placement="issues" />
       <div class="page-container">
-        <IssuePreviewCard v-if="selectedIssue" :issue="selectedIssue" />
+        <IssuePreviewCard v-if="selectedIssue" :issue="selectedIssue" :today="discussionToday" />
 
         <template v-else>
           <div v-if="showForm" class="card mb-6">
@@ -478,6 +486,7 @@ async function copyRssUrl() {
                 </label>
                 <input id="issue-tags" v-model="draft.tags" type="text" :placeholder="t('issue_tags_placeholder')" :readonly="submitting" />
               </div>
+              <IssueDeadlineInput id="issue-deadline" ref="deadlineInput" v-model="draft.discussionEndDate" :today="discussionToday" :disabled="submitting" />
               <div class="form-group">
                 <label class="flex items-start gap-2 font-normal">
                   <input v-model="issueTosAgreed" type="checkbox" class="mt-1 w-auto" />
@@ -500,7 +509,7 @@ async function copyRssUrl() {
                 </label>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button type="button" class="btn btn-primary" :disabled="submitting || descriptionTooLong" @click="createIssue">
+                <button type="button" class="btn btn-primary" :disabled="submitting || descriptionTooLong || deadlineInput?.invalid" @click="createIssue">
                   {{ t('idx_submit') }}
                 </button>
                 <button type="button" class="btn btn-secondary" @click="showForm = false">
@@ -592,7 +601,7 @@ async function copyRssUrl() {
               {{ t('idx_search_no_result', { keyword: searchQuery.trim() }) }}
             </div>
             <div v-else>
-              <IssueCard v-for="issue in filteredAndSortedIssues" :key="issue.id" :issue="issue" @select="showIssuePreview" />
+              <IssueCard v-for="issue in filteredAndSortedIssues" :key="issue.id" :issue="issue" :today="discussionToday" @select="showIssuePreview" />
               <div class="flex justify-center">
                 <button
                   type="button"

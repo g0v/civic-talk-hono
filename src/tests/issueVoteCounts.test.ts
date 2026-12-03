@@ -17,7 +17,7 @@ function dataset() {
     CREATE TABLE ct_issues (
       id INTEGER PRIMARY KEY, title TEXT, description TEXT, status TEXT, polis_id TEXT,
       created_at TEXT, tags TEXT, is_closed INTEGER DEFAULT 0, closure_reason TEXT,
-      closure_changed_at TEXT, abuse_flagged INTEGER DEFAULT 0, author_id TEXT,
+      closure_changed_at TEXT, discussion_end_date TEXT, abuse_flagged INTEGER DEFAULT 0, author_id TEXT,
       author_name TEXT, author_email TEXT, show_email INTEGER DEFAULT 0,
       terms_version TEXT, terms_accepted_at TEXT, last_activity_at TEXT
     );
