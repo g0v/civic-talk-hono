@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import AuthorEmailLink from './AuthorEmailLink.vue'
 import AuthorName from './AuthorName.vue'
+import IssueDeadlineBadge from './IssueDeadlineBadge.vue'
 import StatusBadge from './StatusBadge.vue'
 import { formatDate, useI18n } from '../l10n'
 import type { IssueListItem } from '../db/queries'
@@ -9,6 +10,7 @@ import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 
 const props = defineProps<{
   issue: IssueListItem
+  today?: string
 }>()
 
 const { t, locale } = useI18n()
@@ -21,6 +23,7 @@ const renderedDescription = computed(() => renderSafeMarkdown(props.issue.descri
   <article class="card flex w-full flex-col">
     <div class="mb-3 flex flex-wrap items-center gap-2">
       <StatusBadge :status="issue.status" short />
+      <IssueDeadlineBadge :end-date="issue.discussion_end_date" :today="today" />
       <span class="text-sm whitespace-nowrap text-muted">{{ t('idx_published_date', { date: publishedDate }) }}</span>
       <span class="text-sm whitespace-nowrap text-muted">{{ t('idx_activity_date', { date: activityDate }) }}</span>
     </div>

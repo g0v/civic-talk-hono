@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // 卡片根節點刻意不是連結；標題上的 stretched link（after:absolute after:inset-0）覆蓋整張卡片。
 import { computed } from 'vue'
+import IssueDeadlineBadge from './IssueDeadlineBadge.vue'
 import StatusBadge from './StatusBadge.vue'
 import { formatDate, useI18n } from '../l10n'
 import type { IssueListItem } from '../db/queries'
 
 const props = defineProps<{
   issue: IssueListItem
+  today?: string
 }>()
 
 const emit = defineEmits<{
@@ -34,6 +36,7 @@ function selectIssue(event: MouseEvent): void {
   <div class="card issue-list-card relative mb-4 grid grid-cols-1 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,38%)] md:gap-x-4">
     <div class="mb-2 flex flex-wrap items-center gap-2 md:col-span-2">
       <StatusBadge :status="issue.status" short />
+      <IssueDeadlineBadge :end-date="issue.discussion_end_date" :today="today" />
       <span class="text-sm whitespace-nowrap text-muted">{{ t('idx_published_date', { date: publishedDate }) }}</span>
       <span class="text-sm whitespace-nowrap text-muted">{{ t('idx_activity_date', { date: activityDate }) }}</span>
     </div>

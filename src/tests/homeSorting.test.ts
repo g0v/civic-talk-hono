@@ -16,7 +16,7 @@ function sqliteDb(tables: Record<string, Row[]>) {
   const schema: Record<string, string> = {
     ct_contributors: 'user_id TEXT PRIMARY KEY, public_id TEXT UNIQUE',
     ct_issues:
-      'id INTEGER PRIMARY KEY, title TEXT, description TEXT, status TEXT, polis_id TEXT, created_at TEXT, last_activity_at TEXT, is_closed INTEGER NOT NULL DEFAULT 0, closure_reason TEXT, closure_changed_at TEXT, tags TEXT, abuse_flagged INTEGER, author_id TEXT, author_name TEXT, author_email TEXT, show_email INTEGER',
+      'id INTEGER PRIMARY KEY, title TEXT, description TEXT, status TEXT, polis_id TEXT, created_at TEXT, last_activity_at TEXT, is_closed INTEGER NOT NULL DEFAULT 0, closure_reason TEXT, closure_changed_at TEXT, discussion_end_date TEXT, tags TEXT, abuse_flagged INTEGER, author_id TEXT, author_name TEXT, author_email TEXT, show_email INTEGER',
     ct_materials: 'id INTEGER PRIMARY KEY, issue_id INTEGER, created_at TEXT, abuse_flagged INTEGER',
     ct_opinions: 'id INTEGER PRIMARY KEY, issue_id INTEGER, created_at TEXT, abuse_flagged INTEGER, author_id TEXT',
     ct_opinion_votes: 'id INTEGER PRIMARY KEY, opinion_id INTEGER, voter_id TEXT, value INTEGER',
@@ -113,7 +113,7 @@ describe('寫入路徑更新 last_activity_at（#77）', () => {
     const sqlite = new DatabaseSync(':memory:')
     sqlite.exec(`
       CREATE TABLE ct_contributors (user_id TEXT PRIMARY KEY, public_id TEXT UNIQUE);
-      CREATE TABLE ct_issues (id INTEGER PRIMARY KEY, created_at TEXT, last_activity_at TEXT, status TEXT);
+      CREATE TABLE ct_issues (id INTEGER PRIMARY KEY, created_at TEXT, last_activity_at TEXT, status TEXT, discussion_end_date TEXT);
       CREATE TABLE ct_materials (id INTEGER PRIMARY KEY, issue_id INTEGER, source_name TEXT, source_url TEXT, stance TEXT, content TEXT, author_id TEXT, author_name TEXT, author_email TEXT, show_email INTEGER, terms_version TEXT, terms_accepted_at TEXT, abuse_flagged INTEGER, created_at TEXT);
       CREATE TABLE ct_opinions (id INTEGER PRIMARY KEY, issue_id INTEGER, summary TEXT, author_id TEXT, author_name TEXT, author_email TEXT, show_email INTEGER, terms_version TEXT, terms_accepted_at TEXT, abuse_flagged INTEGER, created_at TEXT);
       CREATE TABLE ct_briefings (id INTEGER PRIMARY KEY, issue_id INTEGER, consensus TEXT, disputes TEXT, positions TEXT, narrative TEXT, opinion_prompt TEXT, version INTEGER, author_id TEXT, author_name TEXT, author_email TEXT, show_email INTEGER, abuse_flagged INTEGER, created_at TEXT);
@@ -215,6 +215,7 @@ function item(id: number, overrides: Partial<IssueListItem> = {}): IssueListItem
     last_activity_at: '2026-08-01 00:00:00',
     is_closed: 0,
     closure_reason: null,
+    discussion_end_date: null,
     closure_changed_at: null,
     tags: [],
     ...overrides,

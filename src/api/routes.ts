@@ -22,6 +22,7 @@ import { TERMS_VERSION } from '../legal/terms'
 import { DUPLICATE_NAME_EMAIL_REQUIRED_CODE } from '../lib/profile-name'
 import { normalizeIssueTags } from '../lib/issueTags'
 import { ISSUE_DESCRIPTION_MAX_CHARS, isIssueDescriptionTooLong } from '../lib/issueDescription'
+import { isValidDiscussionEndDate, taipeiDate } from '../lib/discussionDeadline'
 import { moderationReasonForPolicy, moderateSubmission, moderateSubmissionWithDiagnostics, type ModerationDecision, type ModerationSubmission } from '../moderation/service'
 import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -350,17 +351,20 @@ export function registerApiRoutes(app: App): void {
   app.post('/api/issues', async c => {
     const auth = await requireUser(c)
     if ('denied' in auth) return auth.denied
-    let body: { title?: string; description?: string; polis_id?: string | null; tags?: unknown } & SubmissionOptions
+    let body: { title?: string; description?: string; polis_id?: string | null; tags?: unknown; discussion_end_date?: unknown } & SubmissionOptions
     try {
       body = await c.req.json()
     } catch {
       return error(c, 'Invalid JSON')
     }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return error(c, 'Request body must be an object')
     if (body.tags !== undefined && !isStringArray(body.tags)) return error(c, 'tags must be an array of strings')
     const tags = body.tags === undefined ? [] : normalizeIssueTags(body.tags)
     if (!body.title?.trim()) return error(c, 'title is required')
     if (body.description != null && typeof body.description !== 'string') return error(c, 'description must be a string')
     if (isIssueDescriptionTooLong(body.description ?? '')) return error(c, `description must be at most ${ISSUE_DESCRIPTION_MAX_CHARS} code points`)
+    const date = body.discussion_end_date ?? null
+    if (date !== null && !isValidDiscussionEndDate(date, taipeiDate())) return error(c, 'invalid_discussion_end_date')
     const invalidOptions = validateSubmissionOptions(body)
     if (invalidOptions) return invalidOptions
     const duplicateNameEmailPreflight = await requireDuplicateNameEmail(c, auth.context, body.show_email)
@@ -382,11 +386,13 @@ export function registerApiRoutes(app: App): void {
         description: body.description ?? '',
         polis_id: body.polis_id ?? null,
         tags,
+        discussion_end_date: date,
         ...buildAuthorSnapshot(auth.context.user, body.show_email === true),
         terms_version: TERMS_VERSION,
       },
       { moderationHidden: moderation.hidden }
     )
+    if (id === null) return error(c, 'invalid_discussion_end_date')
     if (!moderation.hidden || moderation.decision.outcome !== 'violation') return c.json({ id, title: body.title.trim() }, 201)
     const reportId = await recordModerationViolation(
       c.env,
@@ -489,6 +495,27 @@ export function registerApiRoutes(app: App): void {
     return c.json({ ok: true })
   })
 
+  app.patch('/api/issues/:id/deadline', async c => {
+    const denied = await requireAdmin(c)
+    if (denied) return denied
+    const id = parseId(c.req.param('id'))
+    if (!id) return error(c, 'Invalid id')
+
+    let body: unknown
+    try {
+      body = await c.req.json()
+    } catch {
+      return error(c, 'Invalid JSON')
+    }
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) return error(c, 'Request body must be an object')
+    const { discussion_end_date: date } = body as { discussion_end_date?: unknown }
+    if (date !== null && !isValidDiscussionEndDate(date, taipeiDate())) return error(c, 'invalid_discussion_end_date')
+    const result = await db.updateIssueDeadline(c.env.DB, id, date)
+    if (result === 'missing') return error(c, 'Issue not found', 404)
+    if (result === 'past') return error(c, 'invalid_discussion_end_date')
+    return c.json({ ok: true })
+  })
+
   app.delete('/api/issues/:id', async c => {
     const denied = await requireAdmin(c)
     if (denied) return denied
@@ -516,6 +543,7 @@ export function registerApiRoutes(app: App): void {
     if (!id) return error(c, 'Invalid id')
     const issue = await db.getIssue(c.env.DB, id)
     if (!issue) return error(c, 'Issue not found', 404)
+    if (issue.discussion_end_date && issue.discussion_end_date < taipeiDate()) return error(c, 'discussion_ended', 409)
     let body: {
       content?: string
       source_name?: string
@@ -559,6 +587,10 @@ export function registerApiRoutes(app: App): void {
       },
       { moderationHidden: moderation.hidden, skipStatusTransition: moderation.hidden }
     )
+    if (materialId === null) {
+      if (!(await db.getIssue(c.env.DB, id))) return error(c, 'Issue not found', 404)
+      return error(c, 'discussion_ended', 409)
+    }
     if (!moderation.hidden || moderation.decision.outcome !== 'violation') return c.json({ id: materialId }, 201)
     const reportId = await recordModerationViolation(c.env, auth.context, submission, moderation.decision, {
       issue_id: null,
@@ -586,6 +618,7 @@ export function registerApiRoutes(app: App): void {
     if (!id) return error(c, 'Invalid id')
     const issue = await db.getIssue(c.env.DB, id)
     if (!issue) return error(c, 'Issue not found', 404)
+    if (issue.discussion_end_date && issue.discussion_end_date < taipeiDate()) return error(c, 'discussion_ended', 409)
     let body: {
       consensus?: string
       disputes?: string
@@ -624,6 +657,10 @@ export function registerApiRoutes(app: App): void {
       moderationHidden: moderation.hidden,
       skipStatusTransition: moderation.hidden,
     })
+    if (version === null) {
+      if (!(await db.getIssue(c.env.DB, id))) return error(c, 'Issue not found', 404)
+      return error(c, 'discussion_ended', 409)
+    }
     if (!moderation.hidden || moderation.decision.outcome !== 'violation') return c.json({ version }, 201)
     const briefingId = await db.getBriefingIdByVersion(c.env.DB, id, version)
     const reportId =
@@ -697,6 +734,7 @@ export function registerApiRoutes(app: App): void {
     if (!id) return error(c, 'Invalid id')
     const issue = await db.getIssue(c.env.DB, id)
     if (!issue) return error(c, 'Issue not found', 404)
+    if (issue.discussion_end_date && issue.discussion_end_date < taipeiDate()) return error(c, 'discussion_ended', 409)
     let body: { summary?: string } & SubmissionOptions
     try {
       body = await c.req.json()
@@ -725,6 +763,10 @@ export function registerApiRoutes(app: App): void {
       },
       { moderationHidden: moderation.hidden }
     )
+    if (opinionId === null) {
+      if (!(await db.getIssue(c.env.DB, id))) return error(c, 'Issue not found', 404)
+      return error(c, 'discussion_ended', 409)
+    }
     if (!moderation.hidden || moderation.decision.outcome !== 'violation') return c.json({ id: opinionId }, 201)
     const reportId = await recordModerationViolation(c.env, auth.context, submission, moderation.decision, {
       issue_id: null,
@@ -750,6 +792,7 @@ export function registerApiRoutes(app: App): void {
     const result = await db.upsertOpinionVote(c.env.DB, opinionId, auth.context.user.id, body.value as OpinionVoteValue)
     if ('error' in result) {
       if (result.error === 'not_found') return error(c, 'Opinion not found', 404)
+      if (result.error === 'discussion_ended') return error(c, 'discussion_ended', 409)
       if (result.error === 'author') return error(c, 'Authors cannot vote on their own opinions')
       return error(c, 'This opinion cannot be voted on')
     }
@@ -763,7 +806,10 @@ export function registerApiRoutes(app: App): void {
     const opinionId = parseId(c.req.param('id'))
     if (!opinionId) return error(c, 'Invalid id')
     const result = await db.deleteOpinionVote(c.env.DB, opinionId, auth.context.user.id)
-    if ('error' in result) return error(c, result.error === 'not_found' ? 'Opinion not found' : 'No vote to withdraw', result.error === 'not_found' ? 404 : 404)
+    if ('error' in result) {
+      if (result.error === 'discussion_ended') return error(c, 'discussion_ended', 409)
+      return error(c, result.error === 'not_found' ? 'Opinion not found' : 'No vote to withdraw', 404)
+    }
     return c.json(result.state)
   })
 

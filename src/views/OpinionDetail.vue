@@ -8,12 +8,14 @@ import OpinionVote from '../components/OpinionVote.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { formatDate, useI18n } from '../l10n'
 import { useAuth } from '../composables/useAuth'
+import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
 import type { Issue, Opinion, OpinionVoteState } from '../db/queries'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 
 const props = defineProps<{
   issueId: number
   opinionId: number
+  initialDiscussionToday?: string
   initialData?: {
     opinion: Opinion
     issue: Issue
@@ -25,11 +27,13 @@ const { authState, ensureAuthSession } = useAuth()
 
 const opinion = ref<Opinion | null>(props.initialData?.opinion ?? null)
 const issue = ref<Issue | null>(props.initialData?.issue ?? null)
+const { discussionEnded, markDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday, loadViewerOpinion)
 const renderedSummary = computed(() => (opinion.value?.abuse_flagged === 3 ? '' : renderSafeMarkdown(opinion.value?.summary ?? null)))
 const loading = ref(!props.initialData)
 const notFound = ref(false)
 const linkCopied = ref(false)
 const shareUrl = ref('')
+let viewerOpinionRequest = 0
 
 async function load() {
   loading.value = true
@@ -57,11 +61,14 @@ async function load() {
 }
 
 async function loadViewerOpinion() {
+  const request = ++viewerOpinionRequest
   const res = await fetch(`/api/issues/${props.issueId}/opinions?sort=recent`)
-  if (!res.ok) return
+  if (!res.ok) return false
   const rows = (await res.json()) as Opinion[]
   const found = rows.find(row => row.id === props.opinionId)
-  if (found) opinion.value = found
+  if (!found || request !== viewerOpinionRequest) return false
+  opinion.value = found
+  return true
 }
 
 function updateOpinionVote(state: OpinionVoteState) {
@@ -133,7 +140,14 @@ async function copyLink() {
 
             <div v-if="opinion.abuse_flagged === 3" class="whitespace-pre-wrap leading-relaxed text-muted">{{ t('moderation_hidden_placeholder') }}</div>
             <div v-else class="markdown-content leading-relaxed" v-html="renderedSummary"></div>
-            <OpinionVote :opinion="opinion" :callback-url="`/issues/${issue.id}/comment/${opinion.id}`" @update="updateOpinionVote" />
+            <OpinionVote
+              :opinion="opinion"
+              :callback-url="`/issues/${issue.id}/comment/${opinion.id}`"
+              :discussion-ended="discussionEnded"
+              :discussion-end-date="issue.discussion_end_date"
+              @update="updateOpinionVote"
+              @discussion-ended="markDiscussionEnded"
+            />
           </div>
 
           <!-- 分享區塊 -->

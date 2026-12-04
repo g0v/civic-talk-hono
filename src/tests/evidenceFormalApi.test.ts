@@ -86,7 +86,7 @@ class TestD1 {
 }
 
 const sourceTables = `
-  CREATE TABLE ct_issues (id INTEGER PRIMARY KEY, title TEXT, description TEXT, abuse_flagged INTEGER);
+  CREATE TABLE ct_issues (id INTEGER PRIMARY KEY, title TEXT, description TEXT, abuse_flagged INTEGER, discussion_end_date TEXT);
   CREATE TABLE ct_materials (id INTEGER PRIMARY KEY, issue_id INTEGER, abuse_flagged INTEGER);
 `
 
@@ -236,7 +236,7 @@ describe('正式 Worker 的證據 API 邊界', () => {
 
   it('未覆寫時讀 DB 作來源；明確 SOURCE_DB 時只採用指定來源', async () => {
     const migration = readFileSync(new URL('../../migrations/0017_evidence_pipeline.sql', import.meta.url), 'utf8')
-    const local = new TestD1(`${migration}\n${sourceTables}\nINSERT INTO ct_issues VALUES (7, '議題', '說明', 0);`)
+    const local = new TestD1(`${migration}\n${sourceTables}\nINSERT INTO ct_issues VALUES (7, '議題', '說明', 0, NULL);`)
     const override = new TestD1(sourceTables)
     try {
       auth.current = { user: { id: 'owner', name: 'Owner', email: 'owner@example.test', image: null }, role: 'user', banned: false, nameChangeCooldownDays: null }

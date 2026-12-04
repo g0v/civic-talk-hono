@@ -5,16 +5,26 @@ import { logExtractionDebug } from '../client/extractionDebug'
 import { useI18n } from '../l10n'
 import type { MessageKey } from '../l10n/zh-TW'
 
-const props = defineProps<{ issueId: number; active: boolean; canSummarize: boolean; banned: boolean; sessionExpired: boolean }>()
-const emit = defineEmits<{ notify: [message: string]; sessionExpired: []; banned: [] }>()
+const props = defineProps<{
+  issueId: number
+  active: boolean
+  canSummarize: boolean
+  discussionEnded: boolean
+  discussionEndDate: string | null
+  banned: boolean
+  sessionExpired: boolean
+}>()
+const emit = defineEmits<{ notify: [message: string]; sessionExpired: []; banned: []; discussionEnded: [submittedEndDate: string | null] }>()
 const { t, locale } = useI18n()
 const dialog = ref<HTMLDialogElement | null>(null)
 const dialogTitle = ref<HTMLHeadingElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
+const deadlineStatus = ref<HTMLParagraphElement | null>(null)
 const consent = ref(false)
 const replaceConsent = ref(false)
 const blocked = ref(false)
 let mounted = false
+let submittedEndDate: string | null | undefined
 
 const phaseKeys: Partial<Record<SummaryPhase, MessageKey>> = {
   loading: 'vol_ai_loading',
@@ -42,6 +52,7 @@ const errorKeys: Record<string, MessageKey> = {
   network_error: 'vol_ai_error_network',
   post_unknown: 'vol_ai_error_post_unknown',
   summary_conflict: 'vol_ai_error_conflict',
+  discussion_ended: 'deadline_evidence_disabled',
   input_conflict: 'vol_ai_error_conflict',
   insufficient_materials: 'vol_ai_error_materials',
   no_available_materials: 'vol_ai_error_materials',
@@ -67,7 +78,16 @@ function messageFor(phase: SummaryPhase, error: string | null, status: string | 
 }
 
 const controller = createEvidenceSummary(props.issueId, {
-  onOutcome: (phase, error) => emit('notify', messageFor(phase, error, null)),
+  onOutcome: (phase, error) => {
+    const endDate = submittedEndDate
+    submittedEndDate = undefined
+    emit('notify', messageFor(phase, error, null))
+    if (error === 'discussion_ended' && endDate !== undefined) {
+      emit('discussionEnded', endDate)
+      // 拒絕新增時只重讀目前的工作和已保存結果，不重送 POST。
+      void controller.resume()
+    }
+  },
   onSessionExpired: () => emit('sessionExpired'),
   onBanned: () => {
     blocked.value = true
@@ -79,8 +99,17 @@ const controller = createEvidenceSummary(props.issueId, {
 })
 const state = controller.state
 const message = computed(() => messageFor(state.phase, state.error, state.status))
+const deadlineReason = computed(() => (props.discussionEnded ? t('deadline_evidence_disabled') : undefined))
 const busy = computed(() => ['loading', 'submitting', 'progress'].includes(state.phase))
-const disabled = computed(() => !props.canSummarize || props.banned || blocked.value || props.sessionExpired || ['idle', 'loading', 'submitting', 'progress', 'error', 'unknown', 'unsaved'].includes(state.phase))
+const disabled = computed(
+  () =>
+    props.discussionEnded ||
+    !props.canSummarize ||
+    props.banned ||
+    blocked.value ||
+    props.sessionExpired ||
+    ['idle', 'loading', 'submitting', 'progress', 'error', 'unknown', 'unsaved'].includes(state.phase)
+)
 const costMessage = computed(() => {
   if (!state.jobId && state.error !== 'post_unknown') return ''
   if (!state.usage || state.usage.uncertain > 0) return t('vol_ai_cost_unknown')
@@ -95,6 +124,7 @@ function closeDialog() {
 
 function syncScope() {
   closeDialog()
+  submittedEndDate = undefined
   void controller.setScope(props.active && !props.banned && !blocked.value && !props.sessionExpired ? locale.value : null)
 }
 
@@ -105,6 +135,12 @@ onMounted(() => {
 watch(() => [props.active, props.banned, props.sessionExpired, locale.value] as const, () => {
   if (mounted) syncScope()
 })
+watch(
+  () => props.discussionEnded,
+  ended => {
+    if (ended) closeDialog()
+  }
+)
 onBeforeUnmount(() => {
   mounted = false
   closeDialog()
@@ -113,11 +149,10 @@ onBeforeUnmount(() => {
 
 async function openDialog() {
   if (disabled.value || !(await controller.prepare())) return
-  if (!props.active || props.banned || blocked.value || props.sessionExpired || state.language !== locale.value) return
   consent.value = false
   replaceConsent.value = false
   await nextTick()
-  if (!props.active || state.language !== locale.value || !dialog.value) return
+  if (disabled.value || !props.active || state.language !== locale.value || !dialog.value) return
   dialog.value.showModal()
   await nextTick()
   dialogTitle.value?.focus({ preventScroll: true })
@@ -132,7 +167,8 @@ function closeOnBackdropClick(event: MouseEvent) {
 }
 
 function confirm() {
-  if (!consent.value || (state.hasSummary && !replaceConsent.value) || state.language !== locale.value || !props.active || !props.canSummarize || props.banned || blocked.value || props.sessionExpired) return
+  if (disabled.value || !consent.value || (state.hasSummary && !replaceConsent.value) || state.language !== locale.value || !props.active) return
+  submittedEndDate = props.discussionEndDate
   closeDialog()
   void controller.start()
 }
@@ -145,12 +181,14 @@ function confirm() {
     class="btn btn-wheat-yellow btn-sm text-vt-black"
     data-testid="evidence-summary-start"
     :disabled="disabled"
-    :aria-describedby="!canSummarize ? 'summary-material-minimum' : undefined"
+    :title="deadlineReason"
+    :aria-describedby="discussionEnded ? 'evidence-summary-deadline' : !canSummarize ? 'summary-material-minimum' : undefined"
     aria-haspopup="dialog"
     @click="openDialog"
   >
     {{ t('vol_ai_button') }}
   </button>
+  <p v-if="discussionEnded" id="evidence-summary-deadline" ref="deadlineStatus" class="basis-full m-0 text-sm text-muted" tabindex="-1" role="status">{{ deadlineReason }}</p>
   <div v-if="message || banned || blocked || costMessage" class="basis-full" role="status" aria-live="polite" data-testid="evidence-summary-status">
     <div class="alert mb-0 text-sm" :class="['error', 'failed', 'partial', 'partial_saved', 'saved_no_findings', 'withdrawn', 'erased', 'unknown', 'unsaved', 'superseded'].includes(state.phase) || banned || blocked ? 'alert-warn' : 'alert-info'">
       <p v-if="banned || blocked" class="m-0">{{ t('banned_toast') }}</p>
@@ -171,7 +209,7 @@ function confirm() {
     aria-describedby="evidence-summary-processing"
     data-testid="evidence-summary-dialog"
     @cancel.prevent="closeDialog"
-    @close="trigger?.focus()"
+    @close="discussionEnded ? deadlineStatus?.focus() : trigger?.focus()"
     @click="closeOnBackdropClick"
   >
     <div class="mb-3 flex items-start justify-between gap-4">
@@ -196,7 +234,9 @@ function confirm() {
       </label>
       <div class="flex flex-wrap justify-end gap-2">
         <button type="button" class="btn btn-secondary" @click="closeDialog">{{ t('cancel') }}</button>
-        <button type="submit" class="btn btn-primary" data-testid="evidence-summary-confirm" :disabled="!consent || (state.hasSummary && !replaceConsent) || !canSummarize || banned || blocked || sessionExpired">{{ t('vol_ai_confirm') }}</button>
+        <button type="submit" class="btn btn-primary" data-testid="evidence-summary-confirm" :disabled="disabled || !consent || (state.hasSummary && !replaceConsent)" :title="deadlineReason">
+          {{ t('vol_ai_confirm') }}
+        </button>
       </div>
     </form>
   </dialog>

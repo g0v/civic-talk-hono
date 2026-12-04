@@ -11,6 +11,7 @@ class SQLiteD1 {
 
   constructor() {
     this.sqlite.exec('PRAGMA foreign_keys = ON')
+    this.sqlite.exec('CREATE TABLE ct_issues (id INTEGER PRIMARY KEY, discussion_end_date TEXT)')
     this.sqlite.exec(readFileSync(new URL('../../migrations/0017_evidence_pipeline.sql', import.meta.url), 'utf8'))
   }
 
@@ -270,7 +271,7 @@ describe('evidence D1 repository', () => {
 
   it('完整來源 generation 才能啟動，復原清單與失敗診斷不含其他工作', async () => {
     const job = await created(await input(1, 'owner'))
-    expect(await store.listActiveWorkflowJobs()).toEqual([{ id: job.jobId, executionId: job.executionId, status: 'queued' }])
+    expect(await store.listActiveWorkflowJobs()).toEqual([{ id: job.jobId, executionId: job.executionId, issueId: 1, status: 'queued' }])
     expect(await store.getWorkflowJob(job.jobId)).toMatchObject({ ownerId: 'owner', executionId: job.executionId })
     expect(await store.touchSources(job.executionId, job.generations.slice(0, 1), DAY_NEXT)).toBe(false)
     expect((await store.getJob(job.jobId, 'owner'))?.sourceCheckedAt).toBe(DAY)

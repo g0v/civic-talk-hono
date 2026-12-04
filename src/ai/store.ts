@@ -1,3 +1,4 @@
+import { DISCUSSION_OPEN, isIssueDiscussionOpen } from '../db/queries'
 import type { IssueSource, MaterialSource, SourceRecord } from './source'
 
 // 此 repository 只接受隔離本機 DB；遠端來源的可讀性由呼叫端先查核。
@@ -48,7 +49,7 @@ export type ClaimResult =
   | { outcome: 'created' | 'joined' | 'cached'; jobId: string; executionId: string; status: ExecutionStatus }
   | { outcome: 'quota' | 'budget'; resetAt: string }
   | { outcome: 'cooldown'; retryAt: string }
-  | { outcome: 'erased' | 'withdrawn' | 'conflict' | 'summary_conflict' }
+  | { outcome: 'erased' | 'withdrawn' | 'conflict' | 'summary_conflict' | 'discussion_ended' }
 export interface Snapshot {
   executionId: string
   manifest: InputManifest
@@ -398,15 +399,17 @@ export class EvidenceStore {
         WHERE j.owner_id = ? AND e.input_key = ? AND e.manifest = ? AND e.issue_id = r.issue_id AND e.language = r.language
         AND e.status IN (${READABLE}) AND ${fence('e')}`
       const jobArgs = [input.ownerId, input.inputKey, checked.manifest]
+      // 期限屬於業務庫的議題，不是證據指紋的一部分。無本地議題的獨立來源仍走來源守門。
+      const deadlineGuard = `NOT EXISTS (SELECT 1 FROM ct_issues i WHERE i.id = ? AND NOT ${DISCUSSION_OPEN})`
       const results = await this.db.batch([
         ...(summary
           ? [this.db.prepare(`INSERT OR IGNORE INTO ct_ai_summary_slots (issue_id, language)
-            SELECT id, ? FROM ct_issues WHERE id = ?`).bind(input.manifest.language, input.issueId)]
+            SELECT i.id, ? FROM ct_issues i WHERE i.id = ? AND ${DISCUSSION_OPEN}`).bind(input.manifest.language, input.issueId)]
           : []),
         this.db
           .prepare(`INSERT OR IGNORE INTO ct_ai_source_fences (namespace, kind, source_id, generation)
-        SELECT ?, json_extract(value, '$.kind'), json_extract(value, '$.id'), 0 FROM json_each(?)`)
-          .bind(namespace, checked.sources),
+        SELECT ?, json_extract(value, '$.kind'), json_extract(value, '$.id'), 0 FROM json_each(?) WHERE ${deadlineGuard}`)
+          .bind(namespace, checked.sources, input.issueId),
         this.db
           .prepare(`INSERT OR IGNORE INTO ct_ai_executions
         (id, input_key, namespace, issue_id, charged_owner_id, language, manifest, status, created_at, updated_at, created_day)
@@ -415,7 +418,7 @@ export class EvidenceStore {
           ON f.namespace = ? AND f.kind = json_extract(j.value, '$.kind') AND f.source_id = json_extract(j.value, '$.id') WHERE f.erased_at IS NOT NULL)
         AND ${quotaSql} < ?
         AND NOT EXISTS (SELECT 1 FROM ct_ai_issue_cooldowns WHERE namespace = ? AND issue_id = ? AND claimed_at > ?)
-        AND ${budgetSql} + ? <= ? ${summaryGuard}`)
+        AND ${budgetSql} + ? <= ? AND ${deadlineGuard} ${summaryGuard}`)
           .bind(
             executionId,
             input.inputKey,
@@ -438,6 +441,7 @@ export class EvidenceStore {
             day,
             input.initialEstimateMicroUsd,
             DAILY_BUDGET,
+            input.issueId,
             ...summaryArgs
           ),
         this.db
@@ -454,8 +458,8 @@ export class EvidenceStore {
         this.db
           .prepare(`INSERT OR IGNORE INTO ct_ai_jobs (id, execution_id, owner_id, consent_version, consent_at, created_at)
         SELECT ?, e.id, ?, ?, ?, ? FROM ct_ai_executions e WHERE e.input_key = ? AND e.manifest = ?
-        AND e.status IN (${READABLE}) AND ${fence('e')} ${summaryGuard}`)
-          .bind(jobId, input.ownerId, input.consentVersion, time(input.consentAt), now, input.inputKey, checked.manifest, ...summaryArgs),
+        AND e.status IN (${READABLE}) AND ${fence('e')} AND (e.id = ? OR ${deadlineGuard}) ${summaryGuard}`)
+          .bind(jobId, input.ownerId, input.consentVersion, time(input.consentAt), now, input.inputKey, checked.manifest, executionId, input.issueId, ...summaryArgs),
         this.db
           .prepare(`INSERT INTO ct_ai_issue_cooldowns (namespace, issue_id, claimed_at)
         SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM ct_ai_executions WHERE id = ?)
@@ -465,11 +469,19 @@ export class EvidenceStore {
           ? [
               this.db
                 .prepare(`UPDATE ct_ai_summary_slots AS r SET version = version + 1, job_id = (${matchingJob})
-                  WHERE r.issue_id = ? AND r.language = ? AND r.version = ? AND EXISTS (${matchingJob})`)
-                .bind(...jobArgs, ...summaryArgs, ...jobArgs),
+                  WHERE r.issue_id = ? AND r.language = ? AND r.version = ? AND EXISTS (${matchingJob})
+                  AND (EXISTS (SELECT 1 FROM ct_ai_jobs WHERE id = ?) OR ${deadlineGuard})`)
+                .bind(...jobArgs, ...summaryArgs, ...jobArgs, jobId, input.issueId),
             ]
           : []),
       ])
+      // 新 execution 已在 INSERT 時通過期限，允許同一 batch 完成 job/slot；
+      // 沒有新寫入（含既有工作命中）時，再確認本次請求是否被截止擋住。
+      const executionIndex = summary ? 2 : 1
+      const created = (results[executionIndex].meta.changes ?? 0) > 0
+      const registered = (results[executionIndex + 3].meta.changes ?? 0) > 0
+      const updatedSlot = summary && (results[results.length - 1].meta.changes ?? 0) > 0
+      if (!created && !registered && !updatedSlot && (await isIssueDiscussionOpen(this.db, input.issueId)) === false) return { outcome: 'discussion_ended' }
       if (summary && (results[results.length - 1].meta.changes ?? 0) === 0) {
         const slot = await this.db.prepare('SELECT version FROM ct_ai_summary_slots WHERE issue_id = ? AND language = ?').bind(input.issueId, input.manifest.language).first<{ version: number }>()
         if (!slot || slot.version !== input.summaryExpectedVersion) return { outcome: 'summary_conflict' }
@@ -484,7 +496,7 @@ export class EvidenceStore {
         if (row.status === 'withdrawn') return { outcome: 'withdrawn' }
         if (row.manifest !== checked.manifest || !row.job_id) return { outcome: 'conflict' }
         return {
-          outcome: (results[summary ? 2 : 1].meta.changes ?? 0) > 0 ? 'created' : row.status === 'ai_draft' || row.status === 'partial_draft' ? 'cached' : 'joined',
+          outcome: created ? 'created' : row.status === 'ai_draft' || row.status === 'partial_draft' ? 'cached' : 'joined',
           jobId: row.job_id,
           executionId: row.execution_id,
           status: row.status,
@@ -627,15 +639,15 @@ export class EvidenceStore {
   }
 
   /** 修復本機 workflow 時只列啟動者的有效進行中工作，不輸出內容。 */
-  async listActiveWorkflowJobs(executionId?: string): Promise<Array<{ id: string; executionId: string; status: 'queued' | 'extracting' | 'comparing' | 'generating' }>> {
+  async listActiveWorkflowJobs(executionId?: string): Promise<Array<{ id: string; executionId: string; issueId: number; status: 'queued' | 'extracting' | 'comparing' | 'generating' }>> {
     return safe(async () => {
-      const statement = this.db.prepare(`SELECT j.id, e.id AS execution_id, e.status
+      const statement = this.db.prepare(`SELECT j.id, e.id AS execution_id, e.issue_id, e.status
       FROM ct_ai_jobs j JOIN ct_ai_executions e ON e.id = j.execution_id
       WHERE j.owner_id = e.charged_owner_id AND e.status IN (${ACTIVE}) AND ${fence('e')}
       ${executionId === undefined ? '' : 'AND e.id = ?'}
       ORDER BY e.created_at, e.id`)
-      const rows = await (executionId === undefined ? statement : statement.bind(executionId)).all<{ id: string; execution_id: string; status: 'queued' | 'extracting' | 'comparing' | 'generating' }>()
-      return (rows.results ?? []).map(row => ({ id: row.id, executionId: row.execution_id, status: row.status }))
+      const rows = await (executionId === undefined ? statement : statement.bind(executionId)).all<{ id: string; execution_id: string; issue_id: number; status: 'queued' | 'extracting' | 'comparing' | 'generating' }>()
+      return (rows.results ?? []).map(row => ({ id: row.id, executionId: row.execution_id, issueId: row.issue_id, status: row.status }))
     })
   }
 

@@ -16,34 +16,53 @@ const props = defineProps<{
   error: boolean
   callbackUrl: string
   initialOpinionId: number | null
+  discussionEnded?: boolean
+  discussionEndDate?: string | null
 }>()
 const emit = defineEmits<{
   update: [id: number, state: OpinionVoteState]
   compose: []
   retry: []
   'sign-in-required': [id: number]
+  'discussion-ended': []
 }>()
 const { t, locale } = useI18n()
 const { authState, session } = useAuth()
 const ready = computed(() => props.ready && !props.error && authState.value !== 'loading')
 const viewerId = computed(() => session.value?.user.id ?? null)
-const { current, total, completed, initialized, advance } = useOpinionDeck(toRef(props, 'opinions'), ready, { id: viewerId, opinionId: toRef(props, 'initialOpinionId') })
+const { current, total, completed, initialized, advance } = useOpinionDeck(toRef(props, 'opinions'), ready, {
+  id: viewerId,
+  opinionId: toRef(props, 'initialOpinionId'),
+  discussionEnded: toRef(props, 'discussionEnded'),
+})
 const expanded = ref<number | null>(null)
 const message = ref('')
 const card = ref<HTMLElement | null>(null)
 const rendered = computed(() => renderSafeMarkdown(current.value?.summary ?? ''))
 const hasVisibleOpinions = computed(() => props.opinions.some(opinion => opinion.abuse_flagged < 2))
 const callback = computed(() => (current.value ? writeIssueOpinionAnchor(props.callbackUrl, current.value.id) : props.callbackUrl))
+const completion = computed(() => {
+  if (props.discussionEnded) {
+    return { title: t(hasVisibleOpinions.value ? 'deadline_card_done' : 'op_browse_title'), description: t('deadline_opinion_disabled') }
+  }
+  if (!hasVisibleOpinions.value) return { title: t('op_card_empty_title'), description: t('op_empty') }
+  if (authState.value === 'anonymous') return { title: t('op_card_reviewed_title'), description: t('op_card_reviewed_desc') }
+  return { title: t('op_card_done_title'), description: t('op_card_done_desc') }
+})
 
-async function finish(state?: OpinionVoteState) {
+async function finish(messageKey?: 'op_card_thanks' | 'op_card_skipped') {
   const opinion = current.value
   if (!opinion) return
   advance(opinion.id)
-  if (state) emit('update', opinion.id, state)
-  message.value = t(state ? 'op_card_thanks' : 'op_card_skipped')
+  message.value = messageKey ? t(messageKey) : ''
   await nextTick()
   card.value?.focus({ preventScroll: true })
   card.value?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
+}
+
+function recordVote(state: OpinionVoteState, id: number) {
+  if (!props.discussionEnded && current.value?.id === id) void finish('op_card_thanks')
+  emit('update', id, state)
 }
 </script>
 
@@ -65,7 +84,7 @@ async function finish(state?: OpinionVoteState) {
           <div class="h-full bg-vt-jade-green" :style="{ width: `${(completed / total) * 100}%` }" />
         </div>
       </div>
-      <article v-if="current" :id="`opinion-${current.id}`" ref="card" tabindex="-1" class="card" :aria-label="t('op_card_view')">
+      <article v-if="current" :id="`opinion-${current.id}`" ref="card" tabindex="-1" class="card" :aria-label="t(discussionEnded ? 'deadline_card_view' : 'op_card_view')">
         <div v-if="current.abuse_flagged === 1 && expanded !== current.id" class="text-center">
           <p class="text-vt-fg-2">{{ t('flagged_warning') }}</p>
           <button type="button" class="btn btn-secondary" @click="expanded = current.id">{{ t('flagged_expand_btn') }}</button>
@@ -81,8 +100,20 @@ async function finish(state?: OpinionVoteState) {
             <a :href="`/issues/${current.issue_id}/comment/${current.id}`" class="text-vt-fg-2 underline">{{ t('card_permalink') }}</a>
           </p>
           <div class="markdown-content mobile-readable min-h-24 break-words" v-html="rendered" />
-          <OpinionVote :key="current.id" :opinion="current" :callback-url="callback" card @update="finish" @pass-anonymous="finish()" @sign-in-required="emit('sign-in-required', current.id)" />
+          <OpinionVote
+            :key="current.id"
+            :opinion="current"
+            :callback-url="callback"
+            :discussion-ended="discussionEnded"
+            :discussion-end-date="discussionEndDate"
+            card
+            @update="recordVote"
+            @pass-anonymous="!discussionEnded && finish('op_card_skipped')"
+            @sign-in-required="emit('sign-in-required', current.id)"
+            @discussion-ended="emit('discussion-ended')"
+          />
         </template>
+        <button v-if="discussionEnded" type="button" class="btn btn-secondary mt-4 min-h-11" @click="finish()">{{ t('deadline_next_opinion') }}</button>
       </article>
       <div v-else ref="card" tabindex="-1" class="card py-12 text-center">
         <svg
@@ -99,9 +130,11 @@ async function finish(state?: OpinionVoteState) {
           <circle cx="12" cy="12" r="10" />
           <path d="m7 12 3 3 7-7" />
         </svg>
-        <h3 class="mt-0 mb-4 font-serif text-2xl">{{ t(!hasVisibleOpinions ? 'op_card_empty_title' : authState === 'anonymous' ? 'op_card_reviewed_title' : 'op_card_done_title') }}</h3>
-        <p class="mb-6 text-vt-fg-2">{{ t(!hasVisibleOpinions ? 'op_empty' : authState === 'anonymous' ? 'op_card_reviewed_desc' : 'op_card_done_desc') }}</p>
-        <button type="button" class="btn btn-primary" @click="emit('compose')">{{ t('op_start_commit') }}</button>
+        <h3 class="mt-0 mb-4 font-serif text-2xl">{{ completion.title }}</h3>
+        <p class="mb-6 text-vt-fg-2">{{ completion.description }}</p>
+        <button type="button" class="btn btn-primary" :disabled="discussionEnded" :title="discussionEnded ? t('deadline_opinion_disabled') : undefined" @click="!discussionEnded && emit('compose')">
+          {{ t('op_start_commit') }}
+        </button>
       </div>
     </template>
   </div>

@@ -9,6 +9,7 @@ import MarkdownEditor from '../components/MarkdownEditor.vue'
 import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
+import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
 import {
   buildFactCheckRequestBody,
   FACT_CHECK_ENDPOINT,
@@ -24,9 +25,14 @@ import {
 const props = defineProps<{
   issueId: number
   issueTitle?: string
+  initialDiscussionEndDate?: string | null
+  initialDiscussionToday?: string
 }>()
 
 const { t } = useI18n()
+const issue = ref({ id: props.issueId, discussion_end_date: props.initialDiscussionEndDate ?? null })
+const { discussionEnded, consumeDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday)
+const materialDisabledReason = computed(() => (discussionEnded.value ? t('deadline_material_disabled') : undefined))
 const title = ref(props.issueTitle ?? '')
 const sourceName = ref('')
 const sourceUrl = ref('')
@@ -147,7 +153,7 @@ watch(
 )
 
 async function checkFact() {
-  if (factChecking.value) return
+  if (discussionEnded.value || factChecking.value) return
   const text = content.value.trim()
   if (missingFields.value.length) {
     toast.value?.show(missingFields.value.join(' '))
@@ -241,7 +247,7 @@ async function loadTitle() {
 }
 
 async function submitMaterial() {
-  if (submitting.value) return
+  if (discussionEnded.value || submitting.value) return
   const text = content.value.trim()
   if (missingFields.value.length) {
     toast.value?.show(missingFields.value.join(' '))
@@ -263,6 +269,7 @@ async function submitMaterial() {
     toast.value?.show(t('contrib_factcheck_required'))
     return
   }
+  const submittedEndDate = issue.value.discussion_end_date
   submitting.value = true
   try {
     const res = await postSubmissionWithDuplicateNameCheck(
@@ -275,9 +282,13 @@ async function submitMaterial() {
         show_email: showEmail.value,
         terms_accepted: tosAgreed.value,
       },
-      () => window.confirm(t('duplicate_name_submission_confirm', { email: session.value?.user.email || '' }))
+      () => !discussionEnded.value && window.confirm(t('duplicate_name_submission_confirm', { email: session.value?.user.email || '' }))
     )
     if (!res) return
+    if (await consumeDiscussionEnded(res, submittedEndDate)) {
+      toast.value?.show(t('deadline_material_disabled'))
+      return
+    }
     // session 可能在填表期間過期——真正的守門在伺服器端，前端要能接住 401。
     // 注意：不要把 authState 切回 'anonymous'，那會連同表單一起消失、吃掉使用者打的內容。
     if (res.status === 401) {
@@ -326,6 +337,7 @@ async function submitMaterial() {
       <div class="page-container">
         <h1 class="page-title">{{ t('contrib_title') }}</h1>
         <p class="page-subtitle">{{ t('contrib_issue_prefix') }}{{ title || t('loading') }}</p>
+        <p v-if="discussionEnded" id="contribute-deadline" class="alert alert-warn mb-5" role="status">{{ materialDisabledReason }}</p>
 
         <div class="alert alert-info mb-7">
           <strong>{{ t('contrib_alert_strong') }}</strong>
@@ -348,11 +360,13 @@ async function submitMaterial() {
 
         <!-- 未登入：#9 起素材必須登入才能提交，表單一律不出現（守門在伺服器端） -->
         <div v-else-if="authState === 'anonymous'" class="card">
-          <h2 class="mt-0 mb-2 font-serif text-xl">{{ t('contrib_login_title') }}</h2>
-          <p class="mb-4 text-muted">{{ t('contrib_login_desc') }}</p>
-          <SignInButtons :callback-url="loginCallbackUrl" />
-          <p v-if="authFailed" class="mt-3 mb-0 text-sm text-red">{{ t('login_err') }}</p>
-          <p class="mt-4 mb-0 text-sm text-muted">{{ t('contrib_login_hint') }}</p>
+          <template v-if="!discussionEnded">
+            <h2 class="mt-0 mb-2 font-serif text-xl">{{ t('contrib_login_title') }}</h2>
+            <p class="mb-4 text-muted">{{ t('contrib_login_desc') }}</p>
+            <SignInButtons :callback-url="loginCallbackUrl" />
+            <p v-if="authFailed" class="mt-3 mb-0 text-sm text-red">{{ t('login_err') }}</p>
+            <p class="mt-4 mb-0 text-sm text-muted">{{ t('contrib_login_hint') }}</p>
+          </template>
           <div class="mt-4">
             <a :href="backHref" class="btn btn-secondary">{{ t('contrib_back') }}</a>
           </div>
@@ -360,7 +374,7 @@ async function submitMaterial() {
 
         <div v-else class="card">
           <!-- 填表期間 session 過期：表單留著（內容不能丟），只在上面補一列重新登入 -->
-          <div v-if="sessionExpired" class="alert alert-warn mb-5">
+          <div v-if="sessionExpired && !discussionEnded" class="alert alert-warn mb-5">
             <p class="mt-0 mb-3">{{ t('login_expired_hint') }}</p>
             <SignInButtons :callback-url="loginCallbackUrl" />
           </div>
@@ -425,7 +439,15 @@ async function submitMaterial() {
             <p class="label-hint">{{ t('contrib_hint_content') }}</p>
           </div>
           <div class="form-group">
-            <button v-if="!factCheckResult" type="button" class="btn btn-secondary" :disabled="factChecking || missingFields.length > 0" @click="checkFact">
+            <button
+              v-if="!factCheckResult"
+              type="button"
+              class="btn btn-secondary"
+              :disabled="discussionEnded || factChecking || missingFields.length > 0"
+              :title="materialDisabledReason"
+              :aria-describedby="discussionEnded ? 'contribute-deadline' : undefined"
+              @click="checkFact"
+            >
               {{ factChecking ? t('contrib_factcheck_checking') : t('contrib_factcheck_button') }}
             </button>
             <p v-if="factCheckError === 'upstream_unavailable'" class="mt-2 mb-0 text-sm text-red">{{ t('contrib_factcheck_upstream_error') }}</p>
@@ -474,8 +496,9 @@ async function submitMaterial() {
             <button
               type="button"
               class="btn btn-primary"
-              :disabled="submitting || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey"
-              :aria-describedby="missingFields.length ? 'material-required-hints' : undefined"
+              :disabled="discussionEnded || submitting || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey"
+              :title="materialDisabledReason"
+              :aria-describedby="discussionEnded ? 'contribute-deadline' : missingFields.length ? 'material-required-hints' : undefined"
               @click="submitMaterial"
             >
               {{ t('contrib_submit') }}

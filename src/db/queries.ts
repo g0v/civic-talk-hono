@@ -47,6 +47,7 @@ export interface Issue {
   created_at: string
   tags: string[]
   is_closed: 0 | 1
+  discussion_end_date: string | null
   closure_reason: string | null
   closure_changed_at: string | null
   abuse_flagged: 0 | 1 | 2 | 3
@@ -287,7 +288,7 @@ function contributorColumn(table: string): string {
 }
 const PRIVATE_AUTHOR_COLUMNS = 'author_id, author_name, author_email, show_email'
 const SUBMISSION_CONSENT_COLUMNS = 'terms_version, terms_accepted_at'
-const ISSUE_BASE_COLUMNS = 'id, title, description, status, polis_id, created_at, tags'
+const ISSUE_BASE_COLUMNS = 'id, title, description, status, polis_id, created_at, tags, discussion_end_date'
 const ISSUE_PUBLIC_COLUMNS = `${ISSUE_BASE_COLUMNS.replace('title', 'CASE WHEN abuse_flagged = 3 THEN NULL ELSE title END AS title').replace('description', 'CASE WHEN abuse_flagged = 3 THEN NULL ELSE description END AS description').replace('tags', "CASE WHEN abuse_flagged = 3 THEN '[]' ELSE COALESCE(tags, '[]') END AS tags")}, is_closed, CASE WHEN abuse_flagged = 3 THEN NULL ELSE closure_reason END AS closure_reason, closure_changed_at, abuse_flagged, ${PUBLIC_AUTHOR_COLUMNS}${contributorColumn('ct_issues')}`
 const ISSUE_ADMIN_COLUMNS = `${ISSUE_BASE_COLUMNS}, is_closed, closure_reason, closure_changed_at, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}, abuse_flagged${contributorColumn('ct_issues')}`
 const ISSUE_COUNT_SUBQUERIES = `
@@ -296,6 +297,14 @@ const ISSUE_COUNT_SUBQUERIES = `
 
 /** #77：last_activity_at 由寫入路徑維護；NULL（尚無子內容活動）在 SQL 層 fallback 到 created_at */
 const ISSUE_LAST_ACTIVITY_COLUMN = 'COALESCE(last_activity_at, created_at) AS last_activity_at'
+const TAIPEI_TODAY = "date('now', '+8 hours')"
+// 台北日期含截止當天；放在寫入陳述式內可防跨午夜或管理員改期競態。
+export const DISCUSSION_OPEN = `(i.discussion_end_date IS NULL OR i.discussion_end_date >= ${TAIPEI_TODAY})`
+
+export async function isIssueDiscussionOpen(db: D1Database, issueId: number): Promise<boolean | null> {
+  const row = await db.prepare(`SELECT ${DISCUSSION_OPEN} AS is_open FROM ct_issues i WHERE i.id = ?`).bind(issueId).first<{ is_open: number }>()
+  return row ? row.is_open === 1 : null
+}
 
 type IssueRow<T extends { tags: string[] }> = Omit<T, 'tags'> & { tags: string | null }
 
@@ -361,15 +370,20 @@ export async function createIssue(
     description?: string
     polis_id?: string | null
     tags?: string[]
+    discussion_end_date?: string | null
   } & AuthorSnapshotInput &
     SubmissionConsentInput,
   options: { moderationHidden?: boolean } = {}
-): Promise<number> {
+): Promise<number | null> {
   const { meta } = await db
     .prepare(
-      'INSERT INTO ct_issues (title, description, polis_id, tags, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)'
+      `WITH deadline(discussion_end_date) AS (VALUES (?))
+       INSERT INTO ct_issues (title, description, polis_id, tags, discussion_end_date, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged)
+       SELECT ?, ?, ?, ?, discussion_end_date, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?
+       FROM deadline WHERE discussion_end_date IS NULL OR discussion_end_date >= ${TAIPEI_TODAY}`
     )
     .bind(
+      input.discussion_end_date ?? null,
       input.title,
       input.description ?? '',
       input.polis_id ?? null,
@@ -382,6 +396,7 @@ export async function createIssue(
       options.moderationHidden ? 3 : 0
     )
     .run()
+  if (meta.changes === 0) return null
   await registerContributor(db, input.author_id)
   return meta.last_row_id
 }
@@ -409,6 +424,15 @@ export async function updateIssue(
     .prepare('UPDATE ct_issues SET title = ?, description = ?, status = ?, polis_id = ?, tags = ? WHERE id = ?')
     .bind(input.title, input.description ?? '', input.status ?? 'collecting', input.polis_id ?? null, JSON.stringify(normalizeIssueTags(input.tags)), id)
     .run()
+}
+
+export async function updateIssueDeadline(db: D1Database, id: number, date: string | null): Promise<'updated' | 'missing' | 'past'> {
+  const [result, existing] = await db.batch<{ id: number }>([
+    db.prepare(`UPDATE ct_issues SET discussion_end_date = ? WHERE id = ? AND (? IS NULL OR ? >= ${TAIPEI_TODAY})`).bind(date, id, date, date),
+    db.prepare('SELECT id FROM ct_issues WHERE id = ?').bind(id),
+  ])
+  if (result.meta.changes > 0) return 'updated'
+  return existing.results.length ? 'past' : 'missing'
 }
 
 /** 原子更新最近一次結案／重開理由，不改變內容處理狀態或活動時間。 */
@@ -463,13 +487,13 @@ export async function createMaterial(
   } & AuthorSnapshotInput &
     SubmissionConsentInput,
   options: { moderationHidden?: boolean; skipStatusTransition?: boolean } = {}
-): Promise<number> {
+): Promise<number | null> {
   const { meta } = await db
     .prepare(
-      'INSERT INTO ct_materials (issue_id, source_name, source_url, stance, content, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)'
+      `INSERT INTO ct_materials (issue_id, source_name, source_url, stance, content, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged)
+       SELECT i.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ? FROM ct_issues i WHERE i.id = ? AND ${DISCUSSION_OPEN}`
     )
     .bind(
-      issueId,
       input.source_name ?? '',
       input.source_url ?? '',
       input.stance ?? 'unknown',
@@ -479,9 +503,11 @@ export async function createMaterial(
       input.author_email,
       input.show_email ? 1 : 0,
       input.terms_version,
-      options.moderationHidden ? 3 : 0
+      options.moderationHidden ? 3 : 0,
+      issueId
     )
     .run()
+  if (meta.changes === 0) return null
   // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。
   // skipStatusTransition 只影響狀態轉換，不影響此判斷。
@@ -529,7 +555,7 @@ export async function createBriefing(
     opinion_prompt?: string
   },
   options: { moderationHidden?: boolean; skipStatusTransition?: boolean } = {}
-): Promise<number> {
+): Promise<number | null> {
   // 版本計算與 INSERT 必須是同一個 SQL statement；拆成 MAX(version) + INSERT 時，
   // 兩個同時投稿可能選到同一版號。
   //
@@ -547,15 +573,15 @@ export async function createBriefing(
          issue_id, consensus, disputes, positions, narrative, opinion_prompt, version,
          author_id, author_name, author_email, show_email, abuse_flagged
        )
-       SELECT ?,
+       SELECT i.id,
               COALESCE(?, prev.consensus, ''),
               COALESCE(?, prev.disputes, ''),
               COALESCE(?, prev.positions, ''),
               COALESCE(?, prev.narrative, ''),
               COALESCE(?, prev.opinion_prompt, ''),
-              COALESCE((SELECT MAX(version) FROM ct_briefings WHERE issue_id = ?), 0) + 1,
+              COALESCE((SELECT MAX(version) FROM ct_briefings WHERE issue_id = i.id), 0) + 1,
               ?, ?, ?, ?, ?
-       FROM (SELECT 1) AS anchor
+       FROM ct_issues i
        LEFT JOIN (
          SELECT consensus, disputes, positions, narrative, opinion_prompt
          FROM ct_briefings
@@ -563,25 +589,25 @@ export async function createBriefing(
          ORDER BY version DESC
          LIMIT 1
        ) AS prev ON 1 = 1
+       WHERE i.id = ? AND ${DISCUSSION_OPEN}
        RETURNING version`
     )
     .bind(
-      issueId,
       blankToNull(input.consensus),
       blankToNull(input.disputes),
       blankToNull(input.positions),
       blankToNull(input.narrative),
       blankToNull(input.opinion_prompt),
-      issueId,
       author.author_id,
       author.author_name,
       author.author_email,
       author.show_email ? 1 : 0,
       options.moderationHidden ? 3 : 0,
+      issueId,
       issueId
     )
     .first<{ version: number }>()
-  if (!inserted) throw new Error('Briefing insert did not return a version')
+  if (!inserted) return null
   // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。
   if (!options.moderationHidden) {
@@ -701,7 +727,7 @@ const OPINION_VOTE_FIELDS = `
   CASE WHEN o.author_id = params.viewer_id THEN NULL ELSE vv.value END AS my_vote,
   CASE WHEN params.viewer_id IS NOT NULL AND o.abuse_flagged IN (0, 1)
       AND (o.author_id = params.viewer_id OR vv.opinion_id IS NOT NULL) THEN 1 ELSE 0 END AS can_view_vote_distribution,
-  CASE WHEN o.abuse_flagged IN (0, 1)
+  CASE WHEN o.abuse_flagged IN (0, 1) AND ${DISCUSSION_OPEN}
       AND (params.viewer_id IS NULL OR o.author_id IS NULL OR o.author_id <> params.viewer_id) THEN 1 ELSE 0 END AS can_vote,
   CASE WHEN params.viewer_id IS NOT NULL AND o.author_id = params.viewer_id THEN 1 ELSE 0 END AS is_author`
 
@@ -752,7 +778,7 @@ export async function listOpinionsForViewer(db: D1Database, issueId: number, vie
       o.created_at, o.abuse_flagged, o.author_name,
       CASE WHEN o.show_email = 1 THEN o.author_email ELSE NULL END AS author_email${contributorColumn('o')},
       ${OPINION_VOTE_FIELDS}
-    FROM ct_opinions o CROSS JOIN params
+    FROM ct_opinions o JOIN ct_issues i ON i.id = o.issue_id CROSS JOIN params
     LEFT JOIN viewer_vote vv ON vv.opinion_id = o.id
     LEFT JOIN vote_counts vc ON vc.opinion_id = o.id
     WHERE o.issue_id = ? AND o.abuse_flagged IN (0, 1, 3)
@@ -766,7 +792,7 @@ export async function listOpinionsWithAuthorForViewer(db: D1Database, issueId: n
     SELECT o.id, o.issue_id, o.summary, o.created_at, o.abuse_flagged,
       o.author_id, o.author_name, o.author_email, o.show_email, o.terms_version, o.terms_accepted_at${contributorColumn('o')},
       ${OPINION_VOTE_FIELDS}
-    FROM ct_opinions o CROSS JOIN params
+    FROM ct_opinions o JOIN ct_issues i ON i.id = o.issue_id CROSS JOIN params
     LEFT JOIN viewer_vote vv ON vv.opinion_id = o.id
     LEFT JOIN vote_counts vc ON vc.opinion_id = o.id
     WHERE o.issue_id = ?
@@ -778,7 +804,7 @@ export async function listOpinionsWithAuthorForViewer(db: D1Database, issueId: n
 export async function getOpinionVoteState(db: D1Database, opinionId: number, viewerId: string): Promise<OpinionVoteState | null> {
   const query = `${opinionVoteCte('opinion')}
     SELECT ${OPINION_VOTE_FIELDS}
-    FROM ct_opinions o CROSS JOIN params
+    FROM ct_opinions o JOIN ct_issues i ON i.id = o.issue_id CROSS JOIN params
     LEFT JOIN viewer_vote vv ON vv.opinion_id = o.id
     LEFT JOIN vote_counts vc ON vc.opinion_id = o.id
     WHERE o.id = ?`
@@ -786,7 +812,7 @@ export async function getOpinionVoteState(db: D1Database, opinionId: number, vie
   return row ? normalizeOpinionVoteState(row) : null
 }
 
-export type OpinionVoteMutationError = 'not_found' | 'author' | 'not_voteable' | 'no_vote'
+export type OpinionVoteMutationError = 'not_found' | 'author' | 'not_voteable' | 'no_vote' | 'discussion_ended'
 
 export async function upsertOpinionVote(
   db: D1Database,
@@ -798,23 +824,33 @@ export async function upsertOpinionVote(
   if (!opinion) return { error: 'not_found' }
   if (opinion.author_id !== null && opinion.author_id === voterId) return { error: 'author' }
   if (opinion.abuse_flagged !== 0 && opinion.abuse_flagged !== 1) return { error: 'not_voteable' }
-  await db
+  const result = await db
     .prepare(
       `INSERT INTO ct_opinion_votes (opinion_id, voter_id, value, created_at, updated_at)
-       VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       SELECT o.id, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+       FROM ct_opinions o JOIN ct_issues i ON i.id = o.issue_id WHERE o.id = ? AND ${DISCUSSION_OPEN}
        ON CONFLICT(opinion_id, voter_id) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`
     )
-    .bind(opinionId, voterId, value)
+    .bind(voterId, value, opinionId)
     .run()
   const state = await getOpinionVoteState(db, opinionId, voterId)
-  return state ? { state } : { error: 'not_found' }
+  if (!state) return { error: 'not_found' }
+  if (result.meta.changes === 0) return { error: 'discussion_ended' }
+  return { state }
 }
 
 export async function deleteOpinionVote(db: D1Database, opinionId: number, voterId: string): Promise<{ state: OpinionVoteState } | { error: OpinionVoteMutationError }> {
-  const opinion = await db.prepare('SELECT id FROM ct_opinions WHERE id = ?').bind(opinionId).first<{ id: number }>()
-  if (!opinion) return { error: 'not_found' }
-  const result = await db.prepare('DELETE FROM ct_opinion_votes WHERE opinion_id = ? AND voter_id = ?').bind(opinionId, voterId).run()
-  if ((result.meta?.changes ?? 0) < 1) return { error: 'no_vote' }
+  const [result, eligibility] = await db.batch<{ discussion_open: number }>([
+    db.prepare(`DELETE FROM ct_opinion_votes WHERE opinion_id = ? AND voter_id = ? AND opinion_id IN (
+      SELECT o.id FROM ct_opinions o JOIN ct_issues i ON i.id = o.issue_id WHERE o.id = ? AND ${DISCUSSION_OPEN}
+    )`).bind(opinionId, voterId, opinionId),
+    db.prepare(`SELECT ${DISCUSSION_OPEN} AS discussion_open FROM ct_opinions o JOIN ct_issues i ON i.id = o.issue_id WHERE o.id = ?`).bind(opinionId),
+  ])
+  if (result.meta.changes === 0) {
+    const opinion = eligibility.results[0]
+    if (!opinion) return { error: 'not_found' }
+    return { error: opinion.discussion_open ? 'no_vote' : 'discussion_ended' }
+  }
   const state = await getOpinionVoteState(db, opinionId, voterId)
   return state ? { state } : { error: 'not_found' }
 }
@@ -888,13 +924,16 @@ export async function createOpinion(
   } & AuthorSnapshotInput &
     SubmissionConsentInput,
   options: { moderationHidden?: boolean } = {}
-): Promise<number> {
+): Promise<number | null> {
   const { meta } = await db
     .prepare(
-      'INSERT INTO ct_opinions (issue_id, summary, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)'
+      `INSERT INTO ct_opinions (issue_id, summary, author_id, author_name, author_email, show_email, terms_version, terms_accepted_at, abuse_flagged)
+       SELECT i.id, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?
+       FROM ct_issues i WHERE i.id = ? AND ${DISCUSSION_OPEN}`
     )
-    .bind(issueId, input.summary, input.author_id, input.author_name, input.author_email, input.show_email ? 1 : 0, input.terms_version, options.moderationHidden ? 3 : 0)
+    .bind(input.summary, input.author_id, input.author_name, input.author_email, input.show_email ? 1 : 0, input.terms_version, options.moderationHidden ? 3 : 0, issueId)
     .run()
+  if (meta.changes === 0) return null
   await registerContributor(db, input.author_id)
   // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。

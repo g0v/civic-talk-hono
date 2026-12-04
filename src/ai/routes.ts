@@ -1,6 +1,7 @@
 import type { Context, Hono } from 'hono'
 import { isAdminRole } from '../auth/authorization'
 import { requireUser } from '../api/requireUser'
+import { isIssueDiscussionOpen } from '../db/queries'
 import type { EvidenceBindings } from './env'
 import { buildClairicRequest, MODEL_SELECTORS } from './models'
 import { GENERATION_SECTIONS, pipelineSettings, type GenerationSection } from './generation'
@@ -89,7 +90,7 @@ async function failStoppedWorkflow(env: EvidenceBindings, job: { executionId: st
 }
 
 /** 只恢復從未啟動的固定 ID；控制面失聯與 Worker 冷啟都不是重啟在途推論的證據。 */
-async function ensureWorkflow(env: EvidenceBindings, job: { id: string; executionId: string; status: ExecutionStatus }, options: { observeOnly?: boolean } = {}): Promise<void> {
+async function ensureWorkflow(env: EvidenceBindings, job: { id: string; executionId: string; issueId: number; status: ExecutionStatus }, options: { observeOnly?: boolean } = {}): Promise<void> {
   let status: string | undefined
   try {
     const instance = await env.EVIDENCE_WORKFLOW.get(job.executionId)
@@ -102,6 +103,7 @@ async function ensureWorkflow(env: EvidenceBindings, job: { id: string; executio
     return
   }
   if (options.observeOnly || job.status !== 'queued' || (status !== undefined && status !== 'unknown')) return
+  if ((await isIssueDiscussionOpen(env.DB, job.issueId)) === false) return
   try {
     await env.EVIDENCE_WORKFLOW.create({ id: job.executionId, params: { jobId: job.id } })
   } catch {
@@ -272,6 +274,7 @@ export function registerEvidenceRoutes(app: EvidenceApp): void {
     materialIds?: number[],
     summaryExpectedVersion?: number
   ) {
+    if ((await isIssueDiscussionOpen(c.env.DB, id)) === false) return c.json({ error: 'discussion_ended' }, 409)
     const store = new EvidenceStore(c.env.DB)
     if (summaryExpectedVersion !== undefined) {
       const state = await store.getSummaryState(id, language)
@@ -320,6 +323,7 @@ export function registerEvidenceRoutes(app: EvidenceApp): void {
     if (claim.outcome === 'budget') return c.json({ error: 'daily_budget_exhausted', reset_at: claim.resetAt }, 503)
     if (claim.outcome === 'erased' || claim.outcome === 'withdrawn') return c.json({ error: `source_${claim.outcome}` }, 422)
     if (claim.outcome === 'summary_conflict') return c.json({ error: 'summary_conflict' }, 409)
+    if (claim.outcome === 'discussion_ended') return c.json({ error: 'discussion_ended' }, 409)
     if (claim.outcome === 'conflict') return c.json({ error: 'input_conflict' }, 409)
     if (!('jobId' in claim)) return c.json({ error: 'service_unavailable' }, 503)
     if (claim.outcome === 'created') {
@@ -400,7 +404,7 @@ export function registerEvidenceRoutes(app: EvidenceApp): void {
     const admin = isAdminRole(auth.context.role)
     const viewerId = auth.context.user.id
     if (before.latest && (admin || before.latest.ownerId === viewerId) && ['queued', 'extracting', 'comparing', 'generating'].includes(before.latest.status)) {
-      await ensureWorkflow(c.env, { id: before.latest.jobId, executionId: before.latest.executionId, status: before.latest.status }, { observeOnly: true })
+      await ensureWorkflow(c.env, { id: before.latest.jobId, executionId: before.latest.executionId, issueId: id, status: before.latest.status }, { observeOnly: true })
     }
     const executions = new Set<string>()
     if (before.saved) executions.add(before.saved.executionId)
