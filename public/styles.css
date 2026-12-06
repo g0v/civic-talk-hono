@@ -2090,6 +2090,9 @@
     font-size: var(--text-xs);
     line-height: var(--tw-leading, var(--text-xs--line-height));
   }
+  .dark\:\[\&_a\]\:text-vt-fg-1:where(.dark, .dark *) a {
+    color: var(--color-vt-fg-1);
+  }
   .\[\&_a\>span\]\:text-xs a > span {
     font-size: var(--text-xs);
     line-height: var(--tw-leading, var(--text-xs--line-height));
