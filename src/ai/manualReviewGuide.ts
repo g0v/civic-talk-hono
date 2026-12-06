@@ -3,8 +3,29 @@ import type { EvidenceRejection } from './evidence'
 import type { GenerationLanguage, GenerationSection, GenerationSectionState } from './generation'
 
 export const MANUAL_REVIEW_GUIDE_POLICY = {
-  version: 'partial-manual-review-v3-german',
+  version: 'partial-manual-review-v4-french',
   text: {
+    fr: {
+      title: 'Guide de relecture et de complément manuel',
+      notice: 'Ce brouillon partiel n’a pas remplacé la synthèse complète enregistrée. Ces indications sont des diagnostics de traitement, pas des conclusions tirées des sources. Tous les textes de l’IA restent non vérifiés par une personne.',
+      missing: 'Éléments sans contenu généré valide',
+      complete: 'Toutes les sections générées contiennent des résultats valides. Le statut partiel provient des lacunes d’extraction ou de comparaison ci-dessous.',
+      failed: 'Échec de la génération ou de la validation',
+      not_started: 'Génération non démarrée',
+      no_findings: 'Le traitement est terminé sans élément livrable conforme aux critères (no_findings). Il ne s’agit pas d’un échec de génération ou de validation.',
+      empty: 'Vérifiez le texte original, la couverture de l’extraction et les éléments candidats, puis décidez de compléter la section ou de la laisser vide. N’inventez pas de consensus, de désaccords ou de positions pour la remplir.',
+      section: 'Vérifiez les sources originales et les citations, puis complétez le champ Overview et les éléments de cette section. Préservez les attributions, les conditions et les différentes positions. Les mentions de statut ne sont pas des conclusions.',
+      introduction: 'Lisez le contexte du sujet et les sections valides, puis rédigez une introduction cohérente en Markdown. Ne juxtaposez pas simplement les sections et n’interprétez pas les lacunes comme un accord ou une absence de désaccord.',
+      coverage: 'Lacunes d’extraction et de comparaison',
+      material: 'Vérifiez le texte original de cette ressource, les affirmations manquantes ou rejetées et leurs positions dans le texte, puis examinez leur effet sur les trois sections.',
+      pair: 'Examinez directement la relation entre ces deux éléments de preuve. Des liens indirects ou un thème commun ne démontrent ni soutien ni désaccord.',
+      checklist: 'Ordre de relecture',
+      checks: [
+        'Comblez d’abord les lacunes des sources et des comparaisons, puis vérifiez le consensus, les désaccords, les positions et les citations. Rédigez ou relisez l’introduction en dernier.',
+        'no_findings signifie que le traitement s’est achevé sans élément conforme aux critères, pas que la génération a échoué. Le résultat global reste un brouillon partiel et ne démontre pas l’absence réelle de consensus, de désaccords ou de positions.',
+        'Les codes indiquent uniquement les périmètres d’échec connus, pas des éléments ou des phrases non signalés. Conservez le brouillon original de l’IA et ses citations. Les modifications restent human_unverified et ne déclenchent ni publication ni nouvel appel automatique au modèle.',
+      ],
+    },
     de: {
       title: 'Leitfaden zur manuellen Prüfung und Ergänzung',
       notice: 'Dies ist ein Teilentwurf. Er hat keine gespeicherte vollständige Zusammenfassung ersetzt. Diese Angaben sind Verarbeitungsdiagnosen, keine Schlussfolgerungen aus den Quellen. Alle KI-Texte sind weiterhin ungeprüft.',

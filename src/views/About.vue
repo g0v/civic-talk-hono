@@ -37,11 +37,11 @@ const steps = computed<FlowStep[]>(() => [
 ])
 
 const techRows = computed(() => [
-  { label: 'Frontend', value: t('abt_tech_frontend') },
-  { label: 'Backend', value: t('abt_tech_backend') },
-  { label: 'Database', value: t('abt_tech_db') },
-  { label: 'Deploy', value: t('abt_tech_deploy') },
-  { label: 'Auth', value: t('abt_tech_auth') },
+  { label: t('abt_tech_frontend_label'), value: t('abt_tech_frontend') },
+  { label: t('abt_tech_backend_label'), value: t('abt_tech_backend') },
+  { label: t('abt_tech_db_label'), value: t('abt_tech_db') },
+  { label: t('abt_tech_deploy_label'), value: t('abt_tech_deploy') },
+  { label: t('abt_tech_auth_label'), value: t('abt_tech_auth') },
 ])
 </script>
 

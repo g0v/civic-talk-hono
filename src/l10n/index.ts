@@ -3,6 +3,7 @@ import { messages as zhTW } from './zh-TW'
 import { messages as en } from './en'
 import { messages as ja } from './ja'
 import { messages as de } from './de'
+import { messages as fr } from './fr'
 import type { MessageKey } from './zh-TW'
 
 export const supportedLocales = [
@@ -10,6 +11,7 @@ export const supportedLocales = [
   { code: 'en', labelKey: 'language_en' },
   { code: 'ja', labelKey: 'language_ja' },
   { code: 'de', labelKey: 'language_de' },
+  { code: 'fr', labelKey: 'language_fr' },
 ] as const
 
 export type Locale = (typeof supportedLocales)[number]['code']
@@ -19,6 +21,7 @@ const catalogs: Record<Locale, Record<MessageKey, string>> = {
   en,
   ja,
   de,
+  fr,
 }
 
 export const LOCALE_KEY: InjectionKey<Ref<Locale>> = Symbol('civic-locale')

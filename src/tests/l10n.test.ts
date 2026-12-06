@@ -3,13 +3,14 @@ import { messages as zhTW } from '../l10n/zh-TW'
 import { messages as en } from '../l10n/en'
 import { messages as ja } from '../l10n/ja'
 import { messages as de } from '../l10n/de'
+import { messages as fr } from '../l10n/fr'
 import { createI18n, formatDate, normalizeLocale, readInitialLocale } from '../l10n'
 import type { MessageKey } from '../l10n/zh-TW'
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('i18n 翻譯完整性', () => {
-  for (const [locale, catalog] of Object.entries({ en, ja, de })) {
+  for (const [locale, catalog] of Object.entries({ en, ja, de, fr })) {
     it(`${locale} 的 key 與 zh-TW 完全一致`, () => {
       expect(Object.keys(catalog).sort()).toEqual(Object.keys(zhTW).sort())
     })
@@ -28,22 +29,25 @@ describe('語言偏好與插值', () => {
     expect(normalizeLocale('ja')).toBe('ja')
     expect(normalizeLocale('en')).toBe('en')
     expect(normalizeLocale('de')).toBe('de')
+    expect(normalizeLocale('fr')).toBe('fr')
     expect(normalizeLocale('zh')).toBe('zh-TW')
     expect(normalizeLocale('zh-TW')).toBe('zh-TW')
-    for (const raw of [null, undefined, '', 'fr']) expect(normalizeLocale(raw)).toBe('zh-TW')
+    for (const raw of [null, undefined, '', 'es']) expect(normalizeLocale(raw)).toBe('zh-TW')
   })
 
   it.each([
     { stored: null, languages: ['en-US'], expected: 'en' },
     { stored: null, languages: ['ja-JP'], expected: 'ja' },
-    { stored: null, languages: ['fr-FR', 'ja-JP', 'en-US'], expected: 'ja' },
+    { stored: null, languages: ['fr-FR', 'ja-JP', 'en-US'], expected: 'fr' },
     { stored: null, languages: ['EN-gb', 'ja'], expected: 'en' },
     { stored: null, languages: ['zh-HK', 'en'], expected: 'zh-TW' },
     { stored: null, languages: ['zh-CN'], expected: 'zh-TW' },
-    { stored: null, languages: ['fr-FR', 'de-DE'], expected: 'de' },
-    { stored: null, languages: ['fr-FR', 'DE-at', 'en'], expected: 'de' },
+    { stored: null, languages: ['es-ES', 'de-DE'], expected: 'de' },
+    { stored: null, languages: ['es-ES', 'DE-at', 'en'], expected: 'de' },
+    { stored: null, languages: ['FR-ca', 'en-US'], expected: 'fr' },
     { stored: null, languages: ['ja-JP', 'de-CH'], expected: 'ja' },
-    { stored: null, languages: ['fr-FR', 'it-IT'], expected: 'zh-TW' },
+    { stored: null, languages: ['es-ES', 'it-IT'], expected: 'zh-TW' },
+    { stored: 'fr', languages: ['en-US'], expected: 'fr' },
     { stored: 'de', languages: ['en-US'], expected: 'de' },
     { stored: 'en', languages: ['ja-JP'], expected: 'en' },
     { stored: 'ja', languages: ['en-US'], expected: 'ja' },
@@ -78,6 +82,7 @@ describe('語言偏好與插值', () => {
       ['ja', 'ja', 'ja'],
       ['en', 'en', 'en'],
       ['de', 'de', 'de'],
+      ['fr', 'fr', 'fr'],
       ['zh-TW', 'zh', 'zh-Hant'],
     ] as const) {
       api.setLocale(locale)
@@ -118,7 +123,7 @@ describe('語言偏好與插值', () => {
     expect(readInitialLocale()).toBe('zh-TW')
   })
 
-  it.each(['ja', 'de'] as const)('%s 的 OPINION.md 只替換模板欄位，不改寫投稿內容中的大括號或替換符號', locale => {
+  it.each(['ja', 'de', 'fr'] as const)('%s 的 OPINION.md 只替換模板欄位，不改寫投稿內容中的大括號或替換符號', locale => {
     const api = createI18n(locale)
     const title = 'title {briefing} {date} $&'
     const briefing = 'body {title} {date} $`'
@@ -141,6 +146,7 @@ describe('語言偏好與插值', () => {
     expect(formatDate(iso, 'ja')).toBe('2026/10/12')
     expect(formatDate(iso, 'en')).toBe('10/12/2026')
     expect(formatDate(iso, 'de')).toBe('12.10.2026')
+    expect(formatDate(iso, 'fr')).toBe('12/10/2026')
     expect(formatDate(iso, 'zh-TW')).toBe('2026/10/12')
     expect(formatDate(null, 'ja')).toBe('')
     expect(formatDate('invalid', 'ja')).toBe('invalid')

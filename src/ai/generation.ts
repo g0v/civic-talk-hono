@@ -26,7 +26,7 @@ import { parseNativeJson } from './nativeCompletion'
 import { MANUAL_REVIEW_GUIDE_POLICY } from './manualReviewGuide'
 export { parseNativeJson } from './nativeCompletion'
 
-export type GenerationLanguage = 'zh-TW' | 'en' | 'ja' | 'de'
+export type GenerationLanguage = 'zh-TW' | 'en' | 'ja' | 'de' | 'fr'
 export const GENERATION_SECTIONS = ['consensus', 'disputes', 'positions'] as const
 export type GenerationSection = (typeof GENERATION_SECTIONS)[number]
 
@@ -500,7 +500,7 @@ function checkedIds(value: unknown, context: Pick<GenerationContext, 'evidence'>
 function generationContext(input: GenerationInput): GenerationContext {
   if (!isObject(input) || !Array.isArray(input.evidence) || input.evidence.length === 0 || input.evidence.length > 64 || !Array.isArray(input.sources) || !isObject(input.comparison))
     throw new Error('generation_invalid_input')
-  if (!['zh-TW', 'en', 'ja', 'de'].includes(input.language)) throw new Error('generation_invalid_language')
+  if (!['zh-TW', 'en', 'ja', 'de', 'fr'].includes(input.language)) throw new Error('generation_invalid_language')
   const sourceMap = new Map<number, MaterialPayload>()
   let issueId: number | null = null
   for (const source of input.sources) {
@@ -1062,7 +1062,7 @@ const completionPolicy = () => ({
   schema: GENERATION_COMPLETION_OUTPUT_SCHEMA,
   parameters: GENERATION_PARAMETERS,
   status_translations: Object.fromEntries(
-    (['zh-TW', 'en', 'ja', 'de'] as const).map(language => [
+    (['zh-TW', 'en', 'ja', 'de', 'fr'] as const).map(language => [
       language,
       Object.fromEntries(
         GENERATION_SECTIONS.map(section => [section, Object.fromEntries((['no_findings', 'failed', 'not_started'] as const).map(status => [status, statusOverview(section, status, language)]))])
@@ -1522,7 +1522,7 @@ export async function pipelineSettings() {
     GENERATION_SECTIONS.map(section => [
       section,
       Object.fromEntries(
-        (['zh-TW', 'en', 'ja', 'de'] as const).map(language => [language, buildGenerationRequest(section, { evidence: generationEvidence, comparison, language, sources: generationSources })])
+        (['zh-TW', 'en', 'ja', 'de', 'fr'] as const).map(language => [language, buildGenerationRequest(section, { evidence: generationEvidence, comparison, language, sources: generationSources })])
       ),
     ])
   )

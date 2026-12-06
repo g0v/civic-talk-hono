@@ -18,7 +18,7 @@
 | `src/views/`、`src/components/`、`src/client/`、`src/ssr/` | Vue 頁面、共用元件、hydration 與 SSR                                                                  |
 | `src/api/`、`src/auth/`、`src/moderation/`                 | 一般 API、Better Auth、投稿安全審查                                                                   |
 | `src/ai/`                                                  | 證據 API、來源快照、Workflow、模型生成、費用與生命週期                                                |
-| `src/l10n/`、`src/styles/app.css`                          | 繁中／英文／日文／德文與 Tailwind；設計 token 來源為 `../vtaiwan-design-system/project/colors_and_type.css` |
+| `src/l10n/`、`src/styles/app.css`                          | 繁中／英文／日文／德文／法文與 Tailwind；設計 token 來源為 `../vtaiwan-design-system/project/colors_and_type.css` |
 | `migrations/`、`wrangler.jsonc`                            | 業務 D1 schema 與 Workers bindings                                                                    |
 | `scripts/`、`src/tests/`                                   | 建置、來源／授權產物檢查與自動化測試                                                                  |
 
@@ -57,17 +57,17 @@ vp run dev
 3. **身分與隱私**：四種內容保存投稿當下作者快照，前台顯示姓名，email 僅於該筆明確同意公開時顯示；三類具名投稿保存條款版本與時間。完整快照不能直接投影到公開 API。
 4. **討論與管理**：意見提供同意／不同意／略過與登入後 CSV 匯出；不再載入 polis.tw。管理員可審查內容、編輯議題、附公開理由結案／重開；結案獨立於 status，不停止投稿、投票或匯出。
    公民意見列表的「最新／最多回應」卡片右下角皆顯示眼睛圖示＋公開總回應數（含 0），合計同意／不同意／略過及作者預設同意票，與「最多回應」排序一致，並非瀏覽次數。匿名或未投票者也可看總數，票數分布仍由伺服器遮蔽。`GET /api/issues/:id/opinions` 與投票／撤回成功回應相容新增 `response_count`；違規隱藏意見為 `null`，UI 不顯示。SSR 維持不注入投票欄位，hydration 後讀取總數；投票／改票／撤回即時更新卡片（#222）。
-5. **瀏覽**：介面支援繁中、英文、日文及德文，不翻譯投稿原文，SSR 初始為繁中；首頁支援搜尋／標籤與排序。議題預覽卡簡介在 640px 以上比標題向右縮排 8px，手機維持原對齊。累計票數不是人數，含具名意見作者當然同意票，統計可能有五分鐘快取延遲。
+5. **瀏覽**：介面支援繁中、英文、日文、德文及法文（Français），不翻譯投稿原文，SSR 初始為繁中；hydration 後優先恢復手動偏好，未設定時依瀏覽器語言順序選擇（含 `fr-FR`／`fr-CA`）。首頁支援搜尋／標籤與排序。議題預覽卡簡介在 640px 以上比標題向右縮排 8px，手機維持原對齊。累計票數不是人數，含具名意見作者當然同意票，統計可能有五分鐘快取延遲。
 
 ### 公民意見綜整（#113）
 
 群組圖與跨群摘要的做法受 mashbean 的 [Pocket Polis](https://github.com/mashbean/pocket-polis/) 啟發。本站直接使用既有公民意見與投票，未串接 Pocket Polis 服務，也沒有把投票傳給模型來決定分群。
 
-意見綜整報告支援 `zh-TW`、`en`、`ja`、`de`；發布支援德文的 Worker 前，須先在業務庫套用 `0021_opinion_synthesis_german.sql`，保留既有報告、來源版本及費用預留紀錄。開發版「一鍵彙整」仍僅支援繁中、英文及日文。
+意見綜整報告與開發版「一鍵彙整」支援 `zh-TW`、`en`、`ja`、`de`、`fr`。法語分別依賴 `0025_opinion_synthesis_french.sql` 與 `0026_evidence_summaries_french.sql`，保留既有報告、各語言摘要槽位、版本及費用預留紀錄。**#258 的 PR merge 前，不要將這兩份 migration 套用到遠端 DB。** merge 後仍須另行取得遠端 migration 授權，先套用必要 schema，才可部署依賴法語的新 Worker；本輪只在本機驗證，不呼叫真實付費模型。
 
 - 分群採確定性二群分析。每人須投滿 7 則（未達 7 則則全數），略過與作者預設同意納入，且至少有一張實際票。至少四人達標才分析；未形成可區分群組時，圖上以單一色塊合併呈現達標者，不代表一致同意。只納入未標記的公開意見；上限 120 則／4,000 張實際票，超過時不以截斷樣本分群。
 - 公開結果不含個人座標、身分或逐人投票。少於三人的群不提供座標或可歸屬的立場；有分群時，登入者只取得自己的群別。跨群報告仍須兩個三人以上的群；未分群時只提供整體傾向，不產生跨群爭點。兩種報告都須至少有三則合格公開意見，且引用的方向仍須有至少三張同方向實票、占該組該則實票至少 75%；作者預設同意不算，略過票列入分母。摘要中的引用可回到原公開意見；AI 文字不是人工驗證結論。
-- `OPINION_SYNTHESIS_ENABLED=1` 開放第三個視角與 `GET /api/issues/:id/opinions/synthesis?language=zh-TW|en|ja|de`。只有另設定 `OPINION_SYNTHESIS_AI_POLICY=opinion-synthesis-v1` 並具備 AI 與 Workflow binding，才會自動排程 Gemma。達標投票排繁中版本，開啟綜整視角則補排既有議題或其介面語言。模型只收必要的公開意見與粗略群組證據，不送帳號或逐人票；公開正文仍可能含個資。
+- `OPINION_SYNTHESIS_ENABLED=1` 開放第三個視角與 `GET /api/issues/:id/opinions/synthesis?language=zh-TW|en|ja|de|fr`。只有另設定 `OPINION_SYNTHESIS_AI_POLICY=opinion-synthesis-v1` 並具備 AI 與 Workflow binding，才會自動排程 Gemma。達標投票排繁中版本，開啟綜整視角則補排既有議題或其介面語言。模型只收必要的公開意見與粗略群組證據，不送帳號或逐人票；公開正文仍可能含個資。
 - 同一證據版本重用報告，不重送失敗版本；有新證據時同議題／語言最多每 24 小時嘗試一次。模型全站每日另有 12 次、估算 USD 0.10 的準入上限，非整體帳單硬上限。舊證據已不適用時先撤下報告，不用舊文字掩蓋變更；議題／意見撤下時清除受影響的報告正文。
 - 目前 `wrangler.jsonc` 設定 `OPINION_SYNTHESIS_ENABLED="1"` 與 `OPINION_SYNTHESIS_AI_POLICY="opinion-synthesis-v1"`，沿用既有 AI／Workflow binding，不新增 API key。About 的「意見綜整」步驟不再標示「功能研發中」，並保留報告說明；來源設定與頁面文案不代表正式部署或真實模型品質已驗證，正式部署與付費驗收另需授權。此功能不屬於志願者的素材彙整或私有證據 API。
 
@@ -80,7 +80,7 @@ vp run dev
 | `/issues/:id/source/:materialId`、`/issues/:id/comment/:opinionId` | 可分享的素材／意見詳情                                                      |
 | `/contribute/:id`                                                  | 素材投稿                                                                    |
 | `/about`、`/privacy`、`/terms`                                     | 平台介紹、隱私政策、使用條款                                                |
-| `/faq`                                                             | 常見問答：平台定位、素材補充與創用 CC 授權；四語、單題展開／收合              |
+| `/faq`                                                             | 常見問答：平台定位、素材補充與創用 CC 授權；五語、單題展開／收合              |
 | `/admin`                                                           | `admin`／`super-admin` 後台；預設使用者回報                                 |
 
 一般 API 入口為 `src/api/`，完整相容守則見 [`AGENTS.md`](./AGENTS.md)：
@@ -112,7 +112,7 @@ Clairic 逐素材抽取 → Clef 比較 → Gemma 生成草稿；歷史[品質�
 
 建構中的新 UI 以 `import.meta.env.DEV` 控制整個元件的掛載：`dev`／`dev:remote` 可見，production build 不輸出新按鈕、同意視窗或狀態提示，也不會由此元件發出摘要查詢／輪詢或 debug log；即使 build 的 mode 名稱為 `development` 也不例外。這不是 CSS 隱藏，也不是 API 開關：後端證據 API、migration 與既有 Prompt 流程維持原契約。`dev:remote` 仍連真實 bindings，登入／付費實測須另行授權。
 
-在「生成彙整 Prompt」旁按「一鍵彙整」，閱讀處理、平台費用與留存告知後明確同意；已有該語言結果時，另須確認替換。語言跟隨操作時介面，繁中／英文／日文分開保存。舊 Prompt／手動貼回流程保留。
+在「生成彙整 Prompt」旁按「一鍵彙整」，閱讀處理、平台費用與留存告知後明確同意；已有該語言結果時，另須確認替換。語言跟隨操作時介面，繁中／英文／日文／德文／法文分開保存。舊 Prompt／手動貼回流程保留。
 
 查詢狀態、送出請求及排隊／擷取／比對／生成期間，進度提示顯示三語「請耐心等候…」及持續旋轉的 loader；完成、部分完成、失敗或停止查詢時移除，避免誤示仍在處理。尊重系統「減少動態效果」設定，改以靜態圖示保留等候提示（#213）。
 
@@ -136,7 +136,7 @@ Content-Type: application/json
 ```
 
 - `consent` 必須為 boolean `true`；缺少／false／字串皆拒絕。伺服器保存告知版本與時間，舊工作命中不覆寫原同意。
-- `language` 可省略（預設 `zh-TW`），另支援 `en`、`ja`。省略 `material_ids` 代表所有合格素材；指定時須非空、不重複、同議題且可見的正安全整數。**實際選入至少兩份合格素材才可開始彙整**，隱藏素材不計入；只有一份回 `422 insufficient_materials`（`minimum:2`、`count:1`、`exclusions`），零份維持 `422 no_available_materials`。拒絕時不為該輸入建立工作或預留費用；既有工作的讀取與修訂不受此門檻影響。不接受正文、hash、作者或未知欄位。
+- `language` 可省略（預設 `zh-TW`），另支援 `en`、`ja`、`de`、`fr`。省略 `material_ids` 代表所有合格素材；指定時須非空、不重複、同議題且可見的正安全整數。**實際選入至少兩份合格素材才可開始彙整**，隱藏素材不計入；只有一份回 `422 insufficient_materials`（`minimum:2`、`count:1`、`exclusions`），零份維持 `422 no_available_materials`。拒絕時不為該輸入建立工作或預留費用；既有工作的讀取與修訂不受此門檻影響。不接受正文、hash、作者或未知欄位。
 - 回應含 `job_id`、`status`、`cache` 與 `input_coverage`（選材及 exclusions）：新建為 **202/miss**，加入進行中為 **202/joined**，完成快取為 **200/hit**；既存 failed 也可為 **200/joined**，HTTP 200 不代表生成成功。
 
 使用回傳 `job_id`，經確認後單次查詢：

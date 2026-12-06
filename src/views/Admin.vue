@@ -1066,10 +1066,10 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
                           >{{ t('adm_rpt_target_opinion') }}{{ r.opinion_id }}</a
                         >
                         <a v-else-if="r.briefing_id" :href="`/issues/${r.target_issue_id}`" class="underline" target="_blank" rel="noopener"
-                          >{{ t('adm_rpt_target_briefing') }}{{ r.briefing_id }}（議題 {{ r.target_issue_id }}）</a
+                          >{{ t('adm_rpt_target_briefing') }}{{ r.briefing_id }}{{ t('adm_rpt_target_issue_suffix', { id: r.target_issue_id }) }}</a
                         >
                       </template>
-                      <span v-else class="text-muted text-xs">（目標已刪除）</span>
+                      <span v-else class="text-muted text-xs">{{ t('adm_rpt_target_deleted') }}</span>
                       <!-- 被回報者現值查詢（有 target_author_id 時才顯示） -->
                       <div v-if="r.target_author_id" class="mt-1">
                         <button v-if="!liveUserCache[r.target_author_id]" type="button" class="text-xs text-muted hover:underline" @click="fetchLiveUser(r.target_author_id)">

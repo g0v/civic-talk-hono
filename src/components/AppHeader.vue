@@ -25,7 +25,7 @@ const props = withDefaults(
 )
 
 const { t, locale } = useI18n()
-const compactDesktopNav = computed(() => locale.value === 'ja' || locale.value === 'de')
+const compactDesktopNav = computed(() => locale.value === 'ja' || locale.value === 'de' || locale.value === 'fr')
 
 const { authState, session, ensureAuthSession, signOutAndReload } = useAuth()
 /** 桌面版：按「登入」展開的 provider 小面板 */

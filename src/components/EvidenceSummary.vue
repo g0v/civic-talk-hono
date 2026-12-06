@@ -115,7 +115,7 @@ const costMessage = computed(() => {
   if (!state.usage || state.usage.uncertain > 0) return t('vol_ai_cost_unknown')
   return t('vol_ai_cost_known', { actual: (state.usage.actualMicroUsd / 1_000_000).toFixed(6), reserved: (state.usage.reservedMicroUsd / 1_000_000).toFixed(6) })
 })
-const languageKeys = { 'zh-TW': 'language_zh_tw', en: 'language_en', ja: 'language_ja', de: 'language_de' } as const
+const languageKeys = { 'zh-TW': 'language_zh_tw', en: 'language_en', ja: 'language_ja', de: 'language_de', fr: 'language_fr' } as const
 const languageLabel = computed(() => state.language ? t(languageKeys[state.language]) : '')
 
 function closeDialog() {

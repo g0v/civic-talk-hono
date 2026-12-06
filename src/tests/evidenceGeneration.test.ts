@@ -1597,8 +1597,8 @@ describe('必要欄位補完與不可變 primary 工件', () => {
     expect(plan.base.data.positions.items[0].opinions[0].description).toHaveLength(30_000)
   })
 
-  it('三語空分區的三種處理狀態由程式產生，不偽造引用，也不用呼叫模型', async () => {
-    for (const language of ['zh-TW', 'en', 'ja'] as const) {
+  it('五語空分區的三種處理狀態由程式產生，不偽造引用，也不用呼叫模型', async () => {
+    for (const language of ['zh-TW', 'en', 'ja', 'de', 'fr'] as const) {
       const localizedInput = { ...input, language }
       const empty = { Overview: null, items: [], rejected_candidates: [{ candidate_id: candidateId, reason: '不足' }] }
       const section = await parseGenerationResponse('consensus', completion(empty), localizedInput)

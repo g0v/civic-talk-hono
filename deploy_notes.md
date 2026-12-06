@@ -163,6 +163,7 @@ vp run deploy    # = build + 建置產物／公開原始碼檢查 + wrangler dep
   ```bash
   npx wrangler d1 migrations apply vtaiwan-civic-talks --remote --config wrangler.jsonc
   ```
+- **#258 法語發布順序：PR merge 前，不要套用 `0025_opinion_synthesis_french.sql` 或 `0026_evidence_summaries_french.sql` 到遠端 DB。** 前者擴充公民意見綜整報告，後者擴充私有素材彙整摘要槽位與來源撤下／清除。merge 後仍須另取得遠端操作授權，核對帳號、業務 DB、既有 ledger 與必要前置 migration，先套用 schema，再部署法語 Worker。本輪只驗本機，不操作 DB_AUTH、不宣稱遠端已套用。
 - 套用後要再確認 pending 清單為空，並檢查 `sqlite_master`：本 repo 新增的業務表只能是 `ct_*`。不能只因 repo 裡已有 `0013` 就推定遠端也已套用。
 - #148 的 `0014_user_feedback.sql` 新增 `ct_feedback`，匿名回報寫入及管理端回報列表皆依賴此表。本機與遠端皆已套用：2026-10-16 經使用者授權、確認 vTaiwan.tw 帳號後，遠端 pending 僅 0014，套用後清單為空，`sqlite_master`／欄位／分類約束與排序索引查核符合 migration；只新增 `ct_feedback` 業務表，未操作 `vtaiwan-auth`。部署 Worker已，正式站功能已上線。
 - #95 的 `0015_issue_tags.sql` 為 `ct_issues` 新增 `tags TEXT NOT NULL DEFAULT '[]'`。2026-10-20 經使用者授權，確認 Cloudflare 帳號為 vTaiwan.tw，且檔案與已合併的 `main` 一致後，執行 `npx wrangler d1 migrations apply vtaiwan-civic-talks --remote --config wrangler.jsonc`；套用前 pending 僅 0015，套用後清單為空。已核對 `sqlite_master` 資料表清單未變、欄位型別／NOT NULL／預設值正確，既有議題仍為 16 筆，tags 全為 `[]` 且無 NULL／無效 JSON；未操作 `vtaiwan-auth`，未部署 Worker。
