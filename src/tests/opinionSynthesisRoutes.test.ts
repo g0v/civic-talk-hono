@@ -54,7 +54,6 @@ class SQLiteD1 {
 
 const T0 = new Date('2026-11-23T04:00:00Z')
 const SYNTHESIS_PATH = '/api/issues/10/opinions/synthesis?language=zh-TW'
-const GERMAN_SYNTHESIS_PATH = '/api/issues/10/opinions/synthesis?language=de'
 const CASE_TITLE = '合成議題'
 const PAPER = [
   { kind: 'common_ground', text: '兩群均支持完善轉乘。', opinionIds: [11] },
@@ -228,21 +227,25 @@ describe('公民意見綜整 API 與背景工作', () => {
     expect(s.run).toHaveBeenCalledTimes(2)
   })
 
-  it('德文綜整以德文呼叫模型，且報告只在該語言的快取回傳', async () => {
+  it.each([
+    { language: 'de', modelLanguage: 'German', text: 'Beide Gruppen befürworten bessere Umsteigemöglichkeiten.' },
+    { language: 'fr', modelLanguage: 'French', text: 'Les deux groupes soutiennent une amélioration des correspondances.' },
+  ])('$language 綜整以指定語言呼叫模型，且報告只在該語言的快取回傳', async ({ language, modelLanguage, text }) => {
     const s = scenario()
-    const sections = [{ kind: 'common_ground', text: 'Beide Gruppen befürworten bessere Umsteigemöglichkeiten.', opinionIds: [11] }]
+    const path = `/api/issues/10/opinions/synthesis?language=${language}`
+    const sections = [{ kind: 'common_ground', text, opinionIds: [11] }]
     s.run.mockResolvedValueOnce(modelReply(sections))
 
-    const response = await s.visit(GERMAN_SYNTHESIS_PATH)
+    const response = await s.visit(path)
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ reportStatus: 'pending', report: null })
     await s.execute()
 
     expect(s.run).toHaveBeenCalledTimes(1)
-    expect(JSON.stringify(s.run.mock.calls[0]?.[1])).toMatch(/\bGerman\b/)
-    expect(await (await s.read(undefined, GERMAN_SYNTHESIS_PATH)).json()).toMatchObject({ reportStatus: 'ready', report: { sections } })
+    expect(JSON.stringify(s.run.mock.calls[0]?.[1])).toContain(`in ${modelLanguage}.`)
+    expect(await (await s.read(undefined, path)).json()).toMatchObject({ reportStatus: 'ready', report: { sections } })
     expect(await (await s.read()).json()).toMatchObject({ reportStatus: 'unavailable', report: null })
-    expect((await s.read(undefined, GERMAN_SYNTHESIS_PATH.replace('language=de', 'language=toString'))).status).toBe(400)
+    expect((await s.read(undefined, path.replace(`language=${language}`, 'language=toString'))).status).toBe(400)
   })
 
   it('被撤下的來源即時撤回既有報告，不能以舊工作重寫', async () => {

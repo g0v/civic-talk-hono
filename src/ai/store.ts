@@ -70,7 +70,7 @@ export interface JobInfo {
   sourceCheckedAt: string | null
   usage: { attempts: number; reservedMicroUsd: number; actualMicroUsd: number; uncertain: number }
 }
-export type SummaryLanguage = 'zh-TW' | 'en' | 'ja' | 'de'
+export type SummaryLanguage = 'zh-TW' | 'en' | 'ja' | 'de' | 'fr'
 export interface SummaryState {
   version: number
   latest: { jobId: string; ownerId: string; executionId: string; status: ExecutionStatus } | null
@@ -252,7 +252,7 @@ function positiveMicro(value: number): boolean {
 async function validateClaim(input: ClaimInput): Promise<{ manifest: string; sources: string }> {
   if (!input.ownerId || !input.consentVersion || !Number.isSafeInteger(input.issueId) || input.issueId <= 0 || !HASH.test(input.inputKey) || !positiveMicro(input.initialEstimateMicroUsd))
     return invalid()
-  if (input.summaryExpectedVersion !== undefined && (!Number.isSafeInteger(input.summaryExpectedVersion) || input.summaryExpectedVersion < 0 || !['zh-TW', 'en', 'ja', 'de'].includes(input.manifest?.language ?? '')))
+  if (input.summaryExpectedVersion !== undefined && (!Number.isSafeInteger(input.summaryExpectedVersion) || input.summaryExpectedVersion < 0 || !['zh-TW', 'en', 'ja', 'de', 'fr'].includes(input.manifest?.language ?? '')))
     return invalid()
   const manifest = input.manifest
   if (
@@ -333,7 +333,7 @@ export class EvidenceStore {
   /** 取得內部狀態；呼叫端仍須重新查核來源並依工作與摘要各自的擁有者過濾。 */
   async getSummaryState(issueId: number, language: SummaryLanguage): Promise<SummaryState | null> {
     return safe(async () => {
-      if (!Number.isSafeInteger(issueId) || issueId <= 0 || !['zh-TW', 'en', 'ja', 'de'].includes(language)) return invalid()
+      if (!Number.isSafeInteger(issueId) || issueId <= 0 || !['zh-TW', 'en', 'ja', 'de', 'fr'].includes(language)) return invalid()
       const path = `$."${language}"`
       const row = await this.db
         .prepare(`SELECT i.ai_summaries, COALESCE(r.version, 0) AS version,

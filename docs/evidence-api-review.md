@@ -132,9 +132,11 @@ Clairic 逐素材、Clef 配對、Gemma 共識／爭點／立場三項，必要�
 
 2026-11-29 合併 main 後，partial migration 改為 `0022_partial_evidence_summaries.sql`，接續 main 的 0019–0021。新增 `0023_evidence_summaries_german.sql`，將 `ct_ai_summary_slots.language` 擴為 `zh-TW/en/ja/de`，原樣保留各語言版本、工作關聯與議題 JSON，並讓撤下／清除觸發器同步移除相符的德文副本。德文沿用同意、CAS 衝突、私有權限與零自動重試流程，生成、狀態占位與人工校對指南均支援德文；新請求設定進入指紋，不重寫或重跑歷史工件。部署前必須先取得遠端 migration 授權並套用所需 schema，本輪不操作遠端。
 
+#258 新增法語 `fr` 的生成、必要欄位補完、introduction、狀態占位與人工校對指南，並以新的設定指紋隔離舊工作。`0026_evidence_summaries_french.sql` 擴充私有摘要槽位的語言 CHECK 與法語副本撤下／清除，保留原語言資料與 `partial-aware-v1` 守門；公民意見綜整另由 `0025_opinion_synthesis_french.sql` 擴充。**PR merge 前，不要將這兩份 migration 套用到遠端 DB。** merge 後仍需另獲遠端授權，先完成必要 schema 才能部署依賴法語的 Worker；本機測試不代表已部署或已驗證真實模型的法語品質。
+
 志願者工具的麥穗黃「一鍵彙整」按鈕在既有生成 Prompt 旁，**暫僅於 `import.meta.env.DEV` 掛載**（含 dev:remote）；production 即使 mode 名稱為 development，也不掛載新按鈕／同意視窗／狀態提示，不觸發其查詢、輪詢或 debug log。此限制只隔離建構中的 UI，後端 API 與守門維持原契約；不移除 BYO 流程、不修改舊 briefing／議題 status，也不提供新版報告排版。dev 操作前需明確同意現行處理告知，含來源正文可能有個資、Workers AI／平台費用、留存與清除限制；已有該語言結果時另需確認替換。開始後不自動重送 POST 或重試模型；網路／輪詢錯誤只提供明確恢復查詢。
 
-- `GET /api/issues/:id/evidence-summary?language=zh-TW|en|ja|de`：語言必填；回 `{version,has_summary,job,summary}`。未停權登入者可見指定語言的版本與有無結果，只有該 job 的 owner／管理員可取得其 job ID／狀態或摘要正文；其他登入者相應欄位為 null。新欄位不進公開列表、詳情或 SSR。
+- `GET /api/issues/:id/evidence-summary?language=zh-TW|en|ja|de|fr`：語言必填；回 `{version,has_summary,job,summary}`。未停權登入者可見指定語言的版本與有無結果，只有該 job 的 owner／管理員可取得其 job ID／狀態或摘要正文；其他登入者相應欄位為 null。新欄位不進公開列表、詳情或 SSR。
 - `POST /api/issues/:id/evidence-summary`：精確 JSON `{consent:true,language,expected_version}`；全選至少兩份合格素材，沿用來源、停權、同意紀錄、admission、cache、quota、冷卻與費用守門。成功沿用建立 job 的 JSON，另有 `version`。版本不符回 `409 summary_conflict`，不能跳過重新讀取與替換確認。
 - 繁中／英文／日文／德文各自保存。`0022_partial_evidence_summaries.sql` 延續既有原子觸發器：目前語言沒有已存結果時，最新註冊工作的有效 `partial_draft` 也可保存結構化 `data`／引用與工作關聯；不依賴瀏覽器輪詢。新部分結果不覆蓋任何既有摘要（包含完整及部分）；新的完整 `ai_draft` 仍可依確認流程更新結果，舊請求晚完成不能覆蓋最新請求。新保存 JSON 與 summary API 皆含 `status`、`review_required:true`，仍為私人 `ai_unverified`，需人工校對後才可發布；沒有自動發布或人改管理頁面。舊完整 JSON 缺這兩欄仍由實際 execution 狀態相容讀取。原始 job、工件、usage、revision／diff 不因替換被刪除。0019 只變更本站業務庫的兩個保存觸發器，本輪僅在隔離 SQLite 驗證；遠端套用須另行授權。
 - 議題保存副本仍受來源檢查與 fence：hidden／changed 停止交付，來源 deleted 被對帳發現或按來源 erase 時清除副本，不得繞過原私有工作生命週期。新端點與原六 API 使用相同開關、必要 bindings、CSRF、private/no-store／Vary Cookie／無 CORS 政策。
@@ -196,7 +198,7 @@ Clairic 逐素材、Clef 配對、Gemma 共識／爭點／立場三項，必要�
 
 | 方法與路徑                                 | 權限、請求與主要結果                                                                                                                                                                 |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `POST /api/issues/:id/evidence-jobs`       | 未停權登入者；`{consent:true, material_ids?:number[], language?:string}`，語言可為 `zh-TW`、`en`、`ja` 或 `de`。`202` miss／joined、`200` hit 或已保存失敗狀態；不接受呼叫者自填來源正文。 |
+| `POST /api/issues/:id/evidence-jobs`       | 未停權登入者；`{consent:true, material_ids?:number[], language?:string}`，語言可為 `zh-TW`、`en`、`ja`、`de` 或 `fr`。`202` miss／joined、`200` hit 或已保存失敗狀態；不接受呼叫者自填來源正文。 |
 | `GET /api/evidence-jobs/:jobId`            | owner 或 admin 可讀工作／進度；非 owner 一般使用者及無效 ID `404`。                                                                                                                  |
 | `GET /api/evidence-jobs/:jobId/revisions`  | owner 或 admin 可讀該 job 的 AI 基底與修訂；無可用 draft `422`。                                                                                                                     |
 | `POST /api/evidence-jobs/:jobId/revisions` | 只有 owner；`{parent_revision_id,data}`，成功 `201`，過時 parent `409`；即使 admin 也不能替別人的 job 造修訂。                                                                       |

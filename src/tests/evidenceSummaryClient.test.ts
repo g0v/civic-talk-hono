@@ -63,7 +63,7 @@ describe('一鍵彙整前端狀態', () => {
     f.controller.dispose()
   })
 
-  it.each(['en', 'de'] as const)('明確開始時傳送捕捉的 %s 與版本；HTTP 200 的部分結果不是成功', async language => {
+  it.each(['en', 'de', 'fr'] as const)('明確開始時傳送捕捉的 %s 與版本；HTTP 200 的部分結果不是成功', async language => {
     const data = { consensus: { Overview: '部分草稿', items: [] }, disputes: { Overview: '尚未完成', items: [] }, positions: { Overview: '尚未完成', items: [] } }
     let contextCount = 0
     const f = fixture((url, init) => {
