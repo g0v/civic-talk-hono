@@ -1,0 +1,12 @@
+vp test src/tests/issueEmbedSsr.test.ts src/tests/issueSsr.test.ts src/tests/renderSafeMarkdown.test.ts
+Exit 0
+
+ RUN  v5.0.5 /Users/bestian/Documents/GitHub/civic-talk-hono
+
+
+ Test Files  3 passed (3)
+      Tests  67 passed (67)
+   Start at  05:08:43
+   Duration  1.36s (transform 58%, import 27%, tests 15%)
+
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.

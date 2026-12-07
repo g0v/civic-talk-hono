@@ -1,0 +1,9 @@
+note: You are running `vp test` as a Vite+ built-in command. If you meant to run the test npm script, use `vpr test` instead.
+
+ RUN  v5.0.5 /Users/bestian/Documents/GitHub/civic-talk-hono
+
+
+ Test Files  82 passed (82)
+      Tests  1197 passed (1197)
+   Start at  05:13:23
+   Duration  19.54s (tests 73%, import 22%, transform 4%, worker 1%)

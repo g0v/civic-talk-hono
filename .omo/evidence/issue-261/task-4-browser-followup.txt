@@ -1,0 +1,29 @@
+{
+  "origins": {
+    "app": "https://127.0.0.1:63128",
+    "https": "https://127.0.0.1:63129",
+    "alternate": "https://127.0.0.1:63130",
+    "http": "http://127.0.0.1:63131"
+  },
+  "actions": [
+    {
+      "clicked": "Français",
+      "expected": "language=fr",
+      "outcome": "PASS"
+    },
+    {
+      "clicked": "Sombre",
+      "expected": "theme=dark",
+      "outcome": "PASS"
+    },
+    {
+      "clicked": "Mentions de licence du Worker",
+      "topLevelURL": "https://127.0.0.1:63128/licenses/worker.txt"
+    }
+  ],
+  "documentURLs": [
+    "https://127.0.0.1:63128/embed/issues/1?view=opinions&language=fr&theme=light",
+    "https://127.0.0.1:63128/embed/issues/1?view=opinions&language=fr&theme=dark"
+  ],
+  "unfilteredNetwork": "GET 200 text/html 713B https://127.0.0.1:63129/?view=opinions&language=en&theme=light\nGET 200 text/html 5812B https://127.0.0.1:63128/embed/issues/1?view=opinions&language=en&theme=light\nGET 200 text/css 267B https://127.0.0.1:63128/styles.css\nGET 200 text/html 667B https://127.0.0.1:63129/favicon.ico\nGET 200 text/html 5906B https://127.0.0.1:63128/embed/issues/1?view=opinions&language=fr&theme=light\nGET 304 text/css 267B https://127.0.0.1:63128/styles.css\nGET 200 text/html 5911B https://127.0.0.1:63128/embed/issues/1?view=opinions&language=fr&theme=dark\nGET 304 text/css 267B https://127.0.0.1:63128/styles.css\nGET 200 text/plain 40920B https://127.0.0.1:63128/licenses/worker.txt\nGET 200 image/vnd.microsoft.icon 33609B https://127.0.0.1:63128/favicon.ico"
+}

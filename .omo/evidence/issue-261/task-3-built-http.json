@@ -1,0 +1,47 @@
+{
+  "captures": [
+    {
+      "label": "GET",
+      "path": "/embed/issues/1?view=opinions&language=fr&theme=dark",
+      "status": 200,
+      "headers": "HTTP/1.1 200 OK\ncache-control: private, no-store\ncontent-security-policy: frame-ancestors https:; default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; sandbox allow-same-origin allow-top-navigation-by-user-activation\ncontent-type: text/html; charset=utf-8\nreferrer-policy: no-referrer\ntransfer-encoding: chunked\nx-content-type-options: nosniff\nDate: Mon, 07 Dec 2026 21:12:24 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5",
+      "body": "<!doctype html>\n<html lang=\"fr\" class=\"dark\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>核能重啟爭議 — Civic Talk</title>\n    <meta name=\"robots\" content=\"noindex\" />\n    <link rel=\"canonical\" href=\"https://127.0.0.1:62545/issues/1\" />\n    <link rel=\"stylesheet\" href=\"/styles.css\" />\n  </head>\n  <body>\n    <div id=\"app\"><div class=\"page-container space-y-6 py-4 [overflow-wrap:anywhere]\"><main class=\"mx-auto max-w-3xl space-y-6\"><header class=\"space-y-3\"><h1 class=\"m-0 font-serif text-2xl font-bold\">核能重啟爭議</h1><div class=\"flex flex-wrap gap-2\"><span class=\"status-badge status-published\">Fiche publiée</span><!----></div><p class=\"m-0 text-sm text-muted\">Créé par: <a href=\"/contributors/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" target=\"_top\" rel=\"noopener noreferrer\" class=\"text-vt-fg-1 underline underline-offset-4 hover:text-vt-fg-2\">QA 署名</a></p><!----><div class=\"markdown-content mobile-readable\"><p>台灣核電廠是否應重新啟動？涵蓋能源安全、氣候變遷、核廢料處置等面向。</p>\n</div><a href=\"/issues/1\" target=\"_top\" rel=\"noopener noreferrer\" class=\"btn btn-primary min-h-11 whitespace-normal\">Participer sur Civic Talk</a></header><div class=\"min-w-0 space-y-6\"><nav class=\"flex flex-wrap gap-2\" aria-label=\"Navigation entre les rubriques du sujet\"><!--[--><a href=\"/embed/issues/1?view=briefing&amp;language=fr&amp;theme=dark\" class=\"btn btn-secondary btn-sm min-h-11 whitespace-normal\">Présentation du sujet</a><a href=\"/embed/issues/1?view=synthesis&amp;language=fr&amp;theme=dark\" class=\"btn btn-secondary btn-sm min-h-11 whitespace-normal\">Synthèse des avis</a><a href=\"/embed/issues/1?view=opinions&amp;language=fr&amp;theme=dark\" class=\"font-bold underline underline-offset-4 btn btn-secondary btn-sm min-h-11 whitespace-normal\" aria-current=\"page\">Avis</a><!--]--></nav><div class=\"flex flex-wrap gap-x-6 gap-y-2 border-b border-border pb-3 text-sm\"><nav class=\"flex flex-wrap gap-x-3\" aria-label=\"Choisir la langue d’affichage\"><!--[--><a href=\"/embed/issues/1?view=opinions&amp;language=zh-TW&amp;theme=dark\" lang=\"zh-TW\" class=\"inline-flex min-h-11 items-center hover:underline\">繁體中文</a><a href=\"/embed/issues/1?view=opinions&amp;language=en&amp;theme=dark\" lang=\"en\" class=\"inline-flex min-h-11 items-center hover:underline\">English</a><a href=\"/embed/issues/1?view=opinions&amp;language=ja&amp;theme=dark\" lang=\"ja\" class=\"inline-flex min-h-11 items-center hover:underline\">日本語</a><a href=\"/embed/issues/1?view=opinions&amp;language=de&amp;theme=dark\" lang=\"de\" class=\"inline-flex min-h-11 items-center hover:underline\">Deutsch</a><a href=\"/embed/issues/1?view=opinions&amp;language=fr&amp;theme=dark\" lang=\"fr\" class=\"font-bold underline underline-offset-4 inline-flex min-h-11 items-center hover:underline\" aria-current=\"page\">Français</a><!--]--></nav><nav class=\"flex flex-wrap gap-x-3\" aria-label=\"Thème d’affichage\"><!--[--><a href=\"/embed/issues/1?view=opinions&amp;language=fr&amp;theme=light\" class=\"inline-flex min-h-11 items-center hover:underline\">Clair</a><a href=\"/embed/issues/1?view=opinions&amp;language=fr&amp;theme=dark\" class=\"font-bold underline underline-offset-4 inline-flex min-h-11 items-center hover:underline\" aria-current=\"page\">Sombre</a><!--]--></nav></div><section class=\"space-y-4\" aria-labelledby=\"embed-reading-title\"><h2 id=\"embed-reading-title\" class=\"m-0 font-serif text-xl\">Avis</h2><!--[--><ul class=\"m-0 list-none divide-y divide-border p-0\"><!--[--><li class=\"space-y-2 py-4\"><p class=\"m-0 text-sm text-muted\"><time datetime=\"2026-12-07 21:12:03\">07/12/2026</time> · Publié par: <a href=\"/contributors/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" target=\"_top\" rel=\"noopener noreferrer\" class=\"text-vt-fg-1 underline underline-offset-4 hover:text-vt-fg-2\">QA 署名</a></p><details><summary class=\"min-h-11 cursor-pointer py-2 underline underline-offset-4\">Afficher le texte intégral</summary><div class=\"markdown-content mobile-readable\"><p>這是一則唯讀驗收意見。全文與細節都應保留且不導向撰寫表單。全文與細節都應保留且不導向撰寫表單。全文與細節都應保留且不導向撰寫表單。全文與細節都應保留且不導向撰寫表單。全文與細節都應保留且不導向撰寫表單。全文與細節都應保留且不導向撰寫表單。全文與細節都應保留且不導向撰寫表單。全文與細節都應保留且不導向撰寫表單。 不能點擊</p>\n</div></details></li><!--]--></ul><!--]--></section></div></main><footer class=\"mx-auto max-w-3xl border-t border-border pt-3 text-sm\"><p class=\"m-0 text-muted\">Résumés des avis citoyens : CC-BY-SA 4.0 ; chaque document relève de la licence de sa source.</p><div class=\"flex flex-wrap gap-x-4 [&amp;_a]:inline-flex [&amp;_a]:min-h-11 [&amp;_a]:items-center [&amp;_a]:underline [&amp;_a]:underline-offset-4\"><!--[--><span class=\"text-muted\">Le code source de cette version n’a pas été publié.</span><a href=\"https://www.gnu.org/licenses/agpl-3.0.html\" target=\"_top\" rel=\"noopener noreferrer\">Licence du logiciel</a><a href=\"/licenses/client.txt\" target=\"_top\" rel=\"noopener noreferrer\">Mentions de licence côté client</a><a href=\"/licenses/worker.txt\" target=\"_top\" rel=\"noopener noreferrer\">Mentions de licence du Worker</a><!--]--></div></footer></div></div>\n  </body>\n</html>"
+    },
+    {
+      "label": "HEAD",
+      "path": "/embed/issues/1",
+      "status": 200,
+      "headers": "HTTP/1.1 200 OK\ncache-control: private, no-store\ncontent-security-policy: frame-ancestors https:; default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; sandbox allow-same-origin allow-top-navigation-by-user-activation\ncontent-type: text/html; charset=utf-8\nreferrer-policy: no-referrer\nx-content-type-options: nosniff\nDate: Mon, 07 Dec 2026 21:12:24 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5",
+      "body": ""
+    },
+    {
+      "label": "405",
+      "path": "/embed/issues/1",
+      "status": 405,
+      "headers": "HTTP/1.1 405 Method Not Allowed\nallow: GET, HEAD\ncache-control: private, no-store\ncontent-security-policy: frame-ancestors https:; default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; sandbox allow-same-origin allow-top-navigation-by-user-activation\ncontent-type: text/html; charset=utf-8\nreferrer-policy: no-referrer\ntransfer-encoding: chunked\nx-content-type-options: nosniff\nDate: Mon, 07 Dec 2026 21:12:24 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5",
+      "body": "<!doctype html>\n<html lang=\"zh-Hant\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Civic Talk</title>\n    <meta name=\"robots\" content=\"noindex\" />\n    <link rel=\"stylesheet\" href=\"/styles.css\" />\n  </head>\n  <body>\n    <div id=\"app\"><!--[--><main class=\"page-container py-6\"><h1 class=\"font-serif text-2xl font-bold\">Civic Talk · 405</h1><p class=\"mt-2\">載入失敗</p><a href=\"/\" target=\"_top\" rel=\"noopener noreferrer\" class=\"btn btn-secondary mt-4\">回首頁</a></main><footer class=\"page-container flex flex-wrap gap-4 py-4 text-sm\"><!--[--><span class=\"text-muted\">本版本原始碼尚未發佈。</span><a href=\"https://www.gnu.org/licenses/agpl-3.0.html\" target=\"_top\" rel=\"noopener noreferrer\">軟體授權條款</a><a href=\"/licenses/client.txt\" target=\"_top\" rel=\"noopener noreferrer\">前端套件授權清單</a><a href=\"/licenses/worker.txt\" target=\"_top\" rel=\"noopener noreferrer\">Worker 套件授權清單</a><!--]--></footer><!--]--></div>\n  </body>\n</html>"
+    },
+    {
+      "label": "main",
+      "path": "/issues/1",
+      "status": 200,
+      "headers": "HTTP/1.1 200 OK\ncontent-security-policy: frame-ancestors 'none'\ncontent-type: text/html; charset=UTF-8\nx-frame-options: DENY\nDate: Mon, 07 Dec 2026 21:12:24 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5",
+      "body": ""
+    },
+    {
+      "label": "invalid",
+      "path": "/embed/issues/1?theme=",
+      "status": 400,
+      "headers": "HTTP/1.1 400 Bad Request\ncache-control: private, no-store\ncontent-security-policy: frame-ancestors https:; default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; sandbox allow-same-origin allow-top-navigation-by-user-activation\ncontent-type: text/html; charset=utf-8\nreferrer-policy: no-referrer\nx-content-type-options: nosniff\nDate: Mon, 07 Dec 2026 21:12:24 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5",
+      "body": ""
+    },
+    {
+      "label": "missing",
+      "path": "/embed/issues/9999",
+      "status": 404,
+      "headers": "HTTP/1.1 404 Not Found\ncache-control: private, no-store\ncontent-security-policy: frame-ancestors https:; default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; sandbox allow-same-origin allow-top-navigation-by-user-activation\ncontent-type: text/html; charset=utf-8\nreferrer-policy: no-referrer\nx-content-type-options: nosniff\nDate: Mon, 07 Dec 2026 21:12:24 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5",
+      "body": ""
+    }
+  ],
+  "cookieParity": true
+}

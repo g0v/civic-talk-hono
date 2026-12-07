@@ -1,0 +1,4 @@
+vp check --no-fmt --no-lint
+Exit 0
+pass: Found no type errors in 226 files (1.5s, 8 threads)
+note: You are running `vp check` as a Vite+ built-in command. If you meant to run the check npm script, use `vpr check` instead.

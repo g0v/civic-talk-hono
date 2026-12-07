@@ -77,6 +77,7 @@ vp run dev
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `/`                                                                | 議題列表、搜尋、預覽與新增議題                                              |
 | `/issues/:id`                                                      | 說明輪播；`?step=comments\|materials\|volunteer` 切換意見、素材、志願者工具 |
+| `/embed/issues/:id`                                                | 供 HTTPS 網站嵌入的匿名唯讀議題；見[嵌入與驗收說明](./docs/embed-mode.md) |
 | `/issues/:id/source/:materialId`、`/issues/:id/comment/:opinionId` | 可分享的素材／意見詳情                                                      |
 | `/contribute/:id`                                                  | 素材投稿                                                                    |
 | `/about`、`/privacy`、`/terms`                                     | 平台介紹、隱私政策、使用條款                                                |
