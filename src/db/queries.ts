@@ -923,6 +923,14 @@ export async function getOpinionSynthesisSnapshot(db: D1Database, issueId: numbe
       WHERE o.issue_id = ? AND o.abuse_flagged = 0 AND length(o.summary) > 0
       ORDER BY v.opinion_id, v.voter_id LIMIT ?`).bind(issueId, voteLimit + 1),
   ])
+  return synthesisSnapshot(issue, opinions, votes)
+}
+
+function synthesisSnapshot(
+  issue: D1Result<Record<string, unknown>> | undefined,
+  opinions: D1Result<Record<string, unknown>> | undefined,
+  votes: D1Result<Record<string, unknown>> | undefined
+) {
   const sourceVersion = issue?.results[0]?.version
   if (typeof sourceVersion !== 'number') return null
   return {
@@ -940,34 +948,47 @@ export async function getOpinionSynthesisSnapshot(db: D1Database, issueId: numbe
   }
 }
 
+export async function getEmbedSynthesisSnapshot(db: D1Database, issueId: number, opinionLimit: number, voteLimit: number) {
+  // 暫時序號只在這次議題快照中對齊作者與選票；原始帳號識別碼不離開 SQL。
+  const participants = `WITH eligible AS (
+    SELECT id, summary, author_id FROM ct_opinions
+    WHERE issue_id = ? AND abuse_flagged = 0 AND length(summary) > 0 ORDER BY id LIMIT ?
+  ), ballots AS (
+    SELECT v.opinion_id, v.voter_id, v.value FROM eligible o JOIN ct_opinion_votes v ON v.opinion_id = o.id
+    ORDER BY v.opinion_id, v.voter_id LIMIT ?
+  ), accounts AS (
+    SELECT author_id AS account FROM eligible WHERE author_id IS NOT NULL
+    UNION SELECT voter_id FROM ballots
+  ), ordinals AS (
+    SELECT account, printf('%012d', row_number() OVER (ORDER BY account COLLATE BINARY)) AS ordinal FROM accounts
+  )`
+  const [issue, opinions, votes] = await db.batch<Record<string, unknown>>([
+    db.prepare(`SELECT COALESCE(s.version, 0) AS version FROM ct_issues i
+      LEFT JOIN ct_opinion_synthesis_sources s ON s.issue_id = i.id WHERE i.id = ? AND i.abuse_flagged = 0`).bind(issueId),
+    db.prepare(`${participants}
+      SELECT o.id, CASE WHEN length(o.summary) <= 12000 THEN o.summary ELSE '' END AS body, a.ordinal AS authorId
+      FROM eligible o LEFT JOIN ordinals a ON a.account = o.author_id ORDER BY o.id`).bind(issueId, opinionLimit + 1, voteLimit + 1),
+    db.prepare(`${participants}
+      SELECT v.opinion_id AS opinionId, a.ordinal AS voterId, v.value
+      FROM ballots v JOIN ordinals a ON a.account = v.voter_id ORDER BY v.opinion_id, a.ordinal`).bind(issueId, opinionLimit + 1, voteLimit + 1),
+  ])
+  return synthesisSnapshot(issue, opinions, votes)
+}
+
 export async function getOpinionSynthesisIssueId(db: D1Database, opinionId: number): Promise<number | null> {
   const row = await db.prepare('SELECT issue_id FROM ct_opinions WHERE id = ? AND abuse_flagged = 0').bind(opinionId).first<{ issue_id: number }>()
   return row?.issue_id ?? null
 }
 
-export async function isEmbedSynthesisSourceCurrent(db: D1Database, issueId: number, sourceVersion: number, opinionIds: readonly number[]): Promise<boolean> {
-  const row = await db
-    .prepare(`SELECT i.id FROM ct_issues i
-    LEFT JOIN ct_opinion_synthesis_sources s ON s.issue_id = i.id
-    WHERE i.id = ? AND i.abuse_flagged = 0 AND COALESCE(s.version, 0) = ?
-    AND NOT EXISTS (
-      SELECT 1 FROM json_each(?) cited
-      WHERE NOT EXISTS (
-        SELECT 1 FROM ct_opinions o WHERE o.id = cited.value AND o.issue_id = i.id AND o.abuse_flagged = 0
-      )
-    )`)
-    .bind(issueId, sourceVersion, JSON.stringify(opinionIds))
-    .first<{ id: number }>()
-  return row !== null
-}
-
-export async function listEmbedOpinions(db: D1Database, issueId: number): Promise<readonly EmbedOpinion[]> {
-  const { results } = await db
-    .prepare(`SELECT id, summary, created_at, author_name${contributorColumn('ct_opinions')}
-      FROM ct_opinions WHERE issue_id = ? AND abuse_flagged = 0 ORDER BY created_at DESC, id DESC`)
-    .bind(issueId)
-    .all<EmbedOpinion>()
-  return results
+export async function getEmbedIssueOpinions(db: D1Database, issueId: number): Promise<{ issue: EmbedIssue; opinions: readonly EmbedOpinion[] } | null> {
+  const [issue, opinions] = await db.batch<EmbedIssue | EmbedOpinion>([
+    db.prepare(`SELECT ${EMBED_ISSUE_COLUMNS} FROM ct_issues WHERE id = ? AND abuse_flagged = 0`).bind(issueId),
+    db.prepare(`SELECT id, summary, created_at, author_name${contributorColumn('ct_opinions')}
+      FROM ct_opinions WHERE issue_id = ? AND abuse_flagged = 0 ORDER BY created_at DESC, id DESC`).bind(issueId),
+  ])
+  const parent = issue?.results[0]
+  if (!parent || !('title' in parent)) return null
+  return { issue: parent, opinions: (opinions?.results ?? []).filter((row): row is EmbedOpinion => 'summary' in row) }
 }
 
 export async function listOpinions(db: D1Database, issueId: number): Promise<Opinion[]> {

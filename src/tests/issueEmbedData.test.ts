@@ -8,7 +8,7 @@ const migrations = new URL('../../migrations/', import.meta.url)
 const newDatabase = () => new DatabaseSync(':memory:')
 let sqlite: ReturnType<typeof newDatabase>
 
-function binding() {
+function binding(beforeBatch?: () => void) {
   const prepare = (sql: string) => ({
     bind(...params: SQLInputValue[]) {
       const rows = () => ({ results: sqlite.prepare(sql).all(...params) })
@@ -26,6 +26,7 @@ function binding() {
   return {
     prepare,
     async batch(statements: ReturnType<ReturnType<typeof prepare>['bind']>[]) {
+      beforeBatch?.()
       return statements.map(statement => statement.rows())
     },
   } as unknown as D1Database
@@ -84,6 +85,14 @@ describe('匿名嵌入資料', () => {
     const env = { DB: binding() }
     expect((await loadEmbedIssue(env, 1, defaults))?.content).toEqual({ view: 'briefing', briefing: null })
     expect(await Promise.all([2, 3, 4, 99].map(id => loadEmbedIssue(env, id, defaults)))).toEqual([null, null, null, null])
+  })
+
+  it('意見列表以同一快照檢查父議題與子意見可見性', async () => {
+    const load = (beforeBatch: () => void) => loadEmbedIssue({ DB: binding(beforeBatch) }, 1, { ...defaults, view: 'opinions' })
+    const hideOpinion = () => sqlite.exec('PRAGMA query_only = OFF; UPDATE ct_opinions SET abuse_flagged = 1 WHERE id = 11; PRAGMA query_only = ON')
+    const hideIssue = () => sqlite.exec('PRAGMA query_only = OFF; UPDATE ct_issues SET abuse_flagged = 1 WHERE id = 1; PRAGMA query_only = ON')
+    expect((await load(hideOpinion))?.content).toMatchObject({ view: 'opinions', opinions: [{ id: 10 }] })
+    expect(await load(hideIssue)).toBeNull()
   })
 
   it('語言、主題與 view 僅接受明確白名單且不接受重複值', () => {

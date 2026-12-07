@@ -2,7 +2,7 @@ import type { Context } from 'hono'
 import type { App, AppBindings } from '../api/types'
 import { tryGetAuthContext } from '../auth/authorization'
 import { isLocalAuthDisabled } from '../auth/environment'
-import { getOpinionSynthesisIssueId, getOpinionSynthesisSnapshot, isEmbedSynthesisSourceCurrent } from '../db/queries'
+import { getEmbedSynthesisSnapshot, getOpinionSynthesisIssueId, getOpinionSynthesisSnapshot } from '../db/queries'
 import { parseNativeJson } from '../ai/generation'
 import { estimateCall } from '../ai/pricing'
 import { sha256 } from '../ai/source'
@@ -94,6 +94,10 @@ Return only JSON {"sections":[{"kind":"common_ground"|"tensions"|"group_perspect
 
 async function readAnalysis(env: Pick<AppBindings, 'DB'>, issueId: number, viewerId: string | null) {
   const snapshot = await getOpinionSynthesisSnapshot(env.DB, issueId, MAX_OPINIONS, MAX_VOTES)
+  return analyzeSnapshot(snapshot, viewerId)
+}
+
+function analyzeSnapshot(snapshot: Awaited<ReturnType<typeof getOpinionSynthesisSnapshot>>, viewerId: string | null) {
   if (!snapshot) return null
   if (snapshot.opinions.length > MAX_OPINIONS || snapshot.votes.length > MAX_VOTES) {
     return { sourceVersion: snapshot.sourceVersion, status: 'capacity' as const, qualifiedParticipants: 0, votesRequired: 0, groups: [], myGroup: null, evidence: [] }
@@ -275,15 +279,19 @@ export type EmbedOpinionSynthesis =
 
 export async function readEmbedOpinionSynthesis(env: Pick<AppBindings, 'DB' | 'OPINION_SYNTHESIS_ENABLED'>, issueId: number, language: Language): Promise<EmbedOpinionSynthesis> {
   if (!opinionSynthesisEnabled(env)) return { status: 'disabled' }
-  const analysis = await readAnalysis(env, issueId, null)
+  const readAnonymous = async () => analyzeSnapshot(await getEmbedSynthesisSnapshot(env.DB, issueId, MAX_OPINIONS, MAX_VOTES), null)
+  const analysis = await readAnonymous()
   if (!analysis) return { status: 'unavailable' }
   if (analysis.status === 'capacity' || analysis.status === 'insufficient') return { status: analysis.status }
   const result = await reportFor({ mode: 'read', env }, issueId, language, analysis.evidence, analysis.sourceVersion)
   if (result.reportStatus !== 'ready' || !result.report) return { status: result.reportStatus === 'ready' ? 'unavailable' : result.reportStatus }
 
   const { sections, generatedAt } = result.report
-  const opinionIds = [...new Set(sections.flatMap(section => section.opinionIds))]
-  // 取報告後才核對來源，避免同一次讀取交付剛撤下的引用。
-  if (!(await isEmbedSynthesisSourceCurrent(env.DB, issueId, analysis.sourceVersion, opinionIds))) return { status: 'unavailable' }
+  // 票數變動不保證遞增來源版號；取報告後以同一快照重驗父議題、門檻及輸入版本。
+  const current = await readAnonymous()
+  if (!current || current.sourceVersion !== analysis.sourceVersion || !current.evidence.length) return { status: 'unavailable' }
+  const beforeInput = modelInput(language, analysis.evidence).input
+  const currentInput = modelInput(language, current.evidence).input
+  if (JSON.stringify(beforeInput) !== JSON.stringify(currentInput)) return { status: 'unavailable' }
   return { status: 'ready', sections, generatedAt }
 }

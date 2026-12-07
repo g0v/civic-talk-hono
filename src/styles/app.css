@@ -499,6 +499,15 @@
     font-weight: 600;
   }
 
+  .issue-embed a:not(.btn),
+  .issue-embed .status-badge {
+    color: var(--color-vt-fg-1);
+  }
+
+  .issue-embed :focus-visible {
+    outline-color: var(--color-vt-fg-1);
+  }
+
   /* ---- 關於頁：平台導覽流程（issue #83） ----
      五步驟以直向流程呈現；步驟之間用一條短線＋箭頭連接，表示順序。
      放在這裡而非 SFC <style scoped>：HTML 殼目前只載入 /styles.css。 */

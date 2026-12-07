@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { apiCsrf } from '../api/csrf'
 import { registerApiRoutes } from '../api/routes'
 import type { AppBindings } from '../api/types'
+import { loadEmbedIssue } from '../lib/issueEmbed'
 import { readEmbedOpinionSynthesis, registerOpinionSynthesisRoute, runOpinionSynthesisJob, type OpinionSynthesisJob } from '../opinions/synthesis'
 
 vi.mock('../auth/authorization', async importOriginal => ({
@@ -18,6 +19,7 @@ vi.mock('../auth/authorization', async importOriginal => ({
 class SQLiteD1 {
   readonly sqlite = new DatabaseSync(':memory:')
   afterFirst: ((row: Record<string, SQLOutputValue> | null) => void) | undefined
+  afterBatch: ((rows: unknown) => void) | undefined
 
   constructor() {
     const migrations = new URL('../../migrations/', import.meta.url)
@@ -52,7 +54,9 @@ class SQLiteD1 {
   }
 
   async batch(statements: { rows(): unknown }[]) {
-    return statements.map(statement => statement.rows())
+    const rows = statements.map(statement => statement.rows())
+    this.afterBatch?.(rows)
+    return rows
   }
 }
 
@@ -167,6 +171,22 @@ describe('公民意見綜整 API 與背景工作', () => {
     }
     expect(await readEmbedOpinionSynthesis(s.env, 10, 'zh-TW')).toEqual({ status: 'unavailable' })
     expect(s.jobs.size).toBe(1)
+    expect(s.run).toHaveBeenCalledTimes(1)
+  })
+
+  it('讀取綜整時不取帳號識別碼，且交付前重驗撤回選票後的參與及引用門檻', async () => {
+    const s = scenario()
+    await s.visit()
+    await s.execute()
+    const load = () => loadEmbedIssue(s.env, 10, { view: 'synthesis', language: 'zh-TW', theme: 'light' })
+    s.binding.afterBatch = rows => {
+      expect(JSON.stringify(rows)).not.toMatch(/synthetic-voter-|account@example|not-for-ai/)
+    }
+    expect((await load())?.content).toMatchObject({ synthesis: { status: 'ready' } })
+    s.binding.afterFirst = row => {
+      if (typeof row?.report === 'string') s.db.exec("DELETE FROM ct_opinion_votes WHERE voter_id IN ('synthetic-voter-0', 'synthetic-voter-1', 'synthetic-voter-2', 'synthetic-voter-3', 'synthetic-voter-4') AND opinion_id = 11")
+    }
+    expect((await load())?.content).toEqual({ view: 'synthesis', synthesis: { status: 'unavailable' } })
     expect(s.run).toHaveBeenCalledTimes(1)
   })
 

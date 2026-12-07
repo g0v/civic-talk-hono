@@ -803,7 +803,7 @@ async function submitOpinion() {
 </script>
 
 <template>
-  <div v-if="embed" class="page-container space-y-6 py-4 [overflow-wrap:anywhere]">
+  <div v-if="embed" class="issue-embed page-container space-y-6 py-4 [overflow-wrap:anywhere]">
     <main class="mx-auto max-w-3xl space-y-6">
       <header class="space-y-3">
         <h1 class="m-0 font-serif text-2xl font-bold">{{ embed.data.issue.title }}</h1>

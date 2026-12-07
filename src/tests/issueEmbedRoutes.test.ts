@@ -84,7 +84,7 @@ describe('專用嵌入入口', () => {
   const forbidden = vi.fn(() => { throw new Error('Embed must not use authentication, generation, or background work') })
   const context = { waitUntil: forbidden, passThroughOnException: forbidden, props: {} }
   const bindings = () => ({
-    DB: { prepare: (sql: string) => ({
+    DB: { async batch(statements: { all(): Promise<unknown> }[]) { return Promise.all(statements.map(statement => statement.all())) }, prepare: (sql: string) => ({
       bind(...params: SQLInputValue[]) {
         return {
           first: async () => sqlite.prepare(sql).get(...params) ?? null,

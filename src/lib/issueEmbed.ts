@@ -1,5 +1,5 @@
 import type { AppBindings } from '../api/types'
-import { getEmbedBriefing, getEmbedIssue, listEmbedOpinions, type EmbedBriefing, type EmbedIssue, type EmbedOpinion } from '../db/queries'
+import { getEmbedBriefing, getEmbedIssue, getEmbedIssueOpinions, type EmbedBriefing, type EmbedIssue, type EmbedOpinion } from '../db/queries'
 import { supportedLocales, type Locale } from '../l10n'
 import { readEmbedOpinionSynthesis, type EmbedOpinionSynthesis } from '../opinions/synthesis'
 
@@ -36,12 +36,15 @@ export async function loadEmbedIssue(env: Pick<AppBindings, 'DB' | 'OPINION_SYNT
     const detail = await getEmbedBriefing(env.DB, id)
     return detail ? { issue: detail.issue, content: { view: 'briefing', briefing: detail.briefing } } : null
   }
+  if (query.view === 'opinions') {
+    const detail = await getEmbedIssueOpinions(env.DB, id)
+    return detail ? { issue: detail.issue, content: { view: 'opinions', opinions: detail.opinions } } : null
+  }
 
   const issue = await getEmbedIssue(env.DB, id)
   if (!issue) return null
-  const content: EmbedIssueData['content'] =
-    query.view === 'opinions' ? { view: 'opinions', opinions: await listEmbedOpinions(env.DB, id) } : { view: 'synthesis', synthesis: await readEmbedOpinionSynthesis(env, id, query.language) }
-  // 第二次讀取跨 SQL 陳述式才會發生；父議題在此期間撤下時不再交付子內容。
+  const synthesis = await readEmbedOpinionSynthesis(env, id, query.language)
+  if (synthesis.status === 'ready') return { issue, content: { view: 'synthesis', synthesis } }
   const current = await getEmbedIssue(env.DB, id)
-  return current ? { issue: current, content } : null
+  return current ? { issue: current, content: { view: 'synthesis', synthesis } } : null
 }
