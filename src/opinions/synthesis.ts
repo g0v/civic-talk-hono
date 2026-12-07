@@ -200,7 +200,7 @@ async function reportFor(
   issueId: number,
   language: Language,
   statistics: Evidence,
-  sourceVersion: number,
+  sourceVersion: number
 ): Promise<{ reportStatus: 'unavailable' | 'pending' | 'ready' | 'failed'; report: { sections: readonly Section[]; generatedAt: number } | null }> {
   const { evidence, input } = modelInput(language, statistics)
   if (!evidence.length) return { reportStatus: 'unavailable', report: null }

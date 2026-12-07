@@ -12,17 +12,30 @@ function binding() {
   const prepare = (sql: string) => ({
     bind(...params: SQLInputValue[]) {
       const rows = () => ({ results: sqlite.prepare(sql).all(...params) })
-      return { rows, async all() { return rows() }, async first() { return rows().results[0] ?? null } }
+      return {
+        rows,
+        async all() {
+          return rows()
+        },
+        async first() {
+          return rows().results[0] ?? null
+        },
+      }
     },
   })
-  return { prepare, async batch(statements: ReturnType<ReturnType<typeof prepare>['bind']>[]) {
-    return statements.map(statement => statement.rows())
-  } } as unknown as D1Database
+  return {
+    prepare,
+    async batch(statements: ReturnType<ReturnType<typeof prepare>['bind']>[]) {
+      return statements.map(statement => statement.rows())
+    },
+  } as unknown as D1Database
 }
 
 beforeEach(() => {
   sqlite = newDatabase()
-  for (const name of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {
+  for (const name of readdirSync(migrations)
+    .filter(name => name.endsWith('.sql'))
+    .sort()) {
     sqlite.exec(readFileSync(new URL(name, migrations), 'utf8'))
   }
   sqlite.exec(`
@@ -54,8 +67,16 @@ describe('匿名嵌入資料', () => {
       issue: { title: 'Public title', is_closed: 1, discussion_end_date: '2025-01-01', author_name: 'Public byline', author_public_id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
       content: { view: 'briefing', briefing: { version: 1, narrative: 'Public briefing' } },
     })
-    expect(opinions?.content).toMatchObject({ view: 'opinions', opinions: [{ id: 11, summary: 'Newer' }, { id: 10, summary: 'Older' }] })
-    expect(JSON.stringify([briefing, opinions])).not.toMatch(/private-account|private@example|draft-marker|secret-prompt|vote-marker|Pending opinion|Hidden opinion|Other opinion|author_email|author_id|show_email|my_vote|vote_agree/)
+    expect(opinions?.content).toMatchObject({
+      view: 'opinions',
+      opinions: [
+        { id: 11, summary: 'Newer' },
+        { id: 10, summary: 'Older' },
+      ],
+    })
+    expect(JSON.stringify([briefing, opinions])).not.toMatch(
+      /private-account|private@example|draft-marker|secret-prompt|vote-marker|Pending opinion|Hidden opinion|Other opinion|author_email|author_id|show_email|my_vote|vote_agree/
+    )
   })
 
   it('最新版待審時不倒退到較舊正文，非公開父議題與不存在議題同樣無資料', async () => {

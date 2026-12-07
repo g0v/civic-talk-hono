@@ -39,9 +39,8 @@ export async function loadEmbedIssue(env: Pick<AppBindings, 'DB' | 'OPINION_SYNT
 
   const issue = await getEmbedIssue(env.DB, id)
   if (!issue) return null
-  const content: EmbedIssueData['content'] = query.view === 'opinions'
-    ? { view: 'opinions', opinions: await listEmbedOpinions(env.DB, id) }
-    : { view: 'synthesis', synthesis: await readEmbedOpinionSynthesis(env, id, query.language) }
+  const content: EmbedIssueData['content'] =
+    query.view === 'opinions' ? { view: 'opinions', opinions: await listEmbedOpinions(env.DB, id) } : { view: 'synthesis', synthesis: await readEmbedOpinionSynthesis(env, id, query.language) }
   // 第二次讀取跨 SQL 陳述式才會發生；父議題在此期間撤下時不再交付子內容。
   const current = await getEmbedIssue(env.DB, id)
   return current ? { issue: current, content } : null

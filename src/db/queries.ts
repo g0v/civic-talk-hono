@@ -555,12 +555,13 @@ export function getEmbedIssue(db: D1Database, id: number) {
 }
 
 export async function getEmbedBriefing(db: D1Database, id: number): Promise<{ issue: EmbedIssue; briefing: EmbedBriefing | null } | null> {
-  type Row = EmbedIssue & Omit<EmbedBriefing, 'version' | 'created_at' | keyof EmbedByline> & {
-    readonly briefing_version: number | null
-    readonly briefing_created_at: string | null
-    readonly briefing_author_name: string | null
-    readonly briefing_author_public_id: string | null
-  }
+  type Row = EmbedIssue &
+    Omit<EmbedBriefing, 'version' | 'created_at' | keyof EmbedByline> & {
+      readonly briefing_version: number | null
+      readonly briefing_created_at: string | null
+      readonly briefing_author_name: string | null
+      readonly briefing_author_public_id: string | null
+    }
   const row = await db
     .prepare(`SELECT ${EMBED_ISSUE_COLUMNS}, b.version AS briefing_version, b.created_at AS briefing_created_at,
        b.narrative, b.consensus, b.disputes, b.positions, b.author_name AS briefing_author_name,
@@ -572,9 +573,10 @@ export async function getEmbedBriefing(db: D1Database, id: number): Promise<{ is
     .first<Row>()
   if (!row) return null
   const { briefing_version, briefing_created_at, briefing_author_name, briefing_author_public_id, narrative, consensus, disputes, positions, ...issue } = row
-  const briefing = briefing_version === null || briefing_created_at === null
-    ? null
-    : { version: briefing_version, created_at: briefing_created_at, narrative, consensus, disputes, positions, author_name: briefing_author_name, author_public_id: briefing_author_public_id }
+  const briefing =
+    briefing_version === null || briefing_created_at === null
+      ? null
+      : { version: briefing_version, created_at: briefing_created_at, narrative, consensus, disputes, positions, author_name: briefing_author_name, author_public_id: briefing_author_public_id }
   return { issue, briefing }
 }
 
@@ -944,7 +946,8 @@ export async function getOpinionSynthesisIssueId(db: D1Database, opinionId: numb
 }
 
 export async function isEmbedSynthesisSourceCurrent(db: D1Database, issueId: number, sourceVersion: number, opinionIds: readonly number[]): Promise<boolean> {
-  const row = await db.prepare(`SELECT i.id FROM ct_issues i
+  const row = await db
+    .prepare(`SELECT i.id FROM ct_issues i
     LEFT JOIN ct_opinion_synthesis_sources s ON s.issue_id = i.id
     WHERE i.id = ? AND i.abuse_flagged = 0 AND COALESCE(s.version, 0) = ?
     AND NOT EXISTS (
@@ -952,7 +955,9 @@ export async function isEmbedSynthesisSourceCurrent(db: D1Database, issueId: num
       WHERE NOT EXISTS (
         SELECT 1 FROM ct_opinions o WHERE o.id = cited.value AND o.issue_id = i.id AND o.abuse_flagged = 0
       )
-    )`).bind(issueId, sourceVersion, JSON.stringify(opinionIds)).first<{ id: number }>()
+    )`)
+    .bind(issueId, sourceVersion, JSON.stringify(opinionIds))
+    .first<{ id: number }>()
   return row !== null
 }
 
