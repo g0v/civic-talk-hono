@@ -2,7 +2,7 @@ import type { Context } from 'hono'
 import type { App, AppBindings } from '../api/types'
 import { tryGetAuthContext } from '../auth/authorization'
 import { isLocalAuthDisabled } from '../auth/environment'
-import { getOpinionSynthesisIssueId, getOpinionSynthesisSnapshot } from '../db/queries'
+import { getOpinionSynthesisIssueId, getOpinionSynthesisSnapshot, isEmbedSynthesisSourceCurrent } from '../db/queries'
 import { parseNativeJson } from '../ai/generation'
 import { estimateCall } from '../ai/pricing'
 import { sha256 } from '../ai/source'
@@ -92,7 +92,7 @@ Return only JSON {"sections":[{"kind":"common_ground"|"tensions"|"group_perspect
   return { evidence, input }
 }
 
-async function readAnalysis(env: AppBindings, issueId: number, viewerId: string | null) {
+async function readAnalysis(env: Pick<AppBindings, 'DB'>, issueId: number, viewerId: string | null) {
   const snapshot = await getOpinionSynthesisSnapshot(env.DB, issueId, MAX_OPINIONS, MAX_VOTES)
   if (!snapshot) return null
   if (snapshot.opinions.length > MAX_OPINIONS || snapshot.votes.length > MAX_VOTES) {
@@ -193,20 +193,22 @@ async function dispatchReport(env: AppBindings, job: OpinionSynthesisJob): Promi
     .run()
 }
 
+type ReportAccess = { readonly mode: 'read'; readonly env: Pick<AppBindings, 'DB'> } | { readonly mode: 'schedule'; readonly env: AppBindings }
+
 async function reportFor(
-  env: AppBindings,
+  access: ReportAccess,
   issueId: number,
   language: Language,
   statistics: Evidence,
   sourceVersion: number,
-  mode: 'read' | 'schedule'
 ): Promise<{ reportStatus: 'unavailable' | 'pending' | 'ready' | 'failed'; report: { sections: readonly Section[]; generatedAt: number } | null }> {
   const { evidence, input } = modelInput(language, statistics)
   if (!evidence.length) return { reportStatus: 'unavailable', report: null }
 
   const revision = await revisionFor(input, sourceVersion)
   const job = { issueId, language, revision }
-  const schedule = mode === 'schedule' && canGenerate(env)
+  const { env } = access
+  const schedule = access.mode === 'schedule' && canGenerate(access.env) ? access.env : null
   const now = Date.now()
   const attempt = await readAttempt(env.DB, issueId, language, revision)
   if (attempt) {
@@ -219,11 +221,11 @@ async function reportFor(
       }
     }
     const active = attempt.generated_at === null && now - attempt.started_at < ACTIVE_MS
-    if (active && schedule && attempt.dispatched_at === null) await dispatchReport(env, job)
+    if (active && schedule && attempt.dispatched_at === null) await dispatchReport(schedule, job)
     return { reportStatus: active ? 'pending' : 'failed', report: null }
   }
   if (schedule && (await claimAttempt(env.DB, issueId, language, revision, now, estimateCall(MODEL, input, MAX_OUTPUT_TOKENS)))) {
-    await dispatchReport(env, job)
+    await dispatchReport(schedule, job)
     return { reportStatus: 'pending', report: null }
   }
   const joined = schedule ? await readAttempt(env.DB, issueId, language, revision) : null
@@ -238,7 +240,7 @@ export function scheduleOpinionSynthesisAfterVote(c: Context<{ Bindings: AppBind
       const issueId = await getOpinionSynthesisIssueId(env.DB, opinionId)
       if (issueId === null) return
       const analysis = await readAnalysis(env, issueId, null)
-      if (analysis?.evidence.length) await reportFor(env, issueId, 'zh-TW', analysis.evidence, analysis.sourceVersion, 'schedule')
+      if (analysis?.evidence.length) await reportFor({ mode: 'schedule', env }, issueId, 'zh-TW', analysis.evidence, analysis.sourceVersion)
     })().catch(() => {
       console.warn('opinion_synthesis_schedule_failed')
     })
@@ -262,7 +264,26 @@ export function registerOpinionSynthesisRoute(app: App): void {
     const { evidence, sourceVersion, ...projection } = analysis
     // 瀏覽器同源開啟視角才補排已有議題或其他語言；跨站 GET 只能讀，不能排程。
     const mode = c.req.header('Sec-Fetch-Site') === 'same-origin' ? 'schedule' : 'read'
-    const result = await reportFor(c.env, issueId, language, evidence, sourceVersion, mode)
+    const result = await reportFor({ mode, env: c.env }, issueId, language, evidence, sourceVersion)
     return c.json({ ...projection, statistics: evidence.slice(0, 16), ...result })
   })
+}
+
+export type EmbedOpinionSynthesis =
+  | { readonly status: 'disabled' | 'insufficient' | 'capacity' | 'unavailable' | 'pending' | 'failed' }
+  | { readonly status: 'ready'; readonly sections: readonly Section[]; readonly generatedAt: number }
+
+export async function readEmbedOpinionSynthesis(env: Pick<AppBindings, 'DB' | 'OPINION_SYNTHESIS_ENABLED'>, issueId: number, language: Language): Promise<EmbedOpinionSynthesis> {
+  if (!opinionSynthesisEnabled(env)) return { status: 'disabled' }
+  const analysis = await readAnalysis(env, issueId, null)
+  if (!analysis) return { status: 'unavailable' }
+  if (analysis.status === 'capacity' || analysis.status === 'insufficient') return { status: analysis.status }
+  const result = await reportFor({ mode: 'read', env }, issueId, language, analysis.evidence, analysis.sourceVersion)
+  if (result.reportStatus !== 'ready' || !result.report) return { status: result.reportStatus === 'ready' ? 'unavailable' : result.reportStatus }
+
+  const { sections, generatedAt } = result.report
+  const opinionIds = [...new Set(sections.flatMap(section => section.opinionIds))]
+  // 取報告後才核對來源，避免同一次讀取交付剛撤下的引用。
+  if (!(await isEmbedSynthesisSourceCurrent(env.DB, issueId, analysis.sourceVersion, opinionIds))) return { status: 'unavailable' }
+  return { status: 'ready', sections, generatedAt }
 }

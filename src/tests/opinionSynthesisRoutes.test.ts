@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { apiCsrf } from '../api/csrf'
 import { registerApiRoutes } from '../api/routes'
 import type { AppBindings } from '../api/types'
-import { registerOpinionSynthesisRoute, runOpinionSynthesisJob, type OpinionSynthesisJob } from '../opinions/synthesis'
+import { readEmbedOpinionSynthesis, registerOpinionSynthesisRoute, runOpinionSynthesisJob, type OpinionSynthesisJob } from '../opinions/synthesis'
 
 vi.mock('../auth/authorization', async importOriginal => ({
   ...(await importOriginal<typeof import('../auth/authorization')>()),
@@ -130,6 +130,28 @@ afterEach(() => {
 })
 
 describe('公民意見綜整 API 與背景工作', () => {
+  it('嵌入讀取不補排程；五語只交付已完成且當前有效的報告', async () => {
+    for (const language of ['zh-TW', 'en', 'ja', 'de', 'fr'] as const) {
+      const s = scenario()
+      const path = `/api/issues/10/opinions/synthesis?language=${language}`
+      const read = () => readEmbedOpinionSynthesis(s.env, 10, language)
+      s.db.exec('PRAGMA query_only = ON')
+      expect(await Promise.all([read(), read()])).toEqual([{ status: 'unavailable' }, { status: 'unavailable' }])
+      expect(s.jobs.size).toBe(0)
+      expect(s.run).not.toHaveBeenCalled()
+      s.db.exec('PRAGMA query_only = OFF')
+      await s.visit(path)
+      await s.execute()
+      s.db.exec('PRAGMA query_only = ON')
+      expect(await read()).toEqual({ status: 'ready', sections: PAPER, generatedAt: T0.getTime() })
+      expect(await readEmbedOpinionSynthesis(s.env, 10, language === 'fr' ? 'en' : 'fr')).toEqual({ status: 'unavailable' })
+      expect(s.jobs.size).toBe(1)
+      expect(s.run).toHaveBeenCalledTimes(1)
+      s.db.exec('PRAGMA query_only = OFF; UPDATE ct_opinions SET abuse_flagged = 1 WHERE id = 11; PRAGMA query_only = ON')
+      expect((await read()).status).not.toBe('ready')
+    }
+  })
+
   it('正式開關關閉時不回綜整，即使聚集足量票且模型政策已設定', async () => {
     const s = scenario()
     s.env.OPINION_SYNTHESIS_ENABLED = '0'
