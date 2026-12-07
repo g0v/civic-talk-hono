@@ -1,23 +1,36 @@
 import { createSSRApp, type Component } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { provideI18n } from '../l10n'
+import { provideI18n, type Locale } from '../l10n'
 import { sourceMetadata } from '../source'
 import { renderHeadTags, type HeadConfig } from './heads'
 import { serializeState } from './serialize'
 
 export type PageName = 'home' | 'about' | 'faq' | 'issue' | 'contribute' | 'admin' | 'material' | 'opinion' | 'not-found' | 'terms' | 'privacy' | 'profile' | 'appeals' | 'contributor'
 
-export interface RenderPageOptions {
-  hydrate?: {
-    page: PageName
-    state?: Record<string, unknown>
-  }
-}
+export type RenderPageOptions =
+  | { readonly hydrate?: { readonly page: PageName; readonly state?: Record<string, unknown> }; readonly embed?: never }
+  | { readonly embed: { readonly language: Locale; readonly theme: 'light' | 'dark' }; readonly hydrate?: never }
 
 export async function renderPage(component: Component, props: Record<string, unknown>, head: HeadConfig, options?: RenderPageOptions): Promise<string> {
   const app = createSSRApp(component, props)
-  provideI18n(app, 'zh-TW')
+  const language = options?.embed?.language ?? 'zh-TW'
+  provideI18n(app, language)
   const bodyHtml = await renderToString(app)
+  if (options?.embed) {
+    const lang = language === 'zh-TW' ? 'zh-Hant' : language
+    const themeClass = options.embed.theme === 'dark' ? ' class="dark"' : ''
+    const embedHead = renderHeadTags({ ...head, links: head.links?.filter(link => link.rel === 'canonical') })
+    return `<!doctype html>
+<html lang="${lang}"${themeClass}>
+  <head>
+    ${embedHead}
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="app">${bodyHtml}</div>
+  </body>
+</html>`
+  }
   const headTags = renderHeadTags(head)
 
   const hydrateBits: string[] = []
