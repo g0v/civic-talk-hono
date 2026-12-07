@@ -106,7 +106,7 @@ function readingUrl(change: Partial<EmbedQuery>): string {
       <template v-else-if="content.view === 'synthesis'">
         <template v-if="content.synthesis.status === 'ready'">
           <p class="m-0 text-sm text-muted">{{ t('opinion_synthesis_report_notice') }}</p>
-          <p class="m-0 text-sm text-muted">
+          <p class="m-0 pb-4 text-sm text-muted">
             {{ t('brief_updated') }}
             <time :datetime="new Date(content.synthesis.generatedAt).toISOString()">{{ formatDate(new Date(content.synthesis.generatedAt).toISOString(), locale) }}</time>
           </p>
