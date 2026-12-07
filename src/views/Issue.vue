@@ -6,6 +6,7 @@ import AppFooter from '../components/AppFooter.vue'
 import AuthorEmailLink from '../components/AuthorEmailLink.vue'
 import AuthorName from '../components/AuthorName.vue'
 import IssueDeadlineBadge from '../components/IssueDeadlineBadge.vue'
+import IssueEmbedHelp from '../components/IssueEmbedHelp.vue'
 import IssueEmbedReading from '../components/IssueEmbedReading.vue'
 import LongTextContent from '../components/LongTextContent.vue'
 import OpinionVote from '../components/OpinionVote.vue'
@@ -867,9 +868,12 @@ async function submitOpinion() {
               />
               <template v-if="issue.author_email"> <AuthorEmailLink :email="issue.author_email" :name="issue.author_name" /></template>
             </p>
-            <button type="button" class="btn btn-secondary btn-sm mt-3" :class="activeStep === 'comments' ? 'hidden sm:inline-flex' : 'inline-flex'" @click="copyRssUrl">
-              {{ t('issue_rss_subscribe') }}
-            </button>
+            <div class="mt-3 flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center" :class="activeStep === 'comments' ? 'hidden sm:flex' : 'flex'">
+              <button type="button" class="btn btn-secondary btn-sm min-h-11 whitespace-normal" @click="copyRssUrl">
+                {{ t('issue_rss_subscribe') }}
+              </button>
+              <IssueEmbedHelp v-if="issue.abuse_flagged === 0" :issue-id="issueId" />
+            </div>
           </div>
 
           <nav class="issue-briefing-tabs" :aria-label="t('issue_tabs_aria')">
