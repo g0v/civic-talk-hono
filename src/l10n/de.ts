@@ -42,6 +42,37 @@ CC-Lizenzen kombinieren vier grundlegende Bedingungen:
 CC-Lizenzen fördern die Verbreitung, gemeinsame Nutzung und Wiederverwendung öffentlichen Wissens und respektieren dabei die Rechte der Urheberinnen und Urheber.
 
 Mehr dazu: [Offizielle Website von Creative Commons](https://creativecommons.org/share-your-work/cclicenses/)`,
+  faq_q5: 'Was ist breites Zuhören, und wie unterscheidet es sich von einer gewöhnlichen Diskussion?',
+  faq_a5: `Einfach gesagt: **Breites Zuhören (Broad Listening) kehrt die Richtung des Rundfunks (Broadcasting) um.** Statt dass eine Person mit einer extremen Ansicht zu einer Million Menschen spricht, kann eine Million Menschen einander zuhören, als wären sie zu zweit oder zu dritt im Gespräch [1] [3].
+
+Ein konkretes Beispiel ist Polis: Beim Thema Uber waren die Ansichten von mehreren tausend Menschen sehr unterschiedlich. Zunächst kristallisierten sich vier Positionen heraus. Indem Brücken zwischen ihnen geschlagen wurden, blieben zwei übrig. Schließlich entstand ein „seltener Konsens“, der als politische Regelung übernommen werden konnte [1] [3]. Die Methode soll Unterschiede nicht beseitigen, sondern zwischen verschiedenen Standpunkten vermitteln und Gemeinsamkeiten finden.
+
+Im weiteren Sinne ist breites Zuhören auch ein Recht, das allen zustehen sollte: Es ermöglicht Gemeinschaften, stimmige Entscheidungen zu treffen und zugleich Vielfalt zuzulassen. Wenn man nur etwas herunterladen, aber nichts hochladen kann, ist das, als hätte man einen Breitbandanschluss, könnte damit aber nur fernsehen und dürfte alle vier Jahre eine Stimme abgeben. Das ist zu einseitig [4]. Breites Zuhören muss deshalb so verbreitet sein wie der Rundfunk, damit Zuhören und Sprechen gleichberechtigt sind [4].
+
+Ein praktisches Beispiel findest du bei den früheren Themen von [vTaiwan](https://www.vtaiwan.tw): [Synthesebericht zu UberX und zur Personenbeförderung mit Privatfahrzeugen](https://www.vtaiwan.tw/uber-x-report).
+
+Civic Talk ist eine Plattform für breites Zuhören, die alle nutzen können.
+
+**Quellen:**
+
+- [1] 22. Juli 2025, Interview von Nikkei Asia mit Audrey Tang (chinesische Fassung)
+- [3] 22. Juli 2025, Interview von Nikkei Asia mit Audrey Tang
+- [4] 25. März 2026, Gespräch zwischen Yoichi Ochiai und Audrey Tang
+
+[1]: https://archive.tw/2025-07-22-%E3%80%8A%E6%97%A5%E7%B6%93%E4%BA%9E%E6%B4%B2%E8%A9%95%E8%AB%96%E3%80%8B%E5%B0%88%E8%A8%AA#s63863591
+[3]: https://archive.tw/2025-07-22-interview-with-nikkei-asia#s622250
+[4]: https://archive.tw/2026-03-25-%E8%90%BD%E5%90%88%E9%99%BD%E4%B8%80%E5%B0%8D%E8%AB%87#s638885`,
+  faq_q6: 'Wie reagiere ich auf der Plattform, wenn ich einer Stellungnahme nicht zustimme? Kann ich darauf antworten?',
+  faq_a6:
+    'Wie Polis und andere Plattformen für breites Zuhören hat Civic Talk keine Antwortfunktion. Das verringert das Risiko, dass Diskussionen mit Kommentaren überflutet oder durch gefälschte Konten gelenkt werden. Jede Stellungnahme steht für sich. Du musst nicht auf andere antworten: Du kannst „Stimme nicht zu“ wählen und eine eigene Stellungnahme verfassen.',
+  faq_q7: 'Verletze ich das Urheberrecht, wenn ich Verfassungs- oder Gesetzestexte vollständig kopiere und als Beratungsmaterial einreiche?',
+  faq_a7: `Artikel 9 Absatz 1 Nummer 1 des taiwanischen [Urheberrechtsgesetzes](https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=J0070017) schließt die Verfassung, Gesetze, Verordnungen und amtliche Dokumente ausdrücklich vom Urheberrechtsschutz aus. Du kannst also den vollständigen Text eines Gesetzes kopieren, ohne eine Urheberrechtsverletzung befürchten zu müssen.`,
+  faq_q8: 'Wie veröffentliche ich meine eigene Stellungnahme auf der Plattform?',
+  faq_a8: `Manchen Menschen fällt es schwer, in einem Forum zu öffentlichen Themen eine vollständige, durchdachte Stellungnahme zu formulieren. Mit der Funktion „Hilfe durch KI“ von Civic Talk kannst du die zum Thema passende Eingabeaufforderung \`OPINION.md\` mit einem Klick in die Zwischenablage kopieren und in dein gewohntes KI-Tool einfügen. Im Gespräch hilft dir die KI mit Fragen und Antworten, aus einzelnen Gedanken eine zusammenhängende eigene Stellungnahme zu entwickeln. Sie hilft dir beim Ordnen deiner Gedanken, vertritt aber keine Position an deiner Stelle.`,
+  faq_q9: 'Wie kann ich Civic Talk mit einer Online- oder Präsenzveranstaltung zur Beratung verbinden?',
+  faq_a9: `Die Themenbeschreibungen in Civic Talk unterstützen Markdown. Du kannst darin Links zur Veranstaltungsseite und zum Anmeldeformular einfügen. Beim Anlegen eines Themas kannst du auch eine Diskussionsfrist passend zum Veranstaltungstermin festlegen.
+
+Nach Ablauf der Frist lässt sich die Beschreibung nicht mehr ändern. Es können weder neue Stellungnahmen eingereicht noch Stimmen abgegeben oder geändert werden. Sobald die Anzahl der schriftlichen Stellungnahmen und die Zahl der Stimmen die erforderlichen Schwellenwerte erreichen, erstellt die Plattform einen Synthesebericht und bewahrt sämtliche Stellungnahmen und Abstimmungen vollständig auf.`,
   contributor_unnamed: 'Mitwirkende Person ohne Namen',
   contributor_history: 'Öffentlicher Beitragsverlauf',
   contributor_joined: 'Bei vTaiwan registriert: ',
@@ -613,6 +644,8 @@ Prüfe zuerst die Lizenz oder die Nutzungsbedingungen der Quelle. Entscheide dan
     'In öffentlichen Debatten geben meist die Menschen den Ton an, die schon eine klare Meinung haben. Wer sich noch keine Meinung gebildet hat, bleibt oft still, weil es zu aufwendig ist, sich zu informieren — und am Ende reden zwei Lager aneinander vorbei. Civic Talk setzt KI ein, um diesen Kreislauf zu durchbrechen.',
   abt_how_title: 'Wie funktioniert das?',
   abt_how_desc: 'Die Plattform führt dich in fünf Schritten vom Verfolgen eines Themas bis zur Auswertung der Stellungnahmen:',
+  abt_faq_prefix: 'Möchtest du mehr über breites Zuhören, die Idee hinter Civic Talk und die Nutzung der Plattform erfahren? Schau in unsere ',
+  abt_faq_link: 'FAQ',
   abt_step1_label: 'FOKUS',
   abt_step1_title: 'Ein Thema verfolgen',
   abt_step1_desc:

@@ -40,6 +40,37 @@ CC licenses combine four basic conditions:
 CC licenses help public knowledge circulate, be shared, and be reused while respecting creators’ rights.
 
 Learn more: [Creative Commons official website](https://creativecommons.org/share-your-work/cclicenses/)`,
+  faq_q5: 'What is broad listening, and how is it different from an ordinary discussion?',
+  faq_a5: `Simply put, **broad listening reverses the direction of broadcasting**. Instead of letting one person with an extreme view speak to a million people, it lets a million people hear one another as if they were having a conversation among two or three people [1] [3].
+
+Polis offers a concrete example. On the issue of Uber, thousands of people held very different views. Those views first converged into four positions. Bridging the differences brought them down to two and ultimately produced a “rare consensus” that could be adopted as policy [1] [3]. The aim is not to eliminate differences, but to bridge them and find common ground.
+
+More broadly, broad listening is a right everyone should enjoy: it allows communities to make coherent decisions while accommodating diverse views. If you can only download and never upload, it is like having broadband that only receives TV and getting to cast one ballot every four years. That is too one-sided [4]. Broad listening needs to be as widespread as broadcasting so that listening and speaking are on equal footing [4].
+
+For a real-world example of broad listening, see this past issue from [vTaiwan](https://www.vtaiwan.tw): [Synthesis report on UberX and carrying passengers in private cars](https://www.vtaiwan.tw/uber-x-report).
+
+Civic Talk is a broad listening platform anyone can use.
+
+**Sources:**
+
+- [1] 2025-07-22, Interview with Nikkei Asia (Chinese version) — Audrey Tang
+- [3] 2025-07-22, Interview with Nikkei Asia — Audrey Tang
+- [4] 2026-03-25, Conversation with Yoichi Ochiai — Audrey Tang
+
+[1]: https://archive.tw/2025-07-22-%E3%80%8A%E6%97%A5%E7%B6%93%E4%BA%9E%E6%B4%B2%E8%A9%95%E8%AB%96%E3%80%8B%E5%B0%88%E8%A8%AA#s63863591
+[3]: https://archive.tw/2025-07-22-interview-with-nikkei-asia#s622250
+[4]: https://archive.tw/2026-03-25-%E8%90%BD%E5%90%88%E9%99%BD%E4%B8%80%E5%B0%8D%E8%AB%87#s638885`,
+  faq_q6: 'How do I respond if I disagree with an opinion on the platform? Can I post a reply?',
+  faq_a6:
+    'Like Polis and other broad listening platforms, Civic Talk has no reply button. This reduces the risk of comment flooding and fake accounts steering the discussion. Each opinion stands on its own: you do not need to reply to anyone else. You can vote “Disagree” and write a separate opinion of your own.',
+  faq_q7: 'Could I infringe copyright by copying the full text of the Constitution or legal provisions and submitting it as deliberation material?',
+  faq_a7: `Article 9, paragraph 1, subparagraph 1 of Taiwan’s [Copyright Act](https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=J0070017) expressly excludes the Constitution, laws, regulations, and official documents from copyright protection. You can therefore copy the full text of a law without worrying about copyright infringement.`,
+  faq_q8: 'How do I publish my own citizen opinion on the platform?',
+  faq_a8: `Some people find it hard to express a complete, thoughtful opinion in a forum on public issues. With Civic Talk’s “AI assist” feature, you can copy the issue-specific \`OPINION.md\` prompt to your clipboard in one click and paste it into the AI tool you normally use. Through questions, answers, and dialogue, the AI can help you turn scattered thoughts into a coherent citizen opinion. It helps organize your thinking; it does not take a position on your behalf.`,
+  faq_q9: 'How can I use Civic Talk alongside an online or in-person deliberation event?',
+  faq_a9: `Civic Talk issue descriptions support Markdown, so you can add links to the event information page and registration form. When creating an issue, you can also set an optional discussion deadline to fit the event date.
+
+After the deadline, the issue description can no longer be changed, and participants can no longer submit new citizen opinions, cast votes, or change their votes. When the numbers of written opinions and votes reach the required thresholds, the platform creates an opinion synthesis report and preserves the complete record of opinions and votes.`,
   contributor_unnamed: 'Unnamed contributor',
   contributor_history: 'Public contribution history',
   contributor_joined: 'Registered with vTaiwan: ',
@@ -585,6 +616,8 @@ Check the source’s license or terms of use before deciding whether to reproduc
     'Public discourse is usually dominated by people who already have strong opinions. Those without a clear stance stay silent because the information barrier is too high — and the result is two camps talking past each other. Civic Talk uses AI to break this cycle.',
   abt_how_title: 'How does it work?',
   abt_how_desc: 'The platform guides you through five steps, from following an issue to synthesizing opinions:',
+  abt_faq_prefix: 'Want to learn more about broad listening, the principles behind Civic Talk, and how to use the platform? See our ',
+  abt_faq_link: 'FAQ',
   abt_step1_label: 'FOCUS',
   abt_step1_title: 'Follow an issue',
   abt_step1_desc: "Start with a public issue you care about. Can't find the one you want to discuss? Sign in and create a new issue to invite more people to follow it.",

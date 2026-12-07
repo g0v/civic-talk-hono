@@ -62,6 +62,9 @@ const techRows = computed(() => [
         <section>
           <h2 class="mt-0 mb-2 font-serif text-2xl font-bold">{{ t('abt_how_title') }}</h2>
           <p class="mt-0 mb-6 text-muted">{{ t('abt_how_desc') }}</p>
+          <p class="mt-0 mb-6 text-muted">
+            {{ t('abt_faq_prefix') }}<a href="/faq" class="underline dark:text-vt-fg-1">{{ t('abt_faq_link') }}</a>
+          </p>
           <ol class="flow-list m-0 list-none p-0">
             <li v-for="step in steps" :key="step.n" class="flow-step card flex flex-col gap-5 md:flex-row md:items-center">
               <div class="flow-figure mx-auto w-full max-w-xs shrink-0 rounded-lg bg-gray-100 p-3 md:mx-0 md:w-52">

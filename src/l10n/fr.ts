@@ -43,6 +43,37 @@ Les licences CC combinent quatre conditions de base :
 Les licences CC facilitent la circulation, le partage et la réutilisation des connaissances tout en respectant les droits des auteurs.
 
 En savoir plus : [site officiel de Creative Commons](https://creativecommons.org/share-your-work/cclicenses/)`,
+  faq_q5: 'Qu’est-ce que l’écoute à grande échelle et en quoi diffère-t-elle d’une discussion ordinaire ?',
+  faq_a5: `En termes simples, **l’écoute à grande échelle (Broad Listening) inverse le sens de la diffusion de masse (Broadcasting).** Au lieu de permettre à une personne qui défend un point de vue extrême de s’adresser à un million de personnes, elle permet à un million de personnes de s’écouter mutuellement comme si elles discutaient à deux ou à trois [1] [3].
+
+Polis en offre un exemple concret. Au sujet d’Uber, plusieurs milliers de personnes avaient des avis très divergents. Ces avis se sont d’abord regroupés en quatre positions, puis des rapprochements ont permis d’en dégager deux. Il en est finalement ressorti un « rare consensus » susceptible d’être adopté comme politique publique [1] [3]. La méthode ne vise pas à effacer les différences, mais à créer des liens entre les points de vue et à trouver un terrain d’entente.
+
+Plus largement, l’écoute à grande échelle est un droit qui devrait être accessible à tous : elle permet aux communautés de prendre des décisions cohérentes tout en faisant place à la diversité. Pouvoir recevoir sans jamais pouvoir envoyer, c’est comme avoir le haut débit uniquement pour regarder la télévision et ne pouvoir déposer qu’un bulletin dans l’urne tous les quatre ans. Le déséquilibre est trop grand [4]. L’écoute à grande échelle doit donc être aussi répandue que la diffusion de masse, afin que l’écoute et la prise de parole soient sur un pied d’égalité [4].
+
+Pour un exemple concret d’écoute à grande échelle, consultez ce dossier historique de [vTaiwan](https://www.vtaiwan.tw) : [Rapport de synthèse sur UberX et le transport de passagers en voiture particulière](https://www.vtaiwan.tw/uber-x-report).
+
+Civic Talk est une plateforme d’écoute à grande échelle ouverte à tous.
+
+**Sources :**
+
+- [1] 22 juillet 2025, entretien de Nikkei Asia avec Audrey Tang (version chinoise)
+- [3] 22 juillet 2025, entretien de Nikkei Asia avec Audrey Tang
+- [4] 25 mars 2026, dialogue entre Yoichi Ochiai et Audrey Tang
+
+[1]: https://archive.tw/2025-07-22-%E3%80%8A%E6%97%A5%E7%B6%93%E4%BA%9E%E6%B4%B2%E8%A9%95%E8%AB%96%E3%80%8B%E5%B0%88%E8%A8%AA#s63863591
+[3]: https://archive.tw/2025-07-22-interview-with-nikkei-asia#s622250
+[4]: https://archive.tw/2026-03-25-%E8%90%BD%E5%90%88%E9%99%BD%E4%B8%80%E5%B0%8D%E8%AB%87#s638885`,
+  faq_q6: 'Comment réagir à un avis avec lequel je ne suis pas d’accord ? Puis-je y répondre par un commentaire ?',
+  faq_a6:
+    'Comme Polis et d’autres plateformes d’écoute à grande échelle, Civic Talk ne propose pas de bouton de réponse. Cela réduit le risque de voir la discussion submergée de commentaires ou orientée par de faux comptes. Chaque avis est indépendant : il n’est pas nécessaire de répondre aux autres. Vous pouvez voter « Pas d’accord » et publier votre propre avis séparément.',
+  faq_q7: 'Puis-je enfreindre le droit d’auteur en reproduisant intégralement la Constitution ou des dispositions légales pour les soumettre comme documents de délibération ?',
+  faq_a7: `L’article 9, alinéa 1, point 1 de la [loi taïwanaise sur le droit d’auteur](https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=J0070017) exclut expressément la Constitution, les lois, les règlements et les documents officiels de la protection du droit d’auteur. Vous pouvez donc copier le texte intégral d’une loi sans craindre d’enfreindre le droit d’auteur.`,
+  faq_q8: 'Comment publier mon propre avis citoyen sur la plateforme ?',
+  faq_a8: `Il n’est pas toujours facile de formuler un avis complet et réfléchi sur un forum consacré aux enjeux publics. Avec la fonctionnalité « Aide de l’IA » de Civic Talk, vous pouvez copier en un clic dans le presse-papiers l’invite \`OPINION.md\` propre au sujet, puis la coller dans votre outil d’IA habituel. Par le dialogue et les questions-réponses, l’IA vous aide à organiser vos idées éparses pour en faire un avis citoyen cohérent. Elle vous aide à structurer vos idées, mais ne prend pas position à votre place.`,
+  faq_q9: 'Comment utiliser Civic Talk en complément d’un événement de délibération en ligne ou en présentiel ?',
+  faq_a9: `Les descriptions de sujets sur Civic Talk prennent en charge Markdown. Vous pouvez y ajouter des liens vers la page de présentation de l’événement et le formulaire d’inscription. À la création du sujet, vous pouvez aussi fixer une date de fin de la discussion en fonction de la date de l’événement.
+
+Une fois la discussion terminée, il n’est plus possible de modifier la description du sujet, de publier de nouveaux avis citoyens, de voter ou de modifier son vote. Lorsque le nombre d’avis écrits et le nombre de votes atteignent les seuils requis, la plateforme produit un rapport de synthèse des avis et conserve intégralement l’historique des avis et des votes.`,
   contributor_unnamed: 'Personne contributrice non nommée',
   contributor_history: 'Historique public des contributions',
   contributor_joined: 'Inscription à vTaiwan : ',
@@ -587,6 +618,8 @@ Vérifiez la licence ou les conditions d’utilisation de la source avant de cho
     'Le débat public est souvent dominé par les personnes qui ont déjà un avis tranché. Celles qui n’ont pas encore de position se taisent parce qu’il est difficile de s’informer. On finit ainsi avec deux camps qui parlent sans s’écouter. Civic Talk utilise l’IA pour sortir de cette impasse.',
   abt_how_title: 'Comment ça marche ?',
   abt_how_desc: 'La plateforme vous guide en cinq étapes, du suivi d’un sujet à la synthèse des avis :',
+  abt_faq_prefix: 'Vous souhaitez en savoir plus sur l’écoute à grande échelle, les principes de Civic Talk et le fonctionnement de la plateforme ? Consultez notre ',
+  abt_faq_link: 'FAQ',
   abt_step1_label: 'CHOISIR',
   abt_step1_title: 'Suivre un sujet',
   abt_step1_desc: 'Commencez par un enjeu public qui vous tient à cœur. Vous ne trouvez pas le sujet dont vous souhaitez discuter ? Connectez-vous pour le créer et inviter d’autres personnes à le suivre.',
