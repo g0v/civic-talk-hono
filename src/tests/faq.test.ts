@@ -8,12 +8,14 @@ import AboutView from '../views/About.vue'
 import FaqView from '../views/Faq.vue'
 
 describe('常見問答', () => {
-  it.each(supportedLocales)('$code 的問題有可存取的展開控制，完整答案與授權連結可供初始頁面使用', async ({ code }) => {
+  it.each(supportedLocales)('$code 依理念、流程、操作排序，並提供可存取的展開控制與完整答案', async ({ code }) => {
     const vueApp = createSSRApp(FaqView)
     const { t } = provideI18n(vueApp, code)
     const html = await renderToString(vueApp)
 
     expect(html).toContain(t('faq_title'))
+    const questionOrder = [...html.matchAll(/<button[^>]*id="faq-question-(\d+)"/g)].map(match => Number(match[1]))
+    expect(questionOrder).toEqual([5, 1, 9, 2, 8, 6, 3, 4, 7])
     for (const { id, question } of faqs) {
       expect(html).toContain(t(question))
       expect(html).toMatch(new RegExp(`<button[^>]*id="faq-question-${id}"[^>]*aria-controls="faq-answer-${id}"[^>]*aria-expanded="false"`))
