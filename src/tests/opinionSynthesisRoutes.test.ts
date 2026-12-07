@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs'
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
 import { Hono } from 'hono'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { apiCsrf } from '../api/csrf'
@@ -17,6 +17,7 @@ vi.mock('../auth/authorization', async importOriginal => ({
 
 class SQLiteD1 {
   readonly sqlite = new DatabaseSync(':memory:')
+  afterFirst: ((row: Record<string, SQLOutputValue> | null) => void) | undefined
 
   constructor() {
     const migrations = new URL('../../migrations/', import.meta.url)
@@ -28,6 +29,7 @@ class SQLiteD1 {
 
   prepare(sql: string) {
     const sqlite = this.sqlite
+    const afterFirst = this.afterFirst
     return {
       bind(...values: SQLInputValue[]) {
         const rows = () => ({ results: sqlite.prepare(sql).all(...values) })
@@ -37,7 +39,9 @@ class SQLiteD1 {
             return rows()
           },
           async first() {
-            return sqlite.prepare(sql).get(...values) ?? null
+            const row = sqlite.prepare(sql).get(...values) ?? null
+            afterFirst?.(row)
+            return row
           },
           async run() {
             return { meta: { changes: Number(sqlite.prepare(sql).run(...values).changes) } }
@@ -121,7 +125,7 @@ function scenario(participants = 8) {
   const read = (viewer?: string, path = SYNTHESIS_PATH) => request(path, viewer ? { headers: { Cookie: 'fixture=1', 'x-fixture-session': viewer } } : undefined)
   const visit = (path = SYNTHESIS_PATH) => request(path, { headers: { 'Sec-Fetch-Site': 'same-origin' } })
   const execute = async () => Promise.all([...jobs.values()].map(job => runOpinionSynthesisJob(env as AppBindings, job)))
-  return { db: db.sqlite, env, run, jobs, request, read, visit, execute, waiting }
+  return { db: db.sqlite, binding: db, env, run, jobs, request, read, visit, execute, waiting }
 }
 
 afterEach(() => {
@@ -150,6 +154,20 @@ describe('公民意見綜整 API 與背景工作', () => {
       s.db.exec('PRAGMA query_only = OFF; UPDATE ct_opinions SET abuse_flagged = 1 WHERE id = 11; PRAGMA query_only = ON')
       expect((await read()).status).not.toBe('ready')
     }
+  })
+
+  it('報告讀取中撤下引用時，不交付已讀取的報告', async () => {
+    const s = scenario()
+    await s.visit()
+    await s.execute()
+    expect((await readEmbedOpinionSynthesis(s.env, 10, 'zh-TW')).status).toBe('ready')
+    // 報告已由前一條 SELECT 讀出，模擬下一條來源查核之前有獨立寫入。
+    s.binding.afterFirst = row => {
+      if (typeof row?.report === 'string') s.db.exec('UPDATE ct_opinions SET abuse_flagged = 1 WHERE id = 11')
+    }
+    expect(await readEmbedOpinionSynthesis(s.env, 10, 'zh-TW')).toEqual({ status: 'unavailable' })
+    expect(s.jobs.size).toBe(1)
+    expect(s.run).toHaveBeenCalledTimes(1)
   })
 
   it('正式開關關閉時不回綜整，即使聚集足量票且模型政策已設定', async () => {
