@@ -1,8 +1,0 @@
-
- RUN  v5.0.5 /Users/bestian/Documents/GitHub/civic-talk-hono
-
-
- Test Files  3 passed (3)
-      Tests  65 passed (65)
-   Start at  05:28:42
-   Duration  1.01s (import 52%, tests 37%, transform 11%)
