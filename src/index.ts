@@ -48,6 +48,9 @@ import { readHomeIssuePreviewId } from './lib/homeIssuePreview'
 import { readHomeSearchQuery } from './lib/homeSearch'
 import { parseIssueBriefingSlide, parseIssueCommentAction, parseIssueCommentView, parseIssueStep } from './lib/issueNavigation'
 import { parseContributorNavigation } from './lib/contributorNavigation'
+import { protectDocumentFraming } from './embed/headers'
+import { registerEmbedRoutes, type EmbedRenderer } from './embed/routes'
+import EmbedError from './embed/EmbedError.vue'
 
 const app = new Hono<{ Bindings: AppBindings }>()
 
@@ -296,4 +299,19 @@ app.get('*', async c => {
   return assetResponse
 })
 
-export default app
+const renderEmbedPage: EmbedRenderer = page => {
+  const { language, theme } = page.query
+  const options = { embed: { language, theme } }
+  return page.kind === 'issue'
+    ? renderPage(IssueView, { issueId: page.issueId, embed: { data: page.data, query: page.query } }, page.head, options)
+    : renderPage(EmbedError, { status: page.status }, page.head, options)
+}
+
+export function createApp(renderEmbed: EmbedRenderer = renderEmbedPage): Hono<{ Bindings: AppBindings }> {
+  const root = new Hono<{ Bindings: AppBindings }>()
+  root.use('*', protectDocumentFraming)
+  registerEmbedRoutes(root, renderEmbed)
+  return root.route('/', app)
+}
+
+export default createApp()

@@ -2,7 +2,7 @@ import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, ref } from 'vue'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import * as viewerRoleState from '../composables/useViewerRole'
-import { provideI18n } from '../l10n'
+import { provideI18n, supportedLocales } from '../l10n'
 import { messages } from '../l10n/zh-TW'
 import IssueView from '../views/Issue.vue'
 
@@ -109,6 +109,29 @@ describe('Issue SSR', () => {
     expect(html).toContain('aria-label="議題說明輪播"')
     expect((html.match(/class="carousel__slide/g) ?? []).length).toBe(4)
     expect(html).not.toContain('class="tabs"')
+  })
+
+  it.each(supportedLocales.map(({ code }) => code))('renders a closed, localized embed guide for the current public issue (%s)', async locale => {
+    const render = async (abuseFlag: number) => {
+      const app = createSSRApp(IssueView, {
+        issueId: 15,
+        initialDetail: {
+          issue: { id: 15, title: 'Public issue fixture', status: 'published', created_at: '2026-08-17 00:00:00', abuse_flagged: abuseFlag },
+          materials: [],
+          briefing: null,
+          opinions: [],
+        },
+      })
+      const { t } = provideI18n(app, locale)
+      return { html: await renderToString(app), label: t('issue_embed_action'), readOnly: t('issue_embed_read_only') }
+    }
+    const { html, label, readOnly } = await render(0)
+    expect(html).toContain(`aria-haspopup="dialog">${label}</button>`)
+    const guide = html.match(/<dialog\b([^>]*aria-labelledby="issue-embed-help-title"[^>]*)>([\s\S]*?)<\/dialog>/)
+    expect(guide?.[1]).not.toMatch(/\bopen\b/)
+    expect(guide?.[2]).toContain(readOnly)
+    expect(guide?.[2]).toContain(`&lt;iframe\n  src=&quot;/embed/issues/15?view=briefing&amp;amp;language=${locale}&amp;amp;theme=light`)
+    expect((await render(3)).html).not.toContain('issue-embed-help-title')
   })
 
   it.each([0, 3])('only renders issue description Markdown when the issue is public (abuse flag %i)', async abuseFlag => {

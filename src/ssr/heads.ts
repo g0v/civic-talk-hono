@@ -77,6 +77,18 @@ export function headForIssue(title: string, description: string, id: number, ori
   }
 }
 
+export function headForEmbedIssue(title: string, id: number, origin: string): HeadConfig {
+  return {
+    title: title ? `${title} — ${SITE_NAME}` : SITE_NAME,
+    meta: [{ name: 'robots', content: 'noindex' }],
+    links: [{ rel: 'canonical', href: `${origin}/issues/${id}` }],
+  }
+}
+
+export function headForEmbedError(): HeadConfig {
+  return { title: SITE_NAME, meta: [{ name: 'robots', content: 'noindex' }] }
+}
+
 export function headForContribute(title: string, id: number, origin: string): HeadConfig {
   const pageTitle = `提交素材｜${title || SITE_NAME}`
   const description = '為議題提交素材：保留原文、標註來源與立場。'

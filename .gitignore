@@ -23,4 +23,6 @@ wrangler.personal.jsonc
 # 本機動畫與音檔工作目錄
 /mv/
 .vitest/
-.omo/init-deep.json
+
+# OmO 本機工作檔：設定、草稿、計畫與驗收證據
+/.omo/

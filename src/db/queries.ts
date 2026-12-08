@@ -528,13 +528,56 @@ export async function deleteMaterial(db: D1Database, id: number): Promise<void> 
 const BRIEFING_BASE_COLUMNS = 'id, issue_id, consensus, disputes, positions, narrative, opinion_prompt, version, created_at, abuse_flagged'
 const BRIEFING_PUBLIC_COLUMNS = `${BRIEFING_BASE_COLUMNS}, ${PUBLIC_AUTHOR_COLUMNS}${contributorColumn('ct_briefings')}`
 const BRIEFING_ADMIN_COLUMNS = `${BRIEFING_BASE_COLUMNS}, ${PRIVATE_AUTHOR_COLUMNS}${contributorColumn('ct_briefings')}`
+const PUBLIC_BRIEFING_ORDER = 'abuse_flagged IN (0, 1) ORDER BY version DESC LIMIT 1'
 
 export async function getLatestBriefing(db: D1Database, issueId: number): Promise<Briefing | null> {
-  return db.prepare(`SELECT ${BRIEFING_PUBLIC_COLUMNS} FROM ct_briefings WHERE issue_id = ? AND abuse_flagged IN (0, 1) ORDER BY version DESC LIMIT 1`).bind(issueId).first<Briefing>()
+  return db.prepare(`SELECT ${BRIEFING_PUBLIC_COLUMNS} FROM ct_briefings WHERE issue_id = ? AND ${PUBLIC_BRIEFING_ORDER}`).bind(issueId).first<Briefing>()
 }
 
 export async function getLatestBriefingWithAuthor(db: D1Database, issueId: number): Promise<BriefingWithAuthor | null> {
   return db.prepare(`SELECT ${BRIEFING_ADMIN_COLUMNS} FROM ct_briefings WHERE issue_id = ? ORDER BY version DESC LIMIT 1`).bind(issueId).first<BriefingWithAuthor>()
+}
+
+type EmbedByline = {
+  readonly author_name: string | null
+  readonly author_public_id: string | null
+}
+
+export type EmbedIssue = Readonly<Pick<Issue, 'id' | 'title' | 'description' | 'status' | 'is_closed' | 'closure_reason' | 'closure_changed_at' | 'discussion_end_date'>> & EmbedByline
+export type EmbedBriefing = Readonly<Pick<Briefing, 'version' | 'created_at' | 'narrative' | 'consensus' | 'disputes' | 'positions'>> & EmbedByline
+export type EmbedOpinion = Readonly<Pick<Opinion, 'id' | 'summary' | 'created_at'>> & EmbedByline
+
+const EMBED_ISSUE_COLUMNS = `ct_issues.id, title, description, status, is_closed, closure_reason, closure_changed_at, discussion_end_date, ct_issues.author_name${contributorColumn('ct_issues')}`
+const LATEST_PUBLIC_BRIEFING = `SELECT id FROM ct_briefings WHERE issue_id = ct_issues.id AND ${PUBLIC_BRIEFING_ORDER}`
+
+export function getEmbedIssue(db: D1Database, id: number) {
+  return db.prepare(`SELECT ${EMBED_ISSUE_COLUMNS} FROM ct_issues WHERE id = ? AND abuse_flagged = 0`).bind(id).first<EmbedIssue>()
+}
+
+export async function getEmbedBriefing(db: D1Database, id: number): Promise<{ issue: EmbedIssue; briefing: EmbedBriefing | null } | null> {
+  type Row = EmbedIssue &
+    Omit<EmbedBriefing, 'version' | 'created_at' | keyof EmbedByline> & {
+      readonly briefing_version: number | null
+      readonly briefing_created_at: string | null
+      readonly briefing_author_name: string | null
+      readonly briefing_author_public_id: string | null
+    }
+  const row = await db
+    .prepare(`SELECT ${EMBED_ISSUE_COLUMNS}, b.version AS briefing_version, b.created_at AS briefing_created_at,
+       b.narrative, b.consensus, b.disputes, b.positions, b.author_name AS briefing_author_name,
+       (SELECT public_id FROM ct_contributors WHERE user_id = b.author_id) AS briefing_author_public_id
+      FROM ct_issues
+      LEFT JOIN ct_briefings b ON b.id = (${LATEST_PUBLIC_BRIEFING}) AND b.abuse_flagged = 0
+      WHERE ct_issues.id = ? AND ct_issues.abuse_flagged = 0`)
+    .bind(id)
+    .first<Row>()
+  if (!row) return null
+  const { briefing_version, briefing_created_at, briefing_author_name, briefing_author_public_id, narrative, consensus, disputes, positions, ...issue } = row
+  const briefing =
+    briefing_version === null || briefing_created_at === null
+      ? null
+      : { version: briefing_version, created_at: briefing_created_at, narrative, consensus, disputes, positions, author_name: briefing_author_name, author_public_id: briefing_author_public_id }
+  return { issue, briefing }
 }
 
 /** 留白（未提供或只有空白字元）代表沿用上一版，不是清空——見 issue #71。 */
@@ -880,6 +923,14 @@ export async function getOpinionSynthesisSnapshot(db: D1Database, issueId: numbe
       WHERE o.issue_id = ? AND o.abuse_flagged = 0 AND length(o.summary) > 0
       ORDER BY v.opinion_id, v.voter_id LIMIT ?`).bind(issueId, voteLimit + 1),
   ])
+  return synthesisSnapshot(issue, opinions, votes)
+}
+
+function synthesisSnapshot(
+  issue: D1Result<Record<string, unknown>> | undefined,
+  opinions: D1Result<Record<string, unknown>> | undefined,
+  votes: D1Result<Record<string, unknown>> | undefined
+) {
   const sourceVersion = issue?.results[0]?.version
   if (typeof sourceVersion !== 'number') return null
   return {
@@ -897,9 +948,47 @@ export async function getOpinionSynthesisSnapshot(db: D1Database, issueId: numbe
   }
 }
 
+export async function getEmbedSynthesisSnapshot(db: D1Database, issueId: number, opinionLimit: number, voteLimit: number) {
+  // 暫時序號只在這次議題快照中對齊作者與選票；原始帳號識別碼不離開 SQL。
+  const participants = `WITH eligible AS (
+    SELECT id, summary, author_id FROM ct_opinions
+    WHERE issue_id = ? AND abuse_flagged = 0 AND length(summary) > 0 ORDER BY id LIMIT ?
+  ), ballots AS (
+    SELECT v.opinion_id, v.voter_id, v.value FROM eligible o JOIN ct_opinion_votes v ON v.opinion_id = o.id
+    ORDER BY v.opinion_id, v.voter_id LIMIT ?
+  ), accounts AS (
+    SELECT author_id AS account FROM eligible WHERE author_id IS NOT NULL
+    UNION SELECT voter_id FROM ballots
+  ), ordinals AS (
+    SELECT account, printf('%012d', row_number() OVER (ORDER BY account COLLATE BINARY)) AS ordinal FROM accounts
+  )`
+  const [issue, opinions, votes] = await db.batch<Record<string, unknown>>([
+    db.prepare(`SELECT COALESCE(s.version, 0) AS version FROM ct_issues i
+      LEFT JOIN ct_opinion_synthesis_sources s ON s.issue_id = i.id WHERE i.id = ? AND i.abuse_flagged = 0`).bind(issueId),
+    db.prepare(`${participants}
+      SELECT o.id, CASE WHEN length(o.summary) <= 12000 THEN o.summary ELSE '' END AS body, a.ordinal AS authorId
+      FROM eligible o LEFT JOIN ordinals a ON a.account = o.author_id ORDER BY o.id`).bind(issueId, opinionLimit + 1, voteLimit + 1),
+    db.prepare(`${participants}
+      SELECT v.opinion_id AS opinionId, a.ordinal AS voterId, v.value
+      FROM ballots v JOIN ordinals a ON a.account = v.voter_id ORDER BY v.opinion_id, a.ordinal`).bind(issueId, opinionLimit + 1, voteLimit + 1),
+  ])
+  return synthesisSnapshot(issue, opinions, votes)
+}
+
 export async function getOpinionSynthesisIssueId(db: D1Database, opinionId: number): Promise<number | null> {
   const row = await db.prepare('SELECT issue_id FROM ct_opinions WHERE id = ? AND abuse_flagged = 0').bind(opinionId).first<{ issue_id: number }>()
   return row?.issue_id ?? null
+}
+
+export async function getEmbedIssueOpinions(db: D1Database, issueId: number): Promise<{ issue: EmbedIssue; opinions: readonly EmbedOpinion[] } | null> {
+  const [issue, opinions] = await db.batch<EmbedIssue | EmbedOpinion>([
+    db.prepare(`SELECT ${EMBED_ISSUE_COLUMNS} FROM ct_issues WHERE id = ? AND abuse_flagged = 0`).bind(issueId),
+    db.prepare(`SELECT id, summary, created_at, author_name${contributorColumn('ct_opinions')}
+      FROM ct_opinions WHERE issue_id = ? AND abuse_flagged = 0 ORDER BY created_at DESC, id DESC`).bind(issueId),
+  ])
+  const parent = issue?.results[0]
+  if (!parent || !('title' in parent)) return null
+  return { issue: parent, opinions: (opinions?.results ?? []).filter((row): row is EmbedOpinion => 'summary' in row) }
 }
 
 export async function listOpinions(db: D1Database, issueId: number): Promise<Opinion[]> {

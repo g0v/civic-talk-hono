@@ -6,6 +6,8 @@ import AppFooter from '../components/AppFooter.vue'
 import AuthorEmailLink from '../components/AuthorEmailLink.vue'
 import AuthorName from '../components/AuthorName.vue'
 import IssueDeadlineBadge from '../components/IssueDeadlineBadge.vue'
+import IssueEmbedHelp from '../components/IssueEmbedHelp.vue'
+import IssueEmbedReading from '../components/IssueEmbedReading.vue'
 import LongTextContent from '../components/LongTextContent.vue'
 import OpinionVote from '../components/OpinionVote.vue'
 import OpinionDeck from '../components/OpinionDeck.vue'
@@ -16,6 +18,8 @@ import Toast from '../components/Toast.vue'
 import ModerationAppealNotice from '../components/ModerationAppealNotice.vue'
 import MarkdownEditor from '../components/MarkdownEditor.vue'
 import EvidenceSummary from '../components/EvidenceSummary.vue'
+import ReadingMarkdown from '../components/ReadingMarkdown.vue'
+import SourceLicenseLinks from '../components/SourceLicenseLinks.vue'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { briefingMarkdown, copyTextWhenReady, type BriefingMarkdownField } from '../client/clipboard'
 import { useAuth } from '../composables/useAuth'
@@ -24,6 +28,7 @@ import { useSubmitGuard } from '../composables/useSubmitGuard'
 import { useViewerRole } from '../composables/useViewerRole'
 import type { Briefing, Issue, Material, Opinion, OpinionVoteState } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
+import type { EmbedIssueData, EmbedQuery } from '../lib/issueEmbed'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 import {
   parseIssueBriefingSlide,
@@ -44,6 +49,7 @@ import {
 
 const props = defineProps<{
   issueId: number
+  embed?: { readonly data: EmbedIssueData; readonly query: EmbedQuery }
   initialDetail?: {
     issue: Issue
     materials: Material[]
@@ -99,18 +105,7 @@ const carouselI18n = computed(() => ({
   ariaNavigateToSlide: t('issue_carousel_goto'),
   itemXofY: t('issue_carousel_position'),
 }))
-const renderedDescription = computed(() => (issue.value?.abuse_flagged === 3 ? '' : renderSafeMarkdown(issue.value?.description?.trim() ?? '')))
-const renderedBriefing = computed(() => {
-  const current = briefing.value
-  if (!current) return null
-
-  return {
-    narrative: renderSafeMarkdown(current.narrative),
-    consensus: renderSafeMarkdown(current.consensus),
-    disputes: renderSafeMarkdown(current.disputes),
-    positions: renderSafeMarkdown(current.positions),
-  }
-})
+const descriptionMarkdown = computed(() => (issue.value?.abuse_flagged === 3 ? '' : (issue.value?.description?.trim() ?? '')))
 const renderedOpinions = computed(() => new Map(opinions.value.map(opinion => [opinion.id, renderSafeMarkdown(opinion.summary)])))
 const isLongOpinion = (summary: string | null) => [...(summary ?? '')].length > 50
 const opinionPreview = (summary: string | null) => `${[...(summary ?? '')].slice(0, 50).join('')}…`
@@ -489,6 +484,7 @@ async function refreshViewerOpinions() {
 }
 
 onMounted(() => {
+  if (props.embed) return
   void nextTick(handlePopState)
   if (!props.initialDetail) void loadIssue()
   window.addEventListener('popstate', handlePopState)
@@ -496,6 +492,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (props.embed) return
   window.removeEventListener('popstate', handlePopState)
   clearCarouselDragEndListeners()
   if (carouselDragEndFrame !== null) window.cancelAnimationFrame(carouselDragEndFrame)
@@ -807,7 +804,37 @@ async function submitOpinion() {
 </script>
 
 <template>
-  <div :class="{ 'issue-carousel-page': !activeStep }">
+  <div v-if="embed" class="issue-embed page-container space-y-6 py-4 [overflow-wrap:anywhere]">
+    <main class="mx-auto max-w-3xl space-y-6">
+      <header class="space-y-3">
+        <h1 class="m-0 font-serif text-2xl font-bold">{{ embed.data.issue.title }}</h1>
+        <div class="flex flex-wrap gap-2">
+          <StatusBadge :status="embed.data.issue.status" />
+          <IssueDeadlineBadge :end-date="embed.data.issue.discussion_end_date" />
+        </div>
+        <p class="m-0 text-sm text-muted">{{ t('issue_author_label') }}: <AuthorName :name="embed.data.issue.author_name" :public-id="embed.data.issue.author_public_id" target="_top" /></p>
+        <div v-if="embed.data.issue.is_closed === 1 || embed.data.issue.closure_reason" class="space-y-1 rounded-lg bg-vt-bg-2 px-3 py-2 text-sm">
+          <strong>{{ t(embed.data.issue.is_closed === 1 ? 'idx_tab_closed' : 'issue_reopened') }}</strong>
+          <time v-if="embed.data.issue.closure_changed_at" :datetime="embed.data.issue.closure_changed_at" class="ms-2 text-muted">
+            {{ formatDate(embed.data.issue.closure_changed_at, locale) }}
+          </time>
+          <p v-if="embed.data.issue.closure_reason" class="m-0 whitespace-pre-wrap">{{ embed.data.issue.closure_reason }}</p>
+        </div>
+        <ReadingMarkdown v-if="embed.data.issue.description" :source="embed.data.issue.description.trim()" links="text" />
+        <a :href="`/issues/${issueId}`" target="_top" rel="noopener noreferrer" class="btn btn-primary min-h-11 whitespace-normal">
+          {{ t('embed_participate') }}
+        </a>
+      </header>
+      <IssueEmbedReading :issue-id="issueId" :content="embed.data.content" :query="embed.query" />
+    </main>
+    <footer class="mx-auto max-w-3xl border-t border-border pt-3 text-sm">
+      <p class="m-0 text-muted">{{ t('footer_content_license') }}</p>
+      <div class="flex flex-wrap gap-x-4 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:underline [&_a]:underline-offset-4">
+        <SourceLicenseLinks target="_top" />
+      </div>
+    </footer>
+  </div>
+  <div v-else :class="{ 'issue-carousel-page': !activeStep }">
     <AppHeader current="issue" :callback-url="loginCallbackUrl" />
 
     <main class="py-2" :class="{ 'issue-main-carousel': !activeStep }">
@@ -841,9 +868,12 @@ async function submitOpinion() {
               />
               <template v-if="issue.author_email"> <AuthorEmailLink :email="issue.author_email" :name="issue.author_name" /></template>
             </p>
-            <button type="button" class="btn btn-secondary btn-sm mt-3" :class="activeStep === 'comments' ? 'hidden sm:inline-flex' : 'inline-flex'" @click="copyRssUrl">
-              {{ t('issue_rss_subscribe') }}
-            </button>
+            <div class="mt-3 flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center" :class="activeStep === 'comments' ? 'hidden sm:flex' : 'flex'">
+              <button type="button" class="btn btn-secondary btn-sm min-h-11 whitespace-normal" @click="copyRssUrl">
+                {{ t('issue_rss_subscribe') }}
+              </button>
+              <IssueEmbedHelp v-if="issue.abuse_flagged === 0" :issue-id="issueId" />
+            </div>
           </div>
 
           <nav class="issue-briefing-tabs" :aria-label="t('issue_tabs_aria')">
@@ -880,9 +910,9 @@ async function submitOpinion() {
             >
               <Slide :index="0">
                 <article class="issue-briefing-card card w-full">
-                  <div v-if="renderedDescription" class="mb-4">
+                  <div v-if="descriptionMarkdown" class="mb-4">
                     <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('idx_label_desc') }}</h2>
-                    <div class="markdown-content mobile-readable" v-html="renderedDescription" />
+                    <ReadingMarkdown :source="descriptionMarkdown" />
                   </div>
                   <template v-if="!briefing">
                     <div class="alert alert-warn mb-4">{{ t('brief_no_briefing_alert') }}</div>
@@ -904,7 +934,7 @@ async function submitOpinion() {
                   </template>
                   <template v-else>
                     <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('brief_overview') }}</h2>
-                    <div class="markdown-content mobile-readable" v-html="renderedBriefing?.narrative ?? ''" />
+                    <ReadingMarkdown :source="briefing.narrative" />
                     <p v-if="briefing.narrative" class="mt-6 flex">
                       <button
                         type="button"
@@ -925,7 +955,7 @@ async function submitOpinion() {
               <Slide :index="1">
                 <article class="issue-briefing-card card w-full">
                   <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('brief_consensus') }}</h2>
-                  <div v-if="briefing && briefing.abuse_flagged !== 2" class="markdown-content mobile-readable" v-html="renderedBriefing?.consensus ?? ''" />
+                  <ReadingMarkdown v-if="briefing && briefing.abuse_flagged !== 2" :source="briefing.consensus" />
                   <div v-else class="empty">{{ t('brief_no_briefing_alert') }}</div>
                   <p v-if="briefing && briefing.abuse_flagged !== 2 && briefing.consensus" class="mt-6 flex">
                     <button
@@ -946,7 +976,7 @@ async function submitOpinion() {
               <Slide :index="2">
                 <article class="issue-briefing-card card w-full">
                   <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('brief_disputes') }}</h2>
-                  <div v-if="briefing && briefing.abuse_flagged !== 2" class="markdown-content mobile-readable" v-html="renderedBriefing?.disputes ?? ''" />
+                  <ReadingMarkdown v-if="briefing && briefing.abuse_flagged !== 2" :source="briefing.disputes" />
                   <div v-else class="empty">{{ t('brief_no_briefing_alert') }}</div>
                   <p v-if="briefing && briefing.abuse_flagged !== 2 && briefing.disputes" class="mt-6 flex">
                     <button
@@ -967,7 +997,7 @@ async function submitOpinion() {
               <Slide :index="3">
                 <article class="issue-briefing-card card w-full">
                   <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('brief_positions') }}</h2>
-                  <div v-if="briefing && briefing.abuse_flagged !== 2" class="markdown-content mobile-readable" v-html="renderedBriefing?.positions ?? ''" />
+                  <ReadingMarkdown v-if="briefing && briefing.abuse_flagged !== 2" :source="briefing.positions" />
                   <div v-else class="empty">{{ t('brief_no_briefing_alert') }}</div>
                   <template v-if="briefing && briefing.abuse_flagged !== 2">
                     <p class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
