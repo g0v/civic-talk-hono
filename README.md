@@ -82,6 +82,7 @@ vp run dev
 | `/contribute/:id`                                                  | 素材投稿                                                                    |
 | `/about`、`/privacy`、`/terms`                                     | 平台介紹、隱私政策、使用條款                                                |
 | `/faq`                                                             | 常見問答：平台定位、素材補充與創用 CC 授權；五語、單題展開／收合              |
+| `/faq-slides/`                                                     | 常見問答動態簡報：九則問答一幕一題的靜態單檔（`public/faq-slides/index.html`） |
 | `/admin`                                                           | `admin`／`super-admin` 後台；預設使用者回報                                 |
 
 一般 API 入口為 `src/api/`，完整相容守則見 [`AGENTS.md`](./AGENTS.md)：
