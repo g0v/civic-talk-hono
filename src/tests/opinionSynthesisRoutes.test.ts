@@ -138,6 +138,29 @@ afterEach(() => {
 })
 
 describe('公民意見綜整 API 與背景工作', () => {
+  it('手冊的同源報告讀取匿名且不排程，只回仍有效的公開報告', async () => {
+    const s = scenario()
+    const path = '/api/issues/10/opinions/synthesis/report?language=zh-TW'
+    s.db.exec('PRAGMA query_only = ON')
+    const missing = await s.visit(path)
+    expect(missing.status).toBe(200)
+    expect(missing.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(await missing.json()).toBeNull()
+    expect(s.jobs.size).toBe(0)
+    expect(s.run).not.toHaveBeenCalled()
+    s.db.exec('PRAGMA query_only = OFF')
+    await s.visit()
+    await s.execute()
+    s.db.exec('PRAGMA query_only = ON')
+    expect(await (await s.read('synthetic-voter-0', path)).json()).toEqual({ status: 'ready', sections: PAPER, generatedAt: T0.getTime() })
+    expect(await (await s.visit(path.replace('zh-TW', 'fr'))).json()).toBeNull()
+    expect(await (await s.visit(`${path}&language=en`)).json()).toEqual({ error: 'invalid_request' })
+    s.db.exec('PRAGMA query_only = OFF; UPDATE ct_opinions SET abuse_flagged = 1 WHERE id = 11; PRAGMA query_only = ON')
+    expect(await (await s.visit(path)).json()).toBeNull()
+    expect(s.jobs.size).toBe(1)
+    expect(s.run).toHaveBeenCalledTimes(1)
+  })
+
   it('嵌入讀取不補排程；五語只交付已完成且當前有效的報告', async () => {
     for (const language of ['zh-TW', 'en', 'ja', 'de', 'fr'] as const) {
       const s = scenario()

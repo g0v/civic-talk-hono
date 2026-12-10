@@ -958,6 +958,86 @@
     background: color-mix(in srgb, var(--color-vt-bg-2) 55%, transparent);
   }
 }
+@media screen {
+  .issue-booklet article a {
+    color: var(--color-vt-fg-1);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .issue-booklet-section + .issue-booklet-section {
+    margin-block-start: var(--spacing-vt-6);
+    padding-block-start: var(--spacing-vt-6);
+    border-block-start: 1px solid var(--color-vt-border);
+  }
+}
+
+@page issue-booklet {
+  size: A4;
+  margin: 18mm;
+}
+
+@media print {
+  html:has(.issue-booklet-page),
+  body:has(.issue-booklet-page) {
+    color-scheme: light;
+    background: var(--color-vt-white);
+  }
+
+  .issue-booklet-page > :not(main) {
+    display: none !important;
+  }
+
+  .issue-booklet.page-container {
+    page: issue-booklet;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    color: var(--color-vt-black);
+    --color-muted: var(--color-vt-gray-700);
+    --color-vt-fg-2: var(--color-vt-gray-700);
+    --color-vt-border: var(--color-vt-gray-400);
+  }
+
+  .issue-booklet-section + .issue-booklet-section {
+    break-before: page;
+  }
+
+  .issue-booklet :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+
+  .issue-booklet :is(p, li) {
+    orphans: 2;
+    widows: 2;
+  }
+
+  .issue-booklet :is(a, .markdown-content pre) {
+    color: inherit;
+  }
+
+  .issue-booklet a {
+    text-decoration: underline;
+  }
+
+  .issue-booklet .markdown-content :is(pre, table) {
+    overflow: visible;
+    white-space: pre-wrap;
+  }
+
+  .issue-booklet .markdown-content :is(pre, code, th, tbody tr) {
+    background: transparent;
+  }
+
+  .issue-booklet .markdown-content table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    white-space: normal;
+  }
+}
+
 /* 標頭、議題資訊、tabs 與授權列先佔用自然高度，輪播只取剩餘視窗空間。 */
 .issue-carousel-page {
   display: flex;

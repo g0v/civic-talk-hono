@@ -252,6 +252,23 @@ export function scheduleOpinionSynthesisAfterVote(c: Context<{ Bindings: AppBind
 }
 
 export function registerOpinionSynthesisRoute(app: App): void {
+  app.get('/api/issues/:id/opinions/synthesis/report', async c => {
+    c.header('Cache-Control', 'private, no-store')
+    c.header('X-Content-Type-Options', 'nosniff')
+    const rawId = c.req.param('id')
+    const issueId = Number(rawId)
+    const language = c.req.query('language')
+    if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(issueId) || !isLanguage(language) || Object.keys(c.req.queries()).some(key => key !== 'language') || c.req.queries('language')?.length !== 1)
+      return c.json({ error: 'invalid_request' }, 400)
+    // 議題手冊只讀已完成的匿名報告，不因同源讀取而排程。
+    try {
+      const result = await readEmbedOpinionSynthesis(c.env, issueId, language)
+      return c.json(result.status === 'ready' ? result : null)
+    } catch {
+      return c.json({ error: 'service_unavailable' }, 503)
+    }
+  })
+
   app.get('/api/issues/:id/opinions/synthesis', async c => {
     c.header('Cache-Control', 'private, no-store')
     c.header('Vary', 'Cookie')
