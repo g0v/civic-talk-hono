@@ -409,14 +409,8 @@
   .mx-auto {
     margin-inline: auto;
   }
-  .my-0 {
-    margin-block: 0px;
-  }
   .my-1 {
     margin-block: var(--spacing);
-  }
-  .my-2 {
-    margin-block: calc(var(--spacing) * 2);
   }
   .my-3 {
     margin-block: calc(var(--spacing) * 3);
@@ -524,6 +518,10 @@
   .size-5 {
     width: calc(var(--spacing) * 5);
     height: calc(var(--spacing) * 5);
+  }
+  .size-20 {
+    width: calc(var(--spacing) * 20);
+    height: calc(var(--spacing) * 20);
   }
   .h-2 {
     height: calc(var(--spacing) * 2);
@@ -746,6 +744,9 @@
   }
   .list-none {
     list-style-type: none;
+  }
+  .break-inside-avoid {
+    break-inside: avoid;
   }
   .grid-cols-1 {
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -3141,11 +3142,21 @@
     padding: 0;
     color: var(--color-vt-black);
     --color-muted: var(--color-vt-gray-700);
+    --color-vt-fg-1: var(--color-vt-black);
+    --color-vt-bg-2: var(--color-vt-gray-100);
     --color-vt-fg-2: var(--color-vt-gray-700);
     --color-vt-border: var(--color-vt-gray-400);
   }
-  .issue-booklet-section + .issue-booklet-section {
+  section.issue-booklet-section + .issue-booklet-section {
     break-before: page;
+  }
+  header.issue-booklet-section {
+    break-after: avoid;
+    margin-block-end: var(--spacing-vt-6);
+  }
+  .issue-booklet figure {
+    break-inside: avoid;
+    print-color-adjust: exact;
   }
   .issue-booklet-cover-with-qr {
     position: relative;

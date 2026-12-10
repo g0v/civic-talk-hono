@@ -1000,12 +1000,24 @@
     padding: 0;
     color: var(--color-vt-black);
     --color-muted: var(--color-vt-gray-700);
+    --color-vt-fg-1: var(--color-vt-black);
+    --color-vt-bg-2: var(--color-vt-gray-100);
     --color-vt-fg-2: var(--color-vt-gray-700);
     --color-vt-border: var(--color-vt-gray-400);
   }
 
-  .issue-booklet-section + .issue-booklet-section {
+  section.issue-booklet-section + .issue-booklet-section {
     break-before: page;
+  }
+
+  header.issue-booklet-section {
+    break-after: avoid;
+    margin-block-end: var(--spacing-vt-6);
+  }
+
+  .issue-booklet figure {
+    break-inside: avoid;
+    print-color-adjust: exact;
   }
 
   .issue-booklet-cover-with-qr {

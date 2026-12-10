@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { renderSVG } from 'uqr'
 import type { Briefing, Issue } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
 import { bookletBriefingSections } from '../lib/issueBooklet'
-import type { EmbedOpinionSynthesis } from '../opinions/synthesis'
 import AuthorName from './AuthorName.vue'
+import OpinionSynthesis from './OpinionSynthesis.vue'
 import ReadingMarkdown from './ReadingMarkdown.vue'
 
 const props = defineProps<{
@@ -24,46 +24,11 @@ const issueQrSrc = computed(() =>
     ? `data:image/svg+xml,${encodeURIComponent(renderSVG(issueUrl.value, { border: 4, pixelSize: 1, ecc: 'M' }))}`
     : null
 )
-type ReadyReport = Extract<EmbedOpinionSynthesis, { status: 'ready' }>
-const report = ref<ReadyReport | 'loading' | 'error' | null>(props.reportEnabled ? 'loading' : null)
-const reportAttempt = ref(0)
-const reportLabels = {
-  common_ground: 'opinion_synthesis_common_ground',
-  tensions: 'opinion_synthesis_tensions',
-  group_perspectives: 'opinion_synthesis_group_perspectives',
-} as const
-
-onMounted(() => {
-  watch(
-    [() => props.issue.id, locale, () => props.reportEnabled, reportAttempt],
-    async ([id, language, enabled], _, onCleanup) => {
-      if (!enabled) {
-        report.value = null
-        return
-      }
-      let current = true
-      onCleanup(() => {
-        current = false
-      })
-      report.value = 'loading'
-      try {
-        const response = await fetch(`/api/issues/${id}/opinions/synthesis/report?${new URLSearchParams({ language })}`, {
-          credentials: 'omit',
-          signal: AbortSignal.timeout(10_000),
-        })
-        if (!response.ok) throw new Error('Unable to load the public synthesis report')
-        const result = (await response.json()) as ReadyReport | null
-        if (current) report.value = result
-      } catch {
-        if (current) report.value = 'error'
-      }
-    },
-    { immediate: true }
-  )
-})
+const reportLoading = ref(true)
+const waitingForReport = computed(() => Boolean(props.reportEnabled && reportLoading.value))
 
 function printBooklet() {
-  if (props.canPrint && report.value !== 'loading') window.print()
+  if (props.canPrint && !waitingForReport.value) window.print()
 }
 </script>
 
@@ -79,9 +44,9 @@ function printBooklet() {
         <button
           type="button"
           class="btn btn-primary min-h-11 whitespace-normal"
-          :disabled="!canPrint || report === 'loading'"
+          :disabled="!canPrint || waitingForReport"
           :title="canPrint ? undefined : t('issue_booklet_requires_briefing')"
-          :aria-describedby="!canPrint || report === 'loading' ? 'issue-booklet-status' : undefined"
+          :aria-describedby="!canPrint || waitingForReport ? 'issue-booklet-status' : undefined"
           @click="printBooklet"
         >
           {{ t('issue_booklet_print') }}
@@ -89,15 +54,11 @@ function printBooklet() {
       </div>
     </div>
     <p v-if="!canPrint" id="issue-booklet-status" class="alert alert-warn mb-6 print:hidden">{{ t('issue_booklet_requires_briefing') }}</p>
-    <p v-if="report === 'loading'" :id="canPrint ? 'issue-booklet-status' : undefined" class="mb-6 text-sm text-muted print:hidden" role="status">{{ t('loading') }}</p>
-    <div v-else-if="report === 'error'" class="mb-6 flex flex-wrap items-center gap-3 text-sm print:hidden">
-      <p class="m-0" role="status">{{ t('issue_booklet_report_error') }}</p>
-      <button type="button" class="btn btn-secondary min-h-11 whitespace-normal" @click="reportAttempt++">{{ t('feedback_retry') }}</button>
-    </div>
+    <p v-if="waitingForReport" :id="canPrint ? 'issue-booklet-status' : undefined" class="mb-6 text-sm text-muted print:hidden" role="status">{{ t('loading') }}</p>
 
     <article :class="{ 'print:hidden': !canPrint }">
       <header class="issue-booklet-section" :class="{ 'issue-booklet-cover-with-qr': issueQrSrc }">
-        <p class="mb-2 text-sm text-muted">{{ t('issue_booklet_title') }}</p>
+        <p class="mb-2 text-sm text-muted print:hidden">{{ t('issue_booklet_title') }}</p>
         <h1 id="issue-booklet-heading" tabindex="-1" class="m-0 font-serif text-3xl font-bold">
           {{ issue.abuse_flagged === 0 ? issue.title : t('moderation_hidden_placeholder') }}
         </h1>
@@ -125,24 +86,9 @@ function printBooklet() {
           <template v-if="briefing.author_name"> · {{ t('brief_author_label') }}：<AuthorName :name="briefing.author_name" :public-id="briefing.author_public_id" /></template>
         </p>
       </section>
-      <section v-if="report && report !== 'loading' && report !== 'error'" class="issue-booklet-section">
+      <section v-if="reportEnabled" class="issue-booklet-section">
         <h2 class="mt-0 mb-4 font-serif text-2xl">{{ t('issue_booklet_report') }}</h2>
-        <p class="my-0 text-sm text-muted">{{ t('opinion_synthesis_report_notice') }}</p>
-        <p class="mt-2 mb-4 text-sm text-muted">
-          {{ t('brief_updated') }}
-          <time :datetime="new Date(report.generatedAt).toISOString()">{{ formatDate(new Date(report.generatedAt).toISOString(), locale) }}</time>
-        </p>
-        <div v-for="section in report.sections" :key="section.kind" class="mt-4">
-          <h3 class="my-2 font-serif text-lg">{{ t(reportLabels[section.kind]) }}</h3>
-          <p class="my-2 whitespace-pre-wrap">{{ section.text }}</p>
-          <ul class="m-0 flex list-none flex-wrap gap-x-4 p-0 text-sm">
-            <li v-for="id in section.opinionIds" :key="id">
-              <a :href="`/issues/${issue.id}/comment/${id}`" class="inline-flex min-h-11 items-center underline underline-offset-4 print:min-h-0">
-                {{ t('opinion_synthesis_citation', { id }) }}
-              </a>
-            </li>
-          </ul>
-        </div>
+        <OpinionSynthesis :issue-id="issue.id" booklet @loading="reportLoading = $event" />
       </section>
     </article>
   </main>
