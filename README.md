@@ -86,7 +86,7 @@ vp run dev
 
 一般 API 入口為 `src/api/`，完整相容守則見 [`AGENTS.md`](./AGENTS.md)：
 
-- **議題手冊**：從志願者的「行動」開啟，也可直接分享 `/issues/:id?step=booklet`，不需登入。公開說明、共識、爭點及立場地圖齊備後，可用瀏覽器列印或另存 PDF。`GET /api/issues/:id/opinions/synthesis/report?language=…` 只讀取目前語言的已完成公開報告，不排程或生成報告。
+- **議題手冊**：從志願者的「行動」開啟，也可直接分享 `/issues/:id?step=booklet`，不需登入。公開說明、共識、爭點及立場地圖齊備後，可用瀏覽器列印或另存 PDF。預設在封面右下角印出可掃描的 QR code；可取消勾選，網址一律指向正式站 `https://civic.vtaiwan.tw/issues/<議題 ID>`。`GET /api/issues/:id/opinions/synthesis/report?language=…` 只讀取目前語言的已完成公開報告，不排程或生成報告。
 - `/api/auth/*`、`GET /api/me`：登入與身分；本站不開 Auth 成員管理端點。
 - `GET/POST /api/issues`、`PUT /api/issues/:id`：列表／新增／管理員編輯。`tags: string[]` 在新增時省略為空；編輯時省略保留、`[]` 清除。列表仍包含進行中及已結案議題。
 - `PATCH /api/issues/:id/closure`：管理員送 `{ "closed": true, "reason": "公開理由" }`；trim 後理由 1–1,000 code points，衝突 409，不自動反轉或重送。

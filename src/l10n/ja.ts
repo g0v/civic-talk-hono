@@ -266,6 +266,8 @@ Civic Talk は、誰もが使える幅広い傾聴のためのプラットフォ
   issue_booklet_title: '議題冊子を印刷',
   issue_booklet_back: 'ボランティアのアクションに戻る',
   issue_booklet_print: '印刷／PDFとして保存',
+  issue_booklet_include_qr: '表紙に議題のQRコードを付ける',
+  issue_booklet_qr_invitation: 'Civic Talkで議論に参加する',
   issue_booklet_narrative: '議題の解説',
   issue_booklet_report: '意見の取りまとめ報告書',
   issue_booklet_requires_briefing: '冊子を印刷する前に、取りまとめと解説ページを作成してください。',

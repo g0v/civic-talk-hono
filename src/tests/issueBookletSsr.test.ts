@@ -59,6 +59,14 @@ describe('public issue booklet SSR (#268)', () => {
     expect(markup).not.toContain(t('issue_booklet_report'))
   })
 
+  it('defaults to a checked cover QR option and links the cover to the production issue', async () => {
+    const markup = await renderBooklet(briefing)
+
+    expect(markup).toMatch(/<input\b(?=[^>]*\btype="checkbox")(?=[^>]*\bchecked\b)[^>]*>/)
+    expect(markup).toMatch(/<a\b[^>]*href="https:\/\/civic\.vtaiwan\.tw\/issues\/42"[^>]*>[\s\S]*?<img\b[^>]*src="data:image\/svg\+xml,/)
+    expect(await renderBooklet(null)).not.toContain('data:image/svg+xml,')
+  })
+
   it.each(['narrative', 'consensus', 'disputes', 'positions'] as const)('disables printing and shows a return control when %s alone is missing', async field => {
     const markup = await renderBooklet({ ...briefing, [field]: ' \n ' })
 

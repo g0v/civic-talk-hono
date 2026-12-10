@@ -267,6 +267,8 @@ Une fois la discussion terminée, il n’est plus possible de modifier la descri
   issue_booklet_title: 'Imprimer le livret du sujet',
   issue_booklet_back: 'Retour aux actions bénévoles',
   issue_booklet_print: 'Imprimer ou enregistrer en PDF',
+  issue_booklet_include_qr: 'Ajouter le code QR sur la couverture',
+  issue_booklet_qr_invitation: 'Participer à la discussion sur Civic Talk',
   issue_booklet_narrative: 'Présentation détaillée du sujet',
   issue_booklet_report: 'Rapport de synthèse des avis',
   issue_booklet_requires_briefing: 'Créez d’abord la synthèse et la fiche de présentation avant d’imprimer le livret.',

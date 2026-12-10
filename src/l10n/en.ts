@@ -265,6 +265,8 @@ After the deadline, the issue description can no longer be changed, and particip
   issue_booklet_title: 'Print issue booklet',
   issue_booklet_back: 'Back to volunteer actions',
   issue_booklet_print: 'Print or save as PDF',
+  issue_booklet_include_qr: 'Include a QR code on the cover',
+  issue_booklet_qr_invitation: 'Join the discussion on Civic Talk',
   issue_booklet_narrative: 'Issue briefing',
   issue_booklet_report: 'Opinion synthesis report',
   issue_booklet_requires_briefing: 'Create the synthesis and the briefing before printing the booklet.',

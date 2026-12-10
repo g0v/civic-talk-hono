@@ -273,6 +273,8 @@ Nach Ablauf der Frist lässt sich die Beschreibung nicht mehr ändern. Es könne
   issue_booklet_title: 'Themenheft drucken',
   issue_booklet_back: 'Zurück zu den Aktionen für Freiwillige',
   issue_booklet_print: 'Drucken oder als PDF speichern',
+  issue_booklet_include_qr: 'QR-Code auf dem Titelblatt hinzufügen',
+  issue_booklet_qr_invitation: 'Auf Civic Talk mitdiskutieren',
   issue_booklet_narrative: 'Erläuterung des Themas',
   issue_booklet_report: 'Bericht zur Auswertung der Stellungnahmen',
   issue_booklet_requires_briefing: 'Bitte erstellen Sie zuerst die Zusammenfassung und die Erläuterung zum Thema, bevor Sie das Heft drucken.',

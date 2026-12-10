@@ -517,6 +517,10 @@
   .inline-flex {
     display: inline-flex;
   }
+  .size-4 {
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 4);
+  }
   .size-5 {
     width: calc(var(--spacing) * 5);
     height: calc(var(--spacing) * 5);
@@ -834,6 +838,9 @@
     --tw-space-y-reverse: 0;
     margin-block-start: calc(calc(var(--spacing) * 12) * var(--tw-space-y-reverse));
     margin-block-end: calc(calc(var(--spacing) * 12) * calc(1 - var(--tw-space-y-reverse)));
+  }
+  .gap-x-2 {
+    column-gap: calc(var(--spacing) * 2);
   }
   .gap-x-3 {
     column-gap: calc(var(--spacing) * 3);
@@ -1484,6 +1491,9 @@
   .underline-offset-4 {
     text-underline-offset: 4px;
   }
+  .accent-vt-democratic-red {
+    accent-color: var(--color-vt-democratic-red);
+  }
   .opacity-50 {
     opacity: 50%;
   }
@@ -1917,6 +1927,9 @@
       --tw-space-y-reverse: 0;
       margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
       margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
+    }
+    .sm\:gap-x-4 {
+      column-gap: calc(var(--spacing) * 4);
     }
     .sm\:justify-self-stretch {
       justify-self: stretch;
@@ -3094,6 +3107,9 @@
   }
 }
 @media screen {
+  .issue-booklet .issue-booklet-cover-qr {
+    display: none;
+  }
   .issue-booklet article a {
     color: var(--color-vt-fg-1);
     text-decoration: underline;
@@ -3130,6 +3146,29 @@
   }
   .issue-booklet-section + .issue-booklet-section {
     break-before: page;
+  }
+  .issue-booklet-cover-with-qr {
+    position: relative;
+    padding-inline-end: 58mm;
+  }
+  .issue-booklet a.issue-booklet-cover-qr {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    block-size: 260mm;
+    inline-size: 54mm;
+    text-align: center;
+    text-wrap: balance;
+    text-decoration: none;
+    font-size: var(--text-vt-sm);
+  }
+  .issue-booklet-cover-qr img {
+    inline-size: 32mm;
+    block-size: 32mm;
   }
   .issue-booklet :is(h1, h2, h3, h4, h5, h6) {
     break-after: avoid;
