@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { renderSVG } from 'uqr'
 import { useAuth } from '../composables/useAuth'
-import { useI18n } from '../l10n'
+import { formatDate, useI18n } from '../l10n'
 
-const props = defineProps<{ readonly issueId: number; readonly discussionEnded?: boolean }>()
-const emit = defineEmits<{ vote: []; compose: [] }>()
+const props = defineProps<{ readonly issueId: number; readonly discussionEnded?: boolean; readonly booklet?: boolean }>()
+const emit = defineEmits<{ vote: []; compose: []; loading: [boolean] }>()
 const { t, locale } = useI18n()
 const { authState, session } = useAuth()
-const viewerId = computed(() => (authState.value === 'signed-in' ? session.value?.user.id : undefined))
+const viewerId = computed(() => (!props.booklet && authState.value === 'signed-in' ? session.value?.user.id : undefined))
 
 const statusKeys = {
   insufficient: 'opinion_synthesis_insufficient',
@@ -106,8 +107,26 @@ const failed = ref(false)
 const aggregate = computed(() => result.value?.status === 'unclustered')
 const myGroup = computed(() => {
   const current = result.value
-  if (!viewerId.value || current?.status !== 'clustered') return null
+  if (props.booklet || !viewerId.value || current?.status !== 'clustered') return null
   return current.groups.find(group => group.id === current.myGroup)?.id ?? null
+})
+
+function opinionUrl(id: number): string {
+  return `${props.booklet ? 'https://civic.vtaiwan.tw' : ''}/issues/${props.issueId}/comment/${id}`
+}
+
+const opinionQrSources = computed(() => {
+  const sources = new Map<number, string>()
+  const current = result.value
+  if (!props.booklet || !current) return sources
+  function add(id: number) {
+    if (!sources.has(id)) sources.set(id, `data:image/svg+xml,${encodeURIComponent(renderSVG(opinionUrl(id), { border: 4, pixelSize: 1, ecc: 'M' }))}`)
+  }
+  for (const item of current.statistics) add(item.opinionId)
+  for (const section of current.report?.sections ?? []) {
+    for (const id of section.opinionIds) add(id)
+  }
+  return sources
 })
 
 const opinionSlots = [
@@ -153,38 +172,49 @@ const mapGroups = computed(() => {
   }))
 })
 
-watch([mounted, () => props.issueId, locale, authState, viewerId, retry], ([active, issueId, language, auth], _, onCleanup) => {
+watch([mounted, () => props.issueId, locale, () => props.booklet, () => (props.booklet ? undefined : authState.value), viewerId, retry], ([active, issueId, language, booklet, auth], _, onCleanup) => {
   result.value = null
   failed.value = false
-  if (!active || auth === 'loading') return
+  if (!active || (!booklet && auth === 'loading')) return
 
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
+  let loading = false
+  function setLoading(value: boolean) {
+    if (loading === value) return
+    loading = value
+    emit('loading', value)
+  }
   onCleanup(() => {
     controller.abort()
     clearTimeout(timer)
+    setLoading(false)
   })
 
   async function load(remainingPolls: number) {
-    let payload: unknown
+    setLoading(true)
     try {
-      const response = await fetch(`/api/issues/${issueId}/opinions/synthesis?language=${language}`, {
-        credentials: 'same-origin',
+      const endpoint = booklet ? 'synthesis/report' : 'synthesis'
+      const response = await fetch(`/api/issues/${issueId}/opinions/${endpoint}?language=${language}${booklet ? '&include=statistics' : ''}`, {
+        credentials: booklet ? 'omit' : 'same-origin',
         cache: 'no-store',
-        signal: controller.signal,
+        signal: booklet ? AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) : controller.signal,
       })
-      payload = response.ok ? await response.json() : null
-    } catch (error) {
-      if (!(error instanceof Error)) throw error
-    }
-    if (controller.signal.aborted) return
-    if (!isSynthesis(payload)) {
-      if (!result.value) failed.value = true
-      return
-    }
-    result.value = payload
-    if (payload.reportStatus === 'pending' && remainingPolls > 0) {
-      timer = setTimeout(() => void load(remainingPolls - 1), 4000)
+      const payload: unknown = response.ok ? await response.json() : null
+      if (controller.signal.aborted) return
+      if (!isSynthesis(payload)) {
+        if (!result.value) failed.value = true
+        return
+      }
+      result.value = payload
+      if (!booklet && payload.reportStatus === 'pending' && remainingPolls > 0) {
+        timer = setTimeout(() => void load(remainingPolls - 1), 4000)
+      }
+    } catch {
+      if (!controller.signal.aborted && !result.value) failed.value = true
+    } finally {
+      // 已取消的請求由 cleanup 結束，不得解除下一個請求的載入狀態。
+      if (!controller.signal.aborted) setLoading(false)
     }
   }
 
@@ -201,7 +231,7 @@ onMounted(() => {
     <h3 id="opinion-synthesis-title" class="m-0 font-serif text-lg">{{ t('opinion_synthesis_view') }}</h3>
     <div v-if="failed" class="space-y-2">
       <p role="alert">{{ t('opinion_synthesis_load_error') }}</p>
-      <button type="button" class="btn btn-secondary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4" @click="retry++">
+      <button type="button" class="btn btn-secondary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4" :class="{ 'print:hidden': booklet }" @click="retry++">
         {{ t('op_card_retry') }}
       </button>
     </div>
@@ -213,7 +243,7 @@ onMounted(() => {
           {{ t('opinion_synthesis_progress', { count: result.qualifiedParticipants, votes: result.votesRequired }) }}
         </p>
       </div>
-      <div v-if="result.status === 'insufficient' || result.status === 'unclustered'" class="flex flex-wrap gap-2">
+      <div v-if="!booklet && (result.status === 'insufficient' || result.status === 'unclustered')" class="flex flex-wrap gap-2">
         <button
           v-if="result.votesRequired > 0"
           type="button"
@@ -284,10 +314,12 @@ onMounted(() => {
                 </li>
               </ul>
               <a
-                :href="`/issues/${issueId}/comment/${item.opinionId}`"
-                class="inline-flex min-h-11 items-center text-vt-fg-1 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                :href="opinionUrl(item.opinionId)"
+                class="inline-flex min-h-11 items-center gap-2 text-vt-fg-1 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 print:min-h-0"
+                :class="{ 'break-inside-avoid': booklet }"
               >
                 {{ t('opinion_synthesis_citation', { id: item.opinionId }) }}
+                <img v-if="booklet" :src="opinionQrSources.get(item.opinionId)" alt="" class="size-20 shrink-0" />
               </a>
             </li>
           </ul>
@@ -297,16 +329,22 @@ onMounted(() => {
           <h4 id="opinion-synthesis-report" class="m-0 font-serif text-base">{{ t('opinion_synthesis_report') }}</h4>
           <p class="m-0 text-sm text-vt-fg-2">{{ t(aggregate ? 'opinion_synthesis_aggregate_report_notice' : 'opinion_synthesis_report_notice') }}</p>
           <template v-if="result.reportStatus === 'ready' && result.report?.sections.length">
+            <p v-if="booklet" class="m-0 text-sm text-vt-fg-2">
+              {{ t('brief_updated') }}
+              <time :datetime="new Date(result.report.generatedAt).toISOString()">{{ formatDate(new Date(result.report.generatedAt).toISOString(), locale) }}</time>
+            </p>
             <div v-for="section in result.report.sections" :key="section.kind" class="space-y-2 border-t border-vt-border pt-3">
               <h5 class="m-0 font-medium">{{ t(aggregate && section.kind === 'common_ground' ? 'opinion_synthesis_aggregate_report_heading' : sectionKeys[section.kind]) }}</h5>
               <p class="m-0 whitespace-pre-wrap">{{ section.text }}</p>
               <ul class="m-0 flex list-none flex-wrap gap-x-4 p-0">
                 <li v-for="id in section.opinionIds" :key="id">
                   <a
-                    :href="`/issues/${issueId}/comment/${id}`"
-                    class="inline-flex min-h-11 items-center text-vt-fg-1 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                    :href="opinionUrl(id)"
+                    class="inline-flex min-h-11 items-center gap-2 text-vt-fg-1 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 print:min-h-0"
+                    :class="{ 'break-inside-avoid': booklet }"
                   >
                     {{ t('opinion_synthesis_citation', { id }) }}
+                    <img v-if="booklet" :src="opinionQrSources.get(id)" alt="" class="size-20 shrink-0" />
                   </a>
                 </li>
               </ul>
@@ -317,6 +355,6 @@ onMounted(() => {
       </template>
     </template>
 
-    <p class="m-0 border-t border-vt-border pt-4 text-sm text-vt-fg-2">{{ t('opinion_synthesis_privacy') }}</p>
+    <p v-if="!booklet" class="m-0 border-t border-vt-border pt-4 text-sm text-vt-fg-2">{{ t('opinion_synthesis_privacy') }}</p>
   </section>
 </template>

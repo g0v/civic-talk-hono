@@ -1,6 +1,6 @@
-export type IssueStep = 'comments' | 'materials' | 'volunteer'
+export type IssueStep = 'comments' | 'materials' | 'volunteer' | 'booklet'
 
-const ISSUE_STEPS: readonly IssueStep[] = ['comments', 'materials', 'volunteer']
+const ISSUE_STEPS: readonly IssueStep[] = ['comments', 'materials', 'volunteer', 'booklet']
 export type IssueCommentAction = 'start' | 'commit' | 'celebrate' | 'ai_help' | 'browse'
 export type IssueCommentView = 'card' | 'list' | 'synthesis'
 
