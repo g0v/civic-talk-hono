@@ -258,10 +258,29 @@ export function registerOpinionSynthesisRoute(app: App): void {
     const rawId = c.req.param('id')
     const issueId = Number(rawId)
     const language = c.req.query('language')
-    if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(issueId) || !isLanguage(language) || Object.keys(c.req.queries()).some(key => key !== 'language') || c.req.queries('language')?.length !== 1)
+    const include = c.req.query('include')
+    if (
+      !/^[1-9]\d*$/.test(rawId) ||
+      !Number.isSafeInteger(issueId) ||
+      !isLanguage(language) ||
+      Object.keys(c.req.queries()).some(key => key !== 'language' && key !== 'include') ||
+      c.req.queries('language')?.length !== 1 ||
+      (include !== undefined && (include !== 'statistics' || c.req.queries('include')?.length !== 1))
+    )
       return c.json({ error: 'invalid_request' }, 400)
-    // 議題手冊只讀已完成的匿名報告，不因同源讀取而排程。
+    // 議題手冊只讀匿名統計與現成報告，不因同源讀取而排程。
     try {
+      if (include === 'statistics') {
+        if (!opinionSynthesisEnabled(c.env)) return c.json(null)
+        const analysis = analyzeSnapshot(await getEmbedSynthesisSnapshot(c.env.DB, issueId, MAX_OPINIONS, MAX_VOTES), null)
+        if (!analysis) return c.json(null)
+        const { evidence, sourceVersion, ...projection } = analysis
+        const result = await reportFor({ mode: 'read', env: c.env }, issueId, language, evidence, sourceVersion)
+        // 即使沒有 AI 報告，統計仍須在交付前重驗；比較完整分析避免漏掉未送模型的證據或群組變動。
+        const current = analyzeSnapshot(await getEmbedSynthesisSnapshot(c.env.DB, issueId, MAX_OPINIONS, MAX_VOTES), null)
+        if (!current || JSON.stringify(current) !== JSON.stringify(analysis)) return c.json(null)
+        return c.json({ ...projection, statistics: evidence.slice(0, 16), ...result })
+      }
       const result = await readEmbedOpinionSynthesis(c.env, issueId, language)
       return c.json(result.status === 'ready' ? result : null)
     } catch {
