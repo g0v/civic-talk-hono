@@ -67,11 +67,11 @@ Git history 另含 Cursor、Codex 與 Claude 的 co-author／session 標記；�
 
 ## npm 依賴
 
-[`licensing-dependencies.tsv`](./licensing-dependencies.tsv) 逐筆記錄 lockfile 的 **357** 個非 root entries（2026-12-10，#268 增加 `uqr@0.1.2`，僅新增 1 個 MIT entry，沒有間接依賴）：路徑、版本、license metadata、dev／devOptional／optional 標記及 resolved URL（lockfile 未提供時記為 `UNSPECIFIED`）。使用 `node scripts/licensing-dependencies.mjs` 重產，`node scripts/licensing-dependencies.mjs --check` 驗證；CI 執行一致性查核。這是 metadata 盤點，**不是逐一檢查完整著作權 notices 或所有發布產物的法律清單**，也不依 flags 就宣稱某個套件不會進入部署。
+[`licensing-dependencies.tsv`](./licensing-dependencies.tsv) 逐筆記錄 lockfile 的 **359** 個非 root entries（2026-12-11，Vite+ `1.5.1`／`ws@8.23.0` 安全修補，相較 #268 盤點淨增加 2 個 MIT entries；直接 runtime dependencies 不變）：路徑、版本、license metadata、dev／devOptional／optional 標記及 resolved URL（lockfile 未提供時記為 `UNSPECIFIED`）。使用 `node scripts/licensing-dependencies.mjs` 重產，`node scripts/licensing-dependencies.mjs --check` 驗證；CI 執行一致性查核。這是 metadata 盤點，**不是逐一檢查完整著作權 notices 或所有發布產物的法律清單**，也不依 flags 就宣稱某個套件不會進入部署。
 
 | License metadata（原樣保留）             | Entries |
 | ---------------------------------------- | ------: |
-| MIT                                      |     275 |
+| MIT                                      |     277 |
 | MIT OR Apache-2.0                        |       4 |
 | Apache-2.0                               |      29 |
 | LGPL-3.0-or-later                        |      10 |

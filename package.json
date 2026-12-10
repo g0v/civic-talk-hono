@@ -37,8 +37,8 @@
     "@vue/compiler-sfc": "^3.5.42",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.6.0",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-    "vite-plus": "1.4.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
+    "vite-plus": "1.5.1",
     "wrangler": "^4.83.0"
   },
   "overrides": {
@@ -50,7 +50,8 @@
       "workerd": "1.20261014.1"
     },
     "tinypool": "2.1.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
+    "ws": "8.23.0"
   },
   "devEngines": {
     "packageManager": {
