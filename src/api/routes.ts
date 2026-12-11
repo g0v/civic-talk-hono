@@ -309,10 +309,14 @@ export function registerApiRoutes(app: App): void {
       onError: c => c.json({ status: 'error', error: 'PAYLOAD_TOO_LARGE', message: '請求內容過大。' }, 413, { 'Cache-Control': 'no-store' }),
     }),
     async c => {
-      const input = await c.req.json<{ text?: unknown }>().catch(() => null)
+      const input = await c.req.json<{ text?: unknown; url?: unknown }>().catch(() => null)
       const text = typeof input?.text === 'string' ? normalizeMaterialContent(input.text) : ''
       if (!text || isMaterialContentTooLong(text)) {
         return c.json({ status: 'error', error: 'INVALID_INPUT', message: `text 必填且不得超過 ${MATERIAL_CONTENT_MAX_CHARS} 字。` }, 400, { 'Cache-Control': 'no-store' })
+      }
+      const url = input?.url
+      if (url !== undefined && typeof url !== 'string') {
+        return c.json({ status: 'error', error: 'INVALID_INPUT', message: 'url 選填且須為公開 HTTP／HTTPS 網址。' }, 400, { 'Cache-Control': 'no-store' })
       }
 
       try {
@@ -322,7 +326,8 @@ export function registerApiRoutes(app: App): void {
             Accept: 'application/json',
             'Content-Type': c.req.header('Content-Type') || 'application/json',
           },
-          body: JSON.stringify({ ...input, text }),
+          // 核心只讀 text 與 url；不重編碼其餘欄位，以免轉送後超過核心的 byte 上限。
+          body: JSON.stringify({ text, url }),
           redirect: 'manual',
           signal: c.req.raw.signal,
         })

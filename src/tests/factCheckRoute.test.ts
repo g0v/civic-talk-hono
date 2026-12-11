@@ -151,6 +151,30 @@ describe('POST /api/fact-check', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('核心不使用的 JSON 欄位不會讓合格的查核請求在轉送後超過位元組上限', async () => {
+    authContext.current = signedInUser()
+    // 指數縮寫在重新序列化後會展開；原始 JSON 仍小於核心的 128,000 bytes。
+    const body = `{"text":"主張","extra":[${'1e10,'.repeat(15_000)}0]}`
+    const fetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const bytes = await new Response(init?.body).arrayBuffer()
+      return bytes.byteLength > 128_000 ? Response.json({ error: 'PAYLOAD_TOO_LARGE' }, { status: 413 }) : Response.json({ status: 'completed' })
+    }
+    const response = await testApp().request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, { FACT_CHECK_CORE: { fetch } })
+
+    expect(response.status).toBe(200)
+  })
+
+  it('非字串的來源網址在重新編碼與轉送前回 400', async () => {
+    authContext.current = signedInUser()
+    const body = JSON.stringify({ text: '主張', url: ['https://example.com'] })
+    const fetch = vi.fn(async () => Response.json({ error: 'INVALID_INPUT' }, { status: 400 }))
+    const response = await testApp().request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, { FACT_CHECK_CORE: { fetch } })
+
+    expect(response.status).toBe(400)
+    await expect(response.json()).resolves.toMatchObject({ error: 'INVALID_INPUT' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('Service Binding 故障時回可辨識的 503，且不快取', async () => {
     authContext.current = signedInUser()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
