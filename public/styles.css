@@ -7,6 +7,7 @@
     --font-serif: var(--font-vt-serif);
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
       "Courier New", monospace;
+    --color-red-400: oklch(70.4% 0.191 22.216);
     --color-red-600: oklch(57.7% 0.245 27.325);
     --color-amber-100: oklch(96.2% 0.059 95.617);
     --color-amber-200: oklch(92.4% 0.12 95.746);
@@ -2107,8 +2108,14 @@
       stroke: color-mix(in oklab, var(--color-vt-wheat-yellow) 35%, transparent);
     }
   }
+  .dark\:text-amber:where(.dark, .dark *) {
+    color: var(--color-amber);
+  }
   .dark\:text-amber-200:where(.dark, .dark *) {
     color: var(--color-amber-200);
+  }
+  .dark\:text-red-400:where(.dark, .dark *) {
+    color: var(--color-red-400);
   }
   .dark\:text-vt-fg-1:where(.dark, .dark *) {
     color: var(--color-vt-fg-1);

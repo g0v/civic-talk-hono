@@ -705,7 +705,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   contrib_stance_con: 'Con',
   contrib_stance_neutral: 'Neutral / academic',
   contrib_label_content: 'Content or summary',
-  contrib_hint_content: 'Paste full text only if licensed; otherwise use a summary',
+  contrib_hint_content: 'You can enter up to {limit} characters. Paste the full text only if the license allows it. If you’re unsure, use a summary.',
   contrib_ph_content: 'Paste licensed full text, fair-use excerpt, or your own summary…',
   contrib_license: 'I confirm I have checked the license, terms, or fair-use scope; if unclear, I am submitting a summary rather than unauthorized full text.',
   contrib_submit: '✅ Submit Material',

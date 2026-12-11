@@ -738,7 +738,7 @@ Prüfe zuerst die Lizenz oder die Nutzungsbedingungen der Quelle. Entscheide dan
   contrib_stance_con: 'Dagegen',
   contrib_stance_neutral: 'Neutral / wissenschaftlich',
   contrib_label_content: 'Inhalt oder Zusammenfassung',
-  contrib_hint_content: 'Füge den Volltext nur ein, wenn die Lizenz es erlaubt. Verwende sonst eine Zusammenfassung.',
+  contrib_hint_content: 'Der Text darf bis zu {limit} Zeichen lang sein. Füge den Volltext nur ein, wenn die Lizenz es erlaubt. Verwende bei Unsicherheit eine Zusammenfassung.',
   contrib_ph_content: 'Füge einen lizenzierten Volltext, einen nach Fair Use zulässigen Auszug oder deine eigene Zusammenfassung ein…',
   contrib_license:
     'Ich bestätige, dass ich die Lizenz, die Nutzungsbedingungen oder den Umfang der zulässigen Nutzung nach Fair Use geprüft habe. Im Zweifel reiche ich eine Zusammenfassung statt eines Volltexts ohne Nutzungserlaubnis ein.',

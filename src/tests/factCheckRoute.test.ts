@@ -54,7 +54,7 @@ describe('POST /api/fact-check', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('登入後以 Service Binding 串流轉送，不洩漏 session Cookie', async () => {
+  it('登入後以 Service Binding 轉送 trim 後的正文，不洩漏 session Cookie', async () => {
     authContext.current = signedInUser()
     const coreBody = {
       status: 'completed',
@@ -86,8 +86,9 @@ describe('POST /api/fact-check', () => {
         headers: {
           'Content-Type': 'application/json',
           Cookie: 'better-auth.session_token=secret',
+          Authorization: 'Bearer test-token',
         },
-        body: JSON.stringify({ text: '待查核主張', url: 'https://example.com' }),
+        body: JSON.stringify({ text: ' \n待查核主張　', url: 'https://example.com' }),
       },
       { FACT_CHECK_CORE: { fetch } } as never
     )
@@ -109,6 +110,71 @@ describe('POST /api/fact-check', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  const atLimit = `${'𠮷'.repeat(9995)}😀 字\n末`
+
+  it.each([
+    { text: atLimit.slice(2), status: 200 },
+    { text: atLimit, status: 200 },
+    { text: ` ${atLimit}　`, status: 200 },
+    { text: `\r\n${atLimit}\n`, status: 200 },
+    { text: `${atLimit}字`, status: 400 },
+    { text: ' \n　', status: 400 },
+  ])('以 trim 後的 Unicode 字數驗證正文（案例 %#，HTTP $status）', async ({ text, status }) => {
+    authContext.current = signedInUser()
+    const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({ status: 'completed' }))
+    const app = testApp()
+    const request = (text: string) =>
+      app.request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }, { FACT_CHECK_CORE: { fetch } })
+
+    const response = await request(text)
+    expect(response.status).toBe(status)
+    if (status === 400) {
+      await expect(response.json()).resolves.toMatchObject({ error: 'INVALID_INPUT' })
+      expect(fetch).not.toHaveBeenCalled()
+    } else {
+      expect(fetch).toHaveBeenCalledOnce()
+      await expect(new Response(fetch.mock.calls[0]?.[1]?.body).json()).resolves.toEqual({ text: text.trim() })
+    }
+  })
+
+  it.each([
+    { body: '{', status: 400, error: 'INVALID_INPUT' },
+    { body: JSON.stringify({ text: '主張', extra: 'x'.repeat(128_000) }), status: 413, error: 'PAYLOAD_TOO_LARGE' },
+  ])('無法解析或過大的請求在轉送前回 $status', async ({ body, status, error }) => {
+    authContext.current = signedInUser()
+    const fetch = vi.fn()
+    const response = await testApp().request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, { FACT_CHECK_CORE: { fetch } })
+
+    expect(response.status).toBe(status)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    await expect(response.json()).resolves.toMatchObject({ error })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('核心不使用的 JSON 欄位不會讓合格的查核請求在轉送後超過位元組上限', async () => {
+    authContext.current = signedInUser()
+    // 指數縮寫在重新序列化後會展開；原始 JSON 仍小於核心的 128,000 bytes。
+    const body = `{"text":"主張","extra":[${'1e10,'.repeat(15_000)}0]}`
+    const fetch = async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const bytes = await new Response(init?.body).arrayBuffer()
+      return bytes.byteLength > 128_000 ? Response.json({ error: 'PAYLOAD_TOO_LARGE' }, { status: 413 }) : Response.json({ status: 'completed' })
+    }
+    const response = await testApp().request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, { FACT_CHECK_CORE: { fetch } })
+
+    expect(response.status).toBe(200)
+  })
+
+  it('非字串的來源網址在重新編碼與轉送前回 400', async () => {
+    authContext.current = signedInUser()
+    const body = JSON.stringify({ text: '主張', url: ['https://example.com'] })
+    const fetch = vi.fn(async () => Response.json({ error: 'INVALID_INPUT' }, { status: 400 }))
+    const response = await testApp().request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, { FACT_CHECK_CORE: { fetch } })
+
+    expect(response.status).toBe(400)
+    await expect(response.json()).resolves.toMatchObject({ error: 'INVALID_INPUT' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('Service Binding 故障時回可辨識的 503，且不快取', async () => {
     authContext.current = signedInUser()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -116,7 +182,11 @@ describe('POST /api/fact-check', () => {
       throw new Error('binding unavailable')
     })
 
-    const response = await testApp().request('/api/fact-check', { method: 'POST', body: '{}' }, { FACT_CHECK_CORE: { fetch } } as never)
+    const response = await testApp().request(
+      '/api/fact-check',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '待查核主張' }) },
+      { FACT_CHECK_CORE: { fetch } }
+    )
 
     expect(response.status).toBe(503)
     expect(response.headers.get('Cache-Control')).toBe('no-store')

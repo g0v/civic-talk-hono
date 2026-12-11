@@ -16,6 +16,7 @@ const props = withDefaults(
     readonly?: boolean
     mode?: EditorMode
     maxChars?: number
+    characterCount?: number
   }>(),
   { rows: 4, placeholder: '', readonly: false, mode: 'markdown' }
 )
@@ -34,7 +35,8 @@ const activeTab = ref<EditorTab>('write')
 const textarea = ref<HTMLTextAreaElement | null>(null)
 const writeTab = ref<HTMLButtonElement | null>(null)
 const previewTab = ref<HTMLButtonElement | null>(null)
-const announcementCount = ref(countCodePoints(props.modelValue))
+const charCount = computed(() => props.characterCount ?? countCodePoints(props.modelValue))
+const announcementCount = ref(charCount.value)
 const announcementLimit = ref<number | undefined>(props.maxChars)
 let announcementTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -44,7 +46,6 @@ function countCodePoints(value: string): number {
   return count
 }
 
-const charCount = computed(() => countCodePoints(props.modelValue))
 const isOverLimit = computed(() => props.maxChars !== undefined && charCount.value > props.maxChars)
 const isNearLimit = computed(() => props.maxChars !== undefined && props.maxChars > 0 && !isOverLimit.value && charCount.value >= props.maxChars * 0.9)
 const renderedPreview = computed(() => (activeTab.value === 'preview' && props.mode === 'markdown' ? renderSafeMarkdown(props.modelValue.trim()) : ''))
@@ -168,13 +169,13 @@ defineExpose({ focus })
     </div>
 
     <div class="mt-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 text-sm">
-      <p v-if="isOverLimit" :id="limitMessageId" class="m-0 min-w-0 text-red">
+      <p v-if="isOverLimit" :id="limitMessageId" class="m-0 min-w-0 text-red dark:text-red-400">
         {{ t('markdown_editor_soft_limit', { limit: maxChars ?? 0 }) }}
       </p>
-      <p v-else-if="isNearLimit" :id="limitMessageId" class="m-0 min-w-0 text-amber">
+      <p v-else-if="isNearLimit" :id="limitMessageId" class="m-0 min-w-0 text-amber-700 dark:text-amber">
         {{ t('markdown_editor_near_limit', { limit: maxChars ?? 0 }) }}
       </p>
-      <span class="ml-auto shrink-0" :class="isOverLimit ? 'text-red' : isNearLimit ? 'text-amber' : 'text-muted'">
+      <span class="ml-auto shrink-0" :class="isOverLimit ? 'text-red dark:text-red-400' : isNearLimit ? 'text-amber-700 dark:text-amber' : 'text-muted'">
         {{ counterText }}
       </span>
     </div>

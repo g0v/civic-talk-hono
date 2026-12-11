@@ -10,6 +10,7 @@ import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
+import { MATERIAL_CONTENT_MAX_CHARS, materialContentLength, normalizeMaterialContent } from '../lib/materialContent'
 import {
   buildFactCheckRequestBody,
   FACT_CHECK_ENDPOINT,
@@ -38,6 +39,8 @@ const sourceName = ref('')
 const sourceUrl = ref('')
 const stance = ref('unknown')
 const content = ref('')
+const contentLength = computed(() => materialContentLength(content.value))
+const contentTooLong = computed(() => contentLength.value > MATERIAL_CONTENT_MAX_CHARS)
 const licenseOk = ref(false)
 // ToS 同意 checkbox（#27）
 const tosAgreed = ref(false)
@@ -153,8 +156,8 @@ watch(
 )
 
 async function checkFact() {
-  if (discussionEnded.value || factChecking.value) return
-  const text = content.value.trim()
+  if (discussionEnded.value || factChecking.value || contentTooLong.value) return
+  const text = normalizeMaterialContent(content.value)
   if (missingFields.value.length) {
     toast.value?.show(missingFields.value.join(' '))
     return
@@ -247,8 +250,8 @@ async function loadTitle() {
 }
 
 async function submitMaterial() {
-  if (discussionEnded.value || submitting.value) return
-  const text = content.value.trim()
+  if (discussionEnded.value || submitting.value || contentTooLong.value) return
+  const text = normalizeMaterialContent(content.value)
   if (missingFields.value.length) {
     toast.value?.show(missingFields.value.join(' '))
     return
@@ -433,19 +436,22 @@ async function submitMaterial() {
               :label="t('contrib_label_content')"
               :rows="12"
               :placeholder="t('contrib_ph_content')"
+              :max-chars="MATERIAL_CONTENT_MAX_CHARS"
+              :character-count="contentLength"
               :readonly="factCheckLocked"
               :class="{ 'opacity-60': factCheckLocked }"
             />
-            <p class="label-hint">{{ t('contrib_hint_content') }}</p>
+            <p id="material-content-hint" class="label-hint">{{ t('contrib_hint_content', { limit: MATERIAL_CONTENT_MAX_CHARS }) }}</p>
           </div>
           <div class="form-group">
             <button
               v-if="!factCheckResult"
               type="button"
               class="btn btn-secondary"
-              :disabled="discussionEnded || factChecking || missingFields.length > 0"
+              :class="{ 'opacity-50': contentTooLong }"
+              :disabled="discussionEnded || factChecking || contentTooLong || missingFields.length > 0"
               :title="materialDisabledReason"
-              :aria-describedby="discussionEnded ? 'contribute-deadline' : undefined"
+              :aria-describedby="discussionEnded ? 'contribute-deadline' : contentTooLong ? 'material-content-hint' : undefined"
               @click="checkFact"
             >
               {{ factChecking ? t('contrib_factcheck_checking') : t('contrib_factcheck_button') }}
@@ -496,9 +502,12 @@ async function submitMaterial() {
             <button
               type="button"
               class="btn btn-primary"
-              :disabled="discussionEnded || submitting || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey"
+              :class="{ 'opacity-50': contentTooLong }"
+              :disabled="
+                discussionEnded || submitting || contentTooLong || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey
+              "
               :title="materialDisabledReason"
-              :aria-describedby="discussionEnded ? 'contribute-deadline' : missingFields.length ? 'material-required-hints' : undefined"
+              :aria-describedby="discussionEnded ? 'contribute-deadline' : contentTooLong ? 'material-content-hint' : missingFields.length ? 'material-required-hints' : undefined"
               @click="submitMaterial"
             >
               {{ t('contrib_submit') }}
