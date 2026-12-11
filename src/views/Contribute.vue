@@ -10,7 +10,7 @@ import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
-import { MATERIAL_CONTENT_MAX_CHARS, isMaterialContentTooLong } from '../lib/materialContent'
+import { MATERIAL_CONTENT_MAX_CHARS, materialContentLength, normalizeMaterialContent } from '../lib/materialContent'
 import {
   buildFactCheckRequestBody,
   FACT_CHECK_ENDPOINT,
@@ -39,7 +39,8 @@ const sourceName = ref('')
 const sourceUrl = ref('')
 const stance = ref('unknown')
 const content = ref('')
-const contentTooLong = computed(() => isMaterialContentTooLong(content.value))
+const contentLength = computed(() => materialContentLength(content.value))
+const contentTooLong = computed(() => contentLength.value > MATERIAL_CONTENT_MAX_CHARS)
 const licenseOk = ref(false)
 // ToS 同意 checkbox（#27）
 const tosAgreed = ref(false)
@@ -156,7 +157,7 @@ watch(
 
 async function checkFact() {
   if (discussionEnded.value || factChecking.value || contentTooLong.value) return
-  const text = content.value.trim()
+  const text = normalizeMaterialContent(content.value)
   if (missingFields.value.length) {
     toast.value?.show(missingFields.value.join(' '))
     return
@@ -250,7 +251,7 @@ async function loadTitle() {
 
 async function submitMaterial() {
   if (discussionEnded.value || submitting.value || contentTooLong.value) return
-  const text = content.value.trim()
+  const text = normalizeMaterialContent(content.value)
   if (missingFields.value.length) {
     toast.value?.show(missingFields.value.join(' '))
     return
@@ -436,6 +437,7 @@ async function submitMaterial() {
               :rows="12"
               :placeholder="t('contrib_ph_content')"
               :max-chars="MATERIAL_CONTENT_MAX_CHARS"
+              :character-count="contentLength"
               :readonly="factCheckLocked"
               :class="{ 'opacity-60': factCheckLocked }"
             />

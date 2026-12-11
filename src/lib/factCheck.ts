@@ -1,3 +1,5 @@
+import { normalizeMaterialContent } from './materialContent'
+
 export type FactCheckStatus = 'completed' | 'partial' | 'blocked'
 export type FactCheckModerationDecision = 'allow' | 'review' | 'block' | 'skipped'
 export type FactCheckVerdict = 'supported' | 'mostly_supported' | 'mixed' | 'mostly_refuted' | 'refuted' | 'insufficient_evidence'
@@ -77,7 +79,7 @@ export interface FactCheckRequestBody {
 
 /** 只有非空的來源網址才帶 `url`，維持與 query string 版本一致的語意。 */
 export function buildFactCheckRequestBody(content: string, sourceUrl: string): FactCheckRequestBody {
-  const body: FactCheckRequestBody = { text: content.trim() }
+  const body: FactCheckRequestBody = { text: normalizeMaterialContent(content) }
   const trimmedSourceUrl = sourceUrl.trim()
   if (trimmedSourceUrl) body.url = trimmedSourceUrl
   return body

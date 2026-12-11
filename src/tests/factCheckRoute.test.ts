@@ -54,7 +54,7 @@ describe('POST /api/fact-check', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('登入後以 Service Binding 串流轉送，不洩漏 session Cookie', async () => {
+  it('登入後以 Service Binding 轉送 trim 後的正文，不洩漏 session Cookie', async () => {
     authContext.current = signedInUser()
     const coreBody = {
       status: 'completed',
@@ -86,8 +86,9 @@ describe('POST /api/fact-check', () => {
         headers: {
           'Content-Type': 'application/json',
           Cookie: 'better-auth.session_token=secret',
+          Authorization: 'Bearer test-token',
         },
-        body: JSON.stringify({ text: '待查核主張', url: 'https://example.com' }),
+        body: JSON.stringify({ text: ' \n待查核主張　', url: 'https://example.com' }),
       },
       { FACT_CHECK_CORE: { fetch } } as never
     )
@@ -109,22 +110,31 @@ describe('POST /api/fact-check', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('接受一萬個 Unicode 字元，超限時不轉送到核心 Worker（#272）', async () => {
+  const atLimit = `${'𠮷'.repeat(9995)}😀 字\n末`
+
+  it.each([
+    { text: atLimit.slice(2), status: 200 },
+    { text: atLimit, status: 200 },
+    { text: ` ${atLimit}　`, status: 200 },
+    { text: `\r\n${atLimit}\n`, status: 200 },
+    { text: `${atLimit}字`, status: 400 },
+    { text: ' \n　', status: 400 },
+  ])('以 trim 後的 Unicode 字數驗證正文（案例 %#，HTTP $status）', async ({ text, status }) => {
     authContext.current = signedInUser()
     const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({ status: 'completed' }))
     const app = testApp()
     const request = (text: string) =>
       app.request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }, { FACT_CHECK_CORE: { fetch } })
 
-    const atLimit = '😀'.repeat(10_000)
-    const overLimit = await request(`${atLimit}字`)
-    expect(overLimit.status).toBe(400)
-    await expect(overLimit.json()).resolves.toMatchObject({ error: 'INVALID_INPUT' })
-    expect(fetch).not.toHaveBeenCalled()
-
-    expect((await request(atLimit)).status).toBe(200)
-    expect(fetch).toHaveBeenCalledOnce()
-    await expect(new Response(fetch.mock.calls[0]?.[1]?.body).json()).resolves.toEqual({ text: atLimit })
+    const response = await request(text)
+    expect(response.status).toBe(status)
+    if (status === 400) {
+      await expect(response.json()).resolves.toMatchObject({ error: 'INVALID_INPUT' })
+      expect(fetch).not.toHaveBeenCalled()
+    } else {
+      expect(fetch).toHaveBeenCalledOnce()
+      await expect(new Response(fetch.mock.calls[0]?.[1]?.body).json()).resolves.toEqual({ text: text.trim() })
+    }
   })
 
   it.each([

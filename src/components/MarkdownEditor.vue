@@ -16,6 +16,7 @@ const props = withDefaults(
     readonly?: boolean
     mode?: EditorMode
     maxChars?: number
+    characterCount?: number
   }>(),
   { rows: 4, placeholder: '', readonly: false, mode: 'markdown' }
 )
@@ -34,7 +35,8 @@ const activeTab = ref<EditorTab>('write')
 const textarea = ref<HTMLTextAreaElement | null>(null)
 const writeTab = ref<HTMLButtonElement | null>(null)
 const previewTab = ref<HTMLButtonElement | null>(null)
-const announcementCount = ref(countCodePoints(props.modelValue))
+const charCount = computed(() => props.characterCount ?? countCodePoints(props.modelValue))
+const announcementCount = ref(charCount.value)
 const announcementLimit = ref<number | undefined>(props.maxChars)
 let announcementTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -44,7 +46,6 @@ function countCodePoints(value: string): number {
   return count
 }
 
-const charCount = computed(() => countCodePoints(props.modelValue))
 const isOverLimit = computed(() => props.maxChars !== undefined && charCount.value > props.maxChars)
 const isNearLimit = computed(() => props.maxChars !== undefined && props.maxChars > 0 && !isOverLimit.value && charCount.value >= props.maxChars * 0.9)
 const renderedPreview = computed(() => (activeTab.value === 'preview' && props.mode === 'markdown' ? renderSafeMarkdown(props.modelValue.trim()) : ''))
