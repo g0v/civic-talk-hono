@@ -168,13 +168,13 @@ defineExpose({ focus })
     </div>
 
     <div class="mt-1 flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1 text-sm">
-      <p v-if="isOverLimit" :id="limitMessageId" class="m-0 min-w-0 text-red">
+      <p v-if="isOverLimit" :id="limitMessageId" class="m-0 min-w-0 text-red dark:text-red-400">
         {{ t('markdown_editor_soft_limit', { limit: maxChars ?? 0 }) }}
       </p>
-      <p v-else-if="isNearLimit" :id="limitMessageId" class="m-0 min-w-0 text-amber">
+      <p v-else-if="isNearLimit" :id="limitMessageId" class="m-0 min-w-0 text-amber-700 dark:text-amber">
         {{ t('markdown_editor_near_limit', { limit: maxChars ?? 0 }) }}
       </p>
-      <span class="ml-auto shrink-0" :class="isOverLimit ? 'text-red' : isNearLimit ? 'text-amber' : 'text-muted'">
+      <span class="ml-auto shrink-0" :class="isOverLimit ? 'text-red dark:text-red-400' : isNearLimit ? 'text-amber-700 dark:text-amber' : 'text-muted'">
         {{ counterText }}
       </span>
     </div>

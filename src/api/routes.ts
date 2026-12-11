@@ -22,9 +22,11 @@ import { TERMS_VERSION } from '../legal/terms'
 import { DUPLICATE_NAME_EMAIL_REQUIRED_CODE } from '../lib/profile-name'
 import { normalizeIssueTags } from '../lib/issueTags'
 import { ISSUE_DESCRIPTION_MAX_CHARS, isIssueDescriptionTooLong } from '../lib/issueDescription'
+import { MATERIAL_CONTENT_MAX_CHARS, isMaterialContentTooLong } from '../lib/materialContent'
 import { isValidDiscussionEndDate, taipeiDate } from '../lib/discussionDeadline'
 import { moderationReasonForPolicy, moderateSubmission, moderateSubmissionWithDiagnostics, type ModerationDecision, type ModerationSubmission } from '../moderation/service'
 import type { Context } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { requireUser } from './requireUser'
 import type { App, AppBindings } from './types'
@@ -282,31 +284,50 @@ export function registerApiRoutes(app: App): void {
   // 瀏覽器只呼叫同源 Civic Talk API；真正的查核核心沒有公開 route，改由
   // Cloudflare Service Binding 直接轉送。Service Binding 本身就是對核心 Worker 的
   // capability，因此不另發前端 token，也不把 Cookie／Authorization 轉交給核心。
-  app.post('/api/fact-check', async c => {
-    const auth = await requireUser(c)
-    if ('denied' in auth) return auth.denied
+  app.post(
+    '/api/fact-check',
+    async (c, next) => {
+      const auth = await requireUser(c)
+      if ('denied' in auth) return auth.denied
+      await next()
+    },
+    bodyLimit({
+      // 與查核核心的請求大小上限一致，先限制要解析的 JSON。
+      maxSize: 128_000,
+      onError: c => c.json({ status: 'error', error: 'PAYLOAD_TOO_LARGE', message: '請求內容過大。' }, 413, { 'Cache-Control': 'no-store' }),
+    }),
+    async c => {
+      // 從副本驗證文字，保留原始請求串流與核心回應。
+      const input: unknown = await c.req.raw
+        .clone()
+        .json()
+        .catch(() => null)
+      if (!input || typeof input !== 'object' || !('text' in input) || typeof input.text !== 'string' || !input.text.trim() || isMaterialContentTooLong(input.text)) {
+        return c.json({ status: 'error', error: 'INVALID_INPUT', message: `text 必填且不得超過 ${MATERIAL_CONTENT_MAX_CHARS} 字。` }, 400, { 'Cache-Control': 'no-store' })
+      }
 
-    try {
-      return await c.env.FACT_CHECK_CORE.fetch('https://fact-check-core/fact-check', {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': c.req.header('Content-Type') || 'application/json',
-        },
-        body: c.req.raw.body,
-        redirect: 'manual',
-        signal: c.req.raw.signal,
-      })
-    } catch (caught) {
-      console.error(
-        JSON.stringify({
-          event: 'fact_check_core_unavailable',
-          error: caught instanceof Error ? caught.name : 'unknown',
+      try {
+        return await c.env.FACT_CHECK_CORE.fetch('https://fact-check-core/fact-check', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': c.req.header('Content-Type') || 'application/json',
+          },
+          body: c.req.raw.body,
+          redirect: 'manual',
+          signal: c.req.raw.signal,
         })
-      )
-      return factCheckUnavailable(c)
+      } catch (caught) {
+        console.error(
+          JSON.stringify({
+            event: 'fact_check_core_unavailable',
+            error: caught instanceof Error ? caught.name : 'unknown',
+          })
+        )
+        return factCheckUnavailable(c)
+      }
     }
-  })
+  )
 
   // POST /api/admin/login 已隨密碼制一併移除（#5）：管理身分改由 Better Auth session
   // 決定，登入入口是 /api/auth/sign-in/social。前端 Admin.vue 已不再呼叫它。
@@ -556,6 +577,7 @@ export function registerApiRoutes(app: App): void {
       return error(c, 'Invalid JSON')
     }
     if (typeof body?.content !== 'string' || !body.content.trim()) return error(c, 'content is required')
+    if (isMaterialContentTooLong(body.content)) return error(c, `content must be at most ${MATERIAL_CONTENT_MAX_CHARS} code points`)
     if (typeof body.source_name !== 'string' || !body.source_name.trim()) return error(c, 'source_name is required')
     if (typeof body.source_url !== 'string' || !body.source_url.trim()) return error(c, 'source_url is required')
     const invalidOptions = validateSubmissionOptions(body)

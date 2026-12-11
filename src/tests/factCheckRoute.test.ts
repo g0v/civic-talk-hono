@@ -109,6 +109,38 @@ describe('POST /api/fact-check', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('接受一萬個 Unicode 字元，超限時不轉送到核心 Worker（#272）', async () => {
+    authContext.current = signedInUser()
+    const fetch = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({ status: 'completed' }))
+    const app = testApp()
+    const request = (text: string) =>
+      app.request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }, { FACT_CHECK_CORE: { fetch } })
+
+    const atLimit = '😀'.repeat(10_000)
+    const overLimit = await request(`${atLimit}字`)
+    expect(overLimit.status).toBe(400)
+    await expect(overLimit.json()).resolves.toMatchObject({ error: 'INVALID_INPUT' })
+    expect(fetch).not.toHaveBeenCalled()
+
+    expect((await request(atLimit)).status).toBe(200)
+    expect(fetch).toHaveBeenCalledOnce()
+    await expect(new Response(fetch.mock.calls[0]?.[1]?.body).json()).resolves.toEqual({ text: atLimit })
+  })
+
+  it.each([
+    { body: '{', status: 400, error: 'INVALID_INPUT' },
+    { body: JSON.stringify({ text: '主張', extra: 'x'.repeat(128_000) }), status: 413, error: 'PAYLOAD_TOO_LARGE' },
+  ])('無法解析或過大的請求在轉送前回 $status', async ({ body, status, error }) => {
+    authContext.current = signedInUser()
+    const fetch = vi.fn()
+    const response = await testApp().request('/api/fact-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, { FACT_CHECK_CORE: { fetch } })
+
+    expect(response.status).toBe(status)
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    await expect(response.json()).resolves.toMatchObject({ error })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('Service Binding 故障時回可辨識的 503，且不快取', async () => {
     authContext.current = signedInUser()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -116,7 +148,11 @@ describe('POST /api/fact-check', () => {
       throw new Error('binding unavailable')
     })
 
-    const response = await testApp().request('/api/fact-check', { method: 'POST', body: '{}' }, { FACT_CHECK_CORE: { fetch } } as never)
+    const response = await testApp().request(
+      '/api/fact-check',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '待查核主張' }) },
+      { FACT_CHECK_CORE: { fetch } }
+    )
 
     expect(response.status).toBe(503)
     expect(response.headers.get('Cache-Control')).toBe('no-store')

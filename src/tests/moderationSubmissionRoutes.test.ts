@@ -92,6 +92,29 @@ describe('moderation submission routes', () => {
     }
   })
 
+  it('素材接受一萬個 Unicode 字元，超限時不審查、不寫入（#272）', async () => {
+    const app = testApp()
+    const request = (content: string) =>
+      app.request(
+        '/api/issues/1/materials',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source_name: '來源標題', source_url: 'https://example.test/source', content, terms_accepted: true, show_email: false }),
+        },
+        env
+      )
+
+    const atLimit = '😀'.repeat(10_000)
+    const overLimit = await request(`${atLimit}字`)
+    expect(overLimit.status).toBe(400)
+    expect(moderation.moderateSubmission).not.toHaveBeenCalled()
+    expect(db.createMaterial).not.toHaveBeenCalled()
+
+    expect((await request(atLimit)).status).toBe(201)
+    expect(db.createMaterial).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1, expect.objectContaining({ content: atLimit }), expect.anything())
+  })
+
   it('writes a violation as a hidden issue and returns the normal success shape plus moderation metadata', async () => {
     const response = await testApp().request('/api/issues', { method: 'POST', body: issueBody() }, env)
 

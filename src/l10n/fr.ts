@@ -707,7 +707,7 @@ Vérifiez la licence ou les conditions d’utilisation de la source avant de cho
   contrib_stance_con: 'Contre',
   contrib_stance_neutral: 'Neutre / recherche universitaire',
   contrib_label_content: 'Contenu ou résumé',
-  contrib_hint_content: 'Collez le texte intégral seulement si la licence l’autorise ; sinon, proposez un résumé.',
+  contrib_hint_content: 'Le texte peut contenir jusqu’à {limit} caractères. Collez le texte intégral seulement si la licence l’autorise. En cas de doute, proposez un résumé.',
   contrib_ph_content: 'Collez le texte intégral si sa reproduction est autorisée, un extrait dans les limites autorisées ou votre propre résumé…',
   contrib_license: 'Je confirme avoir vérifié la licence, les conditions d’utilisation ou les limites d’une citation autorisée. En cas de doute, je soumets un résumé plutôt qu’un texte intégral non autorisé.',
   contrib_submit: '✅ Envoyer le document',

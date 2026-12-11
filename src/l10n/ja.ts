@@ -703,7 +703,7 @@ Civic Talk は、誰もが使える幅広い傾聴のためのプラットフォ
   contrib_stance_con: '反対（Con）',
   contrib_stance_neutral: '中立 / 学術研究',
   contrib_label_content: '資料の内容または要約',
-  contrib_hint_content: '全文を貼り付ける前にライセンスを確認してください。不明な場合は要約にしてください',
+  contrib_hint_content: '資料本文は {limit} 文字まで入力できます。全文を貼り付ける前にライセンスを確認してください。不明な場合は要約にしてください。',
   contrib_ph_content: '転載が許可されていることを確認した全文、適正な範囲での部分引用、または自分でまとめた要約を貼り付けられます…',
   contrib_license: 'この内容のライセンス、利用条件、または適正な引用の範囲を確認しました。ライセンスが不明な場合は、無許可の全文ではなく要約を提出します。',
   contrib_submit: '✅ 資料を提出',
