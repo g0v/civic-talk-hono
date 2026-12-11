@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>常見問答 — Civic Talk</title>
+<meta name="claude:search" content="Civic Talk 公民廣聽平台的常見問答頁，白底卡片式問題列表，每題右側有紅色「＋」。點「＋」會在同一頁原地展開一張動態圖解與完整解答，下方有閱讀進度膠囊與複製連結按鈕，左側有題號導覽點。類似 FAQ 手風琴結合長文互動圖表的閱讀頁。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the plain "boring" FAQ page, untouched at rest — each "+" opens the answer in place.
+   IDEA: a long-read with inline instruments: question → animated figure → answer, all on one page.
+   PICTURE: per-question particle figure in vTaiwan red and ink, set in a framed card inside the list.
+   COLOUR and TYPE: #fafaf8 ground, ink #0b0b0c, democratic red #d80000, red tint; Noto Serif TC title with 2px red rule, Noto Sans TC body.
+   LAYOUT: 768px column; bottom reading pill, top progress line, left dot rail on wide screens. */
+:root{color-scheme:light;--bg:#fafaf8;--bg2:#f3f3f0;--card:#fff;--ink:#0b0b0c;--fg2:#505050;--line:#e0e0e0;--red:#d80000;--tint:rgba(216,0,0,.1);--ink2:#3c3c42;--lr:#f08278;--mid:#a0a09b;--lt:#c4c4c0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC",-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+a{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+html{scroll-padding-top:24px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.prog{position:fixed;top:0;left:0;height:3px;width:0;background:var(--red);z-index:30;transition:width .15s}
+main{width:min(1152px,calc(100% - 32px));margin:0 auto;padding:48px 0 120px}
+.col{max-width:768px;margin:0 auto}
+h1.t{font:700 36px/40px "Noto Serif TC","Source Han Serif TC","Songti TC",serif;margin:0 0 16px;padding:8px 0;border-bottom:2px solid var(--red);width:fit-content}
+.sub{color:var(--fg2);margin:0 0 24px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 16px -4px rgba(0,0,0,.1);overflow:hidden}
+.it{border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:none;border:0;padding:24px;cursor:pointer;font-size:18px;font-weight:700;line-height:28px;color:#000}
+.row:hover{background:var(--bg2)}
+.row span:first-child{flex:1}
+.pl{flex:none;width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--red);display:grid;place-items:center;transition:transform .35s,background .3s,color .3s}
+.row:hover .pl{transform:scale(1.2)}
+.it.open .pl{transform:rotate(45deg);background:var(--red);color:#fff}
+.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .55s cubic-bezier(.2,.8,.2,1)}
+.it.open .body{grid-template-rows:1fr}
+.body>div{overflow:hidden}
+.in{padding:0 24px 28px}
+.note{margin:20px 4px 0;font-size:14px;color:var(--fg2)}
+@media (max-width:640px){h1.t{font-size:30px;line-height:36px}.row{padding:16px;font-size:17px}.in{padding:0 16px 22px}}
+</style>
+<div class="prog" id="prog" aria-hidden="true"></div>
+<main>
+  <div class="col">
+    <h1 class="t">常見問答</h1>
+    <p class="sub">認識 Civic Talk 的定位、參與方法與素材授權。點選問題即可展開或收合解答。</p>
+    <div class="list" id="list"></div>
+    <p class="note">點「＋」會在原處展開該題的動態圖解與解答。內容來源：<a href="https://civic.vtaiwan.tw/faq">civic.vtaiwan.tw/faq</a></p>
+  </div>
+</main>
+
+<style>
+/* inline instrument: the animated figure card */
+.ins{position:relative;margin:4px 0 22px;border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden}
+.ins::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--red);transform-origin:left;transform:scaleX(0);transition:transform .9s .15s cubic-bezier(.2,.8,.2,1)}
+.it.open .ins::before{transform:scaleX(1)}
+.ins-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;padding:18px 20px 0}
+.ins-k{font-size:13px;font-weight:500;color:var(--red);background:var(--tint);border-radius:999px;padding:2px 10px}
+.ins-t{flex:1 1 100%;font:900 clamp(20px,2.6vw,26px)/1.35 "Noto Serif TC",serif;margin:8px 0 0;text-wrap:balance}
+.ins-l{flex:1 1 100%;color:var(--fg2);font-size:15.5px;line-height:1.75;margin:4px 0 0}
+.cv{position:relative;height:clamp(260px,44vw,380px)}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 18px}
+.chip{font-size:13px;line-height:1.4;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);display:inline-flex;align-items:center;gap:7px}
+.chip i{width:9px;height:9px;border-radius:50%;flex:none}
+/* answer text */
+.ans p,.ans li{font-size:17px;line-height:1.9;color:#1d1d1f;margin:0 0 14px;max-width:44em}
+.ans ul{margin:0 0 14px;padding-left:1.2em}.ans li{margin-bottom:6px}
+.ans em{font-style:normal;font-weight:700;color:var(--red)}
+.ans .refs{border-left:2px solid var(--line);padding-left:12px;font-size:14px;line-height:1.8;color:var(--fg2)}
+.ans>*{opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.it.open .ans>*{opacity:1;transform:none}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.foot button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;color:var(--fg2)}
+.foot button:hover{background:var(--tint);color:var(--red);border-color:transparent}
+@media (max-width:520px){.ins-h{padding:16px 14px 0}.chips{padding:0 14px 14px}}
+</style>
+
+<style>
+/* reading pill + rail */
+.rb{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,140%);display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:6px 6px 6px 18px;border-radius:999px;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(15,25,35,.12);z-index:30;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.rb.on{transform:translate(-50%,0)}
+.rb-n{font:700 14px/1 "Noto Serif TC",serif;color:var(--red);flex:none}
+.rb-t{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-p{font-size:13px;color:var(--fg2);font-variant-numeric:tabular-nums;flex:none}
+.rb button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px;color:var(--fg2)}
+.rb button:hover{color:var(--red)}
+.rail{position:fixed;left:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px;z-index:25;padding-left:0}
+.rail::before{content:"";position:absolute;left:7px;top:-12px;bottom:-12px;width:1px;background:var(--line)}
+.rail button{position:relative;width:15px;height:15px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.rail button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lt);transition:all .3s}
+.rail button.op::before{background:var(--lr)}
+.rail button.cur::before{width:11px;height:11px;background:var(--red)}
+.rail button span{position:absolute;left:24px;white-space:nowrap;font-size:13px;color:var(--fg2);background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 8px;opacity:0;pointer-events:none;transition:opacity .2s}
+.rail button:hover span,.rail button:focus-visible span{opacity:1}
+@media (max-width:1100px){.rail{display:none}}
+@media (max-width:520px){.rb-p{display:none}.rb{gap:8px;padding-left:14px}}
+</style>
+<nav class="rail" id="rail" aria-label="題號"></nav>
+<div class="rb" id="rb" aria-live="polite"><span class="rb-n" id="rbN">Q1</span><span class="rb-t" id="rbT"></span><span class="rb-p" id="rbP">0%</span><button id="copy" type="button">複製連結</button></div>
+
+<script>
+{
+const CATS={a:'認識平台',b:'參與方式',c:'素材授權'};
+const QS=[
+{id:'q1',cat:'a',tag:'廣聽',full:'什麼是廣聽？它和一般討論有何不同？',q:'什麼是廣聽？它和一般討論有何不同？',lead:'把「廣播」的方向反過來：不是一個人對一百萬人說話，而是一百萬人彼此聽見。',chips:[['var(--ink2)','分歧的立場'],['var(--red)','罕見共識']],
+a:`<p>簡單來說：<em>「廣聽」(Broad Listening)</em>，就是把「廣播」(Broadcasting) 的方向反過來——不是讓一個極端觀點的人對一百萬人說話，而是讓一百萬人彼此聽見，像兩三個人對話一樣。<sup>1 3</sup></p>
+<p>具體例子是 Polis：面對 Uber 議題，數千人看法很分歧，最後先收斂成四種立場，再搭橋成兩種，最後形成可通過成為政策的「罕見共識」。<sup>1 3</sup> 它的方法不是消滅差異，而是在差異之間找橋、找共識。</p>
+<p>再往大一點說，廣聽也是一種普及權利：讓社群能形成連貫決策、容納多元性；如果只有下載、沒有上傳，就像有寬頻卻只能收電視，四年投一張票，太不對稱。<sup>4</sup> 所以廣聽要像廣播一樣普及，才讓「聽」和「說」對稱。<sup>4</sup></p>
+<p>廣聽的真實案例，可參考 vTaiwan 的歷史議題：UberX 自用車載客議題綜整報告。</p>
+<p><em>Civic Talk 就是一個人人可以使用的廣聽平台。</em></p>
+<p class="refs">1：2025-07-22《日經亞洲評論》專訪 — 唐鳳<br>3：2025-07-22 Interview with Nikkei Asia — Audrey Tang<br>4：2026-03-25 落合陽一對談 — 唐鳳</p>`},
+{id:'q2',cat:'a',tag:'Civic Talk × JOIN',full:'請問 vTaiwan 的公共議題討論平台（Civic Talk）跟國發會的公共政策討論平台（JOIN 平台）有什麼異同？有設定不同的目標嗎？',q:'Civic Talk 跟 JOIN 平台有什麼異同？',lead:'定位不同、彼此互補：一邊讓公民之間聽見彼此，一邊把成果送進正式的政策管道。',chips:[['var(--red)','Civic Talk：公民之間的討論'],['var(--ink2)','JOIN：向政府提案與回應']],
+a:`<p>國發會的「公共政策網路參與平臺」（JOIN）與 Civic Talk，其實有著不同的定位，也具有互補性。</p>
+<p><em>JOIN</em> 是公民向政府提出政策建議、取得附議及官方回應的制度化管道；<em>Civic Talk</em> 則更著重於公民之間的理性討論、廣泛傾聽與共識探索。</p>
+<p>相較於 JOIN，Civic Talk 特別強化了意見綜整的功能，透過公民意見、投票、視覺化分群及 AI 輔助綜整，讓不同立場的共識與分歧更容易被看見。每則意見以及綜整成果也都有專屬連結，方便公開分享、引用及延續討論。</p>
+<p>公民可以在 Civic Talk 充分討論、凝聚共識，再透過 JOIN 將討論成果整理成具體的政策提案，帶入正式的政策參與管道。</p>
+<p>兩個平台相互搭橋，讓公民參與不只停留在表達意見，也能促進彼此理解，進而影響公共政策。</p>
+<p class="refs">JOIN：<a href="https://join.gov.tw/">join.gov.tw</a>　Civic Talk：<a href="https://civic.vtaiwan.tw/">civic.vtaiwan.tw</a></p>`},
+{id:'q3',cat:'b',tag:'線上＋實體',full:'如果要搭配線上或實體的審議活動，要怎麼做？',q:'如果要搭配線上或實體的審議活動，要怎麼做？',lead:'在議題簡介放上活動與報名連結，再配合活動日期設定討論截止日。',chips:[['var(--ink2)','討論期間的意見與投票'],['var(--red)','截止日']],
+a:`<p>Civic Talk 的議題簡介支援 <em>Markdown</em> 格式，你可以放上活動的說明網頁超連結和報名表單的超連結。</p>
+<p>建立議題時，也可以搭配活動日期，選擇設定<em>討論截止日期</em>。當討論截止後，該議題就不能再變更說明、提出新的公民意見、投票或改投。</p>
+<p>當意見書和票數達到門檻，平台會建立<em>意見綜整報告</em>，也會完整保留意見、投票的紀錄。</p>`},
+{id:'q4',cat:'b',tag:'背景資訊',full:'Civic Talk 有點類似網路民調，背景資訊是否會影響大家判斷？如何讓議題的背景資訊更完整？',q:'背景資訊會影響判斷嗎？怎麼補得更完整？',lead:'Civic Talk 有點像網路民調。第二環節「建立客觀討論基礎」，就是讓每個人都能補上素材。',chips:[['var(--red)','志願者補充的素材'],['var(--ink2)','議題說明頁']],
+a:`<p>在 Civic Talk 五個環節中的第二環節<em>「建立客觀討論基礎」</em>確實很重要。背景資訊的客觀、完整性都會影響到大家的判斷。</p>
+<p>當您覺得某個議題說明的背景不夠完整，可以從導航列切換成<em>「志願者」</em>角色，為該議題補充您覺得重要的素材。</p>
+<p>之後還可以進一步在<em>「志願者工具」</em>頁面，重新生成該議題的說明頁內容。</p>`},
+{id:'q5',cat:'b',tag:'AI 幫幫忙',full:'如何在平台上發表自己的公民意見？',q:'如何在平台上發表自己的公民意見？',lead:'一鍵複製議題專屬的 OPINION.md 提示詞，讓你慣用的 AI 陪你把零星想法整理成完整意見。',chips:[['var(--mid)','零星的想法'],['var(--red)','AI 引導問答'],['var(--ink)','你的公民意見']],
+a:`<p>有些人可能會覺得，在公共議題論壇上，要發表完整、周到的意見有點困難。</p>
+<p>Civic Talk 平台引入<em>「AI 幫幫忙」</em>功能，參與者可以一鍵複製議題專屬的「OPINION.md」提示詞到剪貼簿，貼給自己慣用的 AI，就可以讓 AI 透過問答、對話的方式，引導你從零星的想法，梳理自己完整的公民意見。</p>
+<p><em>AI 是一個幫忙整理的輔助角色，不會代替你的立場。</em></p>`},
+{id:'q6',cat:'b',tag:'不同意怎麼辦',full:'平台上遇到不同意的意見，怎麼回應？可以留言回覆嗎？',q:'遇到不同意的意見，怎麼回應？可以留言回覆嗎？',lead:'沒有回覆按鈕。每則意見各自獨立：投下「不同意」，再寫下你自己的意見。',chips:[['var(--ink2)','同意'],['var(--red)','不同意'],['var(--lt)','略過']],
+a:`<p>Civic Talk 和 Polis 等廣聽平台相同，<em>沒有回覆按鈕</em>，也就降低了留言洗版和假帳號帶風向的危險。</p>
+<p>每個意見是獨立的，不需要回覆其他人，您可以投下<em>「不同意」</em>票，並另外寫下您自己的意見。</p>`},
+{id:'q7',cat:'c',tag:'素材授權',full:'志願者在第二環節「建立客觀討論基礎」提交素材時，要如何注意授權？',q:'志願者提交素材時，要如何注意授權？',lead:'授權不明，只交摘要；有創用 CC 授權，才依授權種類註明出處、全文引用。',chips:[['var(--lt)','授權不明 → 摘要'],['var(--red)','創用 CC → 註明出處全文']],
+a:`<p>補充素材時請留意原始素材的來源授權，若<em>授權不明，僅提交摘要</em>而非全文複製貼上。</p>
+<p>如有<em>創用 CC 授權</em>的素材，才可以視授權種類，在註明出處下，全文複製貼上。</p>`},
+{id:'q8',cat:'c',tag:'創用 CC',full:'什麼是創用 CC 授權？',q:'什麼是創用 CC 授權？',lead:'保有著作權，同時主動開放他人使用、分享或改作。四種條件，組合出常見的授權。',chips:[['var(--red)','BY 姓名標示'],['var(--ink2)','NC 非商業性'],['var(--lr)','ND 禁止改作'],['var(--mid)','SA 相同方式分享']],
+a:`<p>創用 CC（Creative Commons，簡稱 CC）是一套國際通用的著作權授權機制，讓創作者在保有著作權的同時，主動開放他人使用、分享或改作自己的作品。</p>
+<p>創用 CC 授權由四種基本條件組合而成：</p>
+<ul><li><em>姓名標示（BY）</em>：須標示原作者及出處。</li><li><em>非商業性（NC）</em>：不得用於商業目的。</li><li><em>禁止改作（ND）</em>：不得散布經過改作的版本。</li><li><em>相同方式分享（SA）</em>：散布改作後的作品時，須採用相同的授權條款。</li></ul>
+<p>常見授權標示範例：</p>
+<ul><li><em>CC BY 4.0</em>：可以自由分享、改作及商業使用，但須標示原作者及出處。</li><li><em>CC BY-SA 4.0</em>：除了標示原作者及出處，散布改作成果時也須採用相同授權。</li><li><em>CC BY-NC 4.0</em>：可以分享及改作，但須標示原作者及出處，且不得用於商業目的。</li><li><em>CC BY-ND 4.0</em>：可以分享原作，包括商業使用，但須標示原作者及出處，不得散布改作版本。</li></ul>
+<p>透過創用 CC 授權，我們可以在尊重創作者權利的前提下，促進公共知識的流通、共享與再利用。</p>
+<p class="refs">更多資訊：<a href="https://creativecommons.org/">Creative Commons 官方網站</a></p>`},
+{id:'q9',cat:'c',tag:'法律條文',full:'全文複製憲法、法律條文，提交為審議素材，會不會有侵權問題？',q:'全文複製憲法、法律條文當素材，會侵權嗎？',lead:'不會。憲法、法律、命令或公文，本來就不是著作權的標的。',chips:[['var(--red)','可自由複製的法律全文']],
+a:`<p>《著作權法》<em>第 9 條第 1 項第 1 款</em>明定「憲法、法律、命令或公文」不得為著作權之標的。</p>
+<p>因此您可以<em>放心地複製法律全文</em>，不用擔心侵權問題。</p>`}
+];
+
+const PLUS='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+$('#list').innerHTML=QS.map((q,i)=>`<div class="it" id="${q.id}">
+<button class="row" aria-expanded="false" aria-controls="b-${q.id}"><span>${q.full}</span><span class="pl">${PLUS}</span></button>
+<div class="body" id="b-${q.id}" role="region" aria-label="${q.q}"><div><div class="in">
+ <figure class="ins" aria-label="動態圖解">
+  <div class="ins-h"><span class="ins-k">動態圖解 · Q${i+1} · ${CATS[q.cat]}</span><h2 class="ins-t">${q.q}</h2><p class="ins-l">${q.lead}</p></div>
+  <div class="cv"><canvas aria-hidden="true"></canvas></div>
+  <div class="chips">${q.chips.map(([c,t])=>`<span class="chip"><i style="background:${c}"></i>${t}</span>`).join('')}</div>
+ </figure>
+ <div class="ans">${q.a}<div class="foot"><button data-close>收合這一題</button>${i<QS.length-1?`<button data-next="${i+1}">下一題：${QS[i+1].q} →</button>`:''}</div></div>
+</div></div></div></div>`).join('');
+$('#rail').innerHTML=QS.map((q,i)=>`<button data-go="${i}" aria-label="Q${i+1} ${q.q}"><span>Q${i+1}　${q.q}</span></button>`).join('');
+
+/* ---------- particle engine: one stage per question, drawn only while open and visible ---------- */
+const COL={s:'216,0,0',b:'60,60,66',c:'240,130,120',g:'160,160,155',m:'196,196,192',w:'11,11,12'};
+const RED='rgba(216,0,0,',INK='rgba(11,11,12,',N=72;
+let P,F,ctx;
+const rnd=(i,s=1)=>{const v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-Math.floor(v)};
+function set(i,x,y,r,c,a){const p=P[i];p.tx=x;p.ty=y;p.tr=r;p.c=c;p.ta=a}
+function hideRest(from){for(let i=from;i<N;i++){const p=P[i];p.tx=F.bx+rnd(i,9)*F.bw;p.ty=F.by+rnd(i,7)*F.bh;p.tr=1.2;p.c='m';p.ta=.35}}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function label(x,y,t,c){ctx.font='500 13px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const w=ctx.measureText(t).width+18;
+  x=Math.max(F.W*0+w/2+4,Math.min(F.W-w/2-4,x));
+  ctx.fillStyle='rgba(255,255,255,.95)';rr(x-w/2,y-12,w,24,12);ctx.fill();ctx.strokeStyle='rgba(224,224,224,1)';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='rgba('+COL[c]+',1)';ctx.fillText(t,x,y+1)}
+const S={
+q1(){const cx=F.bx+F.bw*.5,cy=F.by+F.bh*.5,R=Math.min(F.bw,F.bh)*.36;
+  set(0,cx,cy,11,'s',1);const hubs=[];
+  for(let g=0;g<4;g++){const t=g/4*6.283+.785,hx=cx+Math.cos(t)*R,hy=cy+Math.sin(t)*R*.82,h=1+g*15;hubs.push(h);set(h,hx,hy,5.5,'b',1);
+    for(let k=1;k<15;k++){const a=rnd(h+k)*6.283,d=18+rnd(h+k,3)*R*.32;set(h+k,hx+Math.cos(a)*d,hy+Math.sin(a)*d,2.6,'b',.75)}}
+  hideRest(61);F.edges=[];hubs.forEach((h,g)=>{for(let k=1;k<15;k++)F.edges.push([h+k,h]);F.edges.push([h,0,'r']);F.edges.push([h,hubs[(g+1)%4],'d'])});F.pulse=-1;
+  F.extra=()=>label(cx,cy-26,'罕見共識','s')},
+q2(){const lx=F.bx+F.bw*.3,cy=F.by+F.bh*.5,R=Math.min(F.bw*.24,F.bh*.36),rx=F.bx+F.bw*.8;
+  set(0,lx,cy,8,'w',1);for(let i=1;i<40;i++){const a=rnd(i)*6.283,d=R*(.25+.75*Math.sqrt(rnd(i,4)));set(i,lx+Math.cos(a)*d,cy+Math.sin(a)*d*1.05,2.6,'s',.8)}
+  for(let k=0;k<7;k++)set(40+k,rx-F.bw*.08,cy-F.bh*.3+k*F.bh*.1,3.4,'b',.85);
+  set(47,rx+F.bw*.08,cy,9,'w',1);hideRest(48);
+  F.edges=[];for(let i=1;i<40;i++){F.edges.push([i,0]);F.edges.push([i,1+((i*11)%39),'d'])}
+  F.edges.push([0,43,'r']);for(let k=0;k<7;k++)F.edges.push([40+k,47]);F.pulse=1;
+  F.extra=()=>{label(lx,cy+R+30,'Civic Talk','s');label(rx,cy+F.bh*.42,'JOIN','w');label((lx+rx)/2,cy-16,'搭橋','s')}},
+q3(){const x0=F.bx+F.bw*.06,x1=F.bx+F.bw*.94,cy=F.by+F.bh*.62,dl=x0+(x1-x0)*.72;
+  for(let i=0;i<54;i++){const col=i%13,row=Math.floor(i/13)+(rnd(i)>.5?1:0),x=x0+(col/12)*(x1-x0),after=x>dl;
+    set(i,x,cy-row*16-rnd(i,5)*6,after?1.8:3,after?'m':(rnd(i,8)>.75?'s':'b'),after?.5:.85)}
+  hideRest(54);F.edges=[];for(let i=0;i<12;i++)F.edges.push([i,i+1]);F.pulse=1;
+  F.extra=()=>{ctx.strokeStyle=RED+'.85)';ctx.lineWidth=1.5;ctx.setLineDash([5,6]);ctx.beginPath();ctx.moveTo(dl,cy-F.bh*.5);ctx.lineTo(dl,cy+30);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle=INK+'.15)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,cy+14);ctx.lineTo(x1,cy+14);ctx.stroke();
+    label(dl,cy-F.bh*.5-10,'討論截止日','s');label(x0+(dl-x0)*.5,cy+42,'意見、投票','b');label(dl+(x1-dl)*.5,cy+42,'鎖定・綜整報告','g')}},
+q4(){const cx=F.bx+F.bw*.58,cy=F.by+F.bh*.52,s=Math.min(F.bw*.22,F.bh*.3);
+  for(let i=0;i<34;i++)set(i,cx+(rnd(i)-.5)*s*1.3,cy+(rnd(i,2)-.3)*s*1.1,2.4,i<8?'s':'b',.85);
+  for(let i=34;i<50;i++){const k=i-34;set(i,F.bx+F.bw*(.06+.12*rnd(i,3)),cy-s+k*s*.13,3,'s',.9)}
+  hideRest(50);F.edges=[];for(let i=34;i<50;i++)F.edges.push([i,(i*5)%34]);F.pulse=1;
+  F.extra=()=>{const o=s*.55,pts=[[-1,-1],[1,-1],[1,1],[-1,1]];ctx.lineWidth=1.3;
+    const fr=pts.map(([a,b])=>[cx+a*s,cy+b*s*.9]),bk=pts.map(([a,b])=>[cx+a*s+o,cy+b*s*.9-o*.7]);
+    ctx.fillStyle=RED+'.035)';ctx.beginPath();fr.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.fill();
+    ctx.strokeStyle=INK+'.45)';[fr,bk].forEach(q=>{ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.stroke()});
+    for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(...fr[i]);ctx.lineTo(...bk[i]);ctx.stroke()}
+    label(cx+o*.5,cy+s+28,'透明的玻璃箱：議題說明','w');label(F.bx+F.bw*.12,cy-s-18,'志願者','s')}},
+q5(){const lx=F.bx+F.bw*.16,cy=F.by+F.bh*.5,mx=F.bx+F.bw*.46,rx=F.bx+F.bw*.66,lw=F.bw*.28;
+  for(let i=0;i<22;i++)set(i,lx+(rnd(i)-.5)*F.bw*.22,cy+(rnd(i,2)-.5)*F.bh*.6,2.2+rnd(i,4)*2,'g',.8);
+  set(22,mx,cy,10,'s',1);
+  for(let i=23;i<63;i++){const k=i-23,row=Math.floor(k/8),col=k%8,len=row===4?5:8;set(i,rx+col*(lw/8),cy-F.bh*.22+row*F.bh*.11,col<len?2.6:0,'w',col<len?.85:0)}
+  hideRest(63);F.edges=[];for(let i=0;i<22;i++)F.edges.push([i,22]);for(let r=0;r<5;r++)F.edges.push([22,23+r*8,'r']);
+  for(let i=23;i<62;i++)if((i-23)%8!==7)F.edges.push([i,i+1,'d']);F.pulse=1;
+  F.extra=()=>{label(lx,cy+F.bh*.38,'零星想法','g');label(mx,cy-28,'OPINION.md','s');label(rx+lw*.45,cy+F.bh*.38,'完整的公民意見','w')}},
+q6(){const cols=8,rows=6,gx=F.bw*.82/cols,gy=F.bh*.78/rows,x0=F.bx+F.bw*.09+gx/2,y0=F.by+F.bh*.1+gy/2;
+  for(let i=0;i<48;i++){const v=rnd(i,6);set(i,x0+(i%cols)*gx,y0+Math.floor(i/cols)*gy,i===27?7:4,i===27?'w':v<.45?'b':v<.8?'s':'m',i===27?1:.8)}
+  hideRest(48);F.edges=[];F.pulse=0;
+  F.extra=(t)=>{const p=P[27];ctx.strokeStyle=RED+(.5+.3*Math.sin(t*3))+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,16+3*Math.sin(t*3),0,6.283);ctx.stroke();label(p.x,p.y-28,'你的新意見','w')}},
+q7(){const cy=F.by+F.bh*.5,dw=F.bw*.26,dh=F.bh*.62,l=F.bx+F.bw*.1,r=F.bx+F.bw*.62;
+  let i=0;for(let row=0;row<8;row++)for(let c=0;c<6;c++)set(i++,l+dw*.15+c*dw*.14,cy-dh*.36+row*dh*.1,2.2,'m',.85);
+  for(let row=0;row<2;row++)for(let c=0;c<4;c++)set(i++,r+dw*.15+c*dw*.14,cy-dh*.36+row*dh*.1,3,'s',.95);
+  hideRest(i);F.edges=[[5,48,'r'],[11,49,'r'],[17,52,'r']];F.pulse=1;
+  F.extra=()=>{[[l,'原始素材','g',INK+'.2)'],[r,'只交摘要','s',RED+'.55)']].forEach(([x,t,c,st])=>{ctx.strokeStyle=st;ctx.lineWidth=1.2;rr(x,cy-dh/2,dw,dh,12);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fill();ctx.stroke();label(x+dw/2,cy+dh/2+24,t,c)});
+    label((l+dw+r)/2,cy-dh/2-6,'授權不明？','w');label(r+dw/2,cy+dh*.05,'有 CC → 註明出處全文','s')}},
+q8(){const cx=F.bx+F.bw*.5,cy=F.by+F.bh*.5,dx=F.bw*.22,dy=F.bh*.25,R=Math.min(dx,dy)*.72,cs=['s','b','c','g'];
+  for(let g=0;g<4;g++){const x=cx+(g%2?dx:-dx),y=cy+(g<2?-dy:dy);for(let k=0;k<16;k++){const a=k/16*6.283;set(g*16+k,x+Math.cos(a)*R,y+Math.sin(a)*R,2.8,cs[g],.9)}}
+  hideRest(64);F.edges=[];for(let g=0;g<4;g++)for(let k=0;k<16;k++)F.edges.push([g*16+k,g*16+(k+1)%16]);F.pulse=1;
+  F.extra=()=>{['BY','NC','ND','SA'].forEach((t,g)=>{const x=cx+(g%2?dx:-dx),y=cy+(g<2?-dy:dy);ctx.fillStyle='rgba('+COL[cs[g]]+',1)';ctx.font='900 '+Math.round(R*.6)+'px "Noto Serif TC",serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y+2)})}},
+q9(){const cx=F.bx+F.bw*.4,cy=F.by+F.bh*.5,dw=F.bw*.34,dh=F.bh*.74,x0=cx-dw/2,y0=cy-dh/2;
+  let i=0;for(let row=0;row<9;row++)for(let c=0;c<7;c++){if(row===0&&c>3)continue;set(i++,x0+dw*.12+c*dw*.12,y0+dh*.14+row*dh*.09,row===0?3.4:2.2,row===0?'s':'b',row===0?1:.55)}
+  hideRest(i);F.edges=[];F.pulse=0;
+  F.extra=()=>{ctx.strokeStyle=INK+'.2)';ctx.lineWidth=1.2;rr(x0,y0,dw,dh,12);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fill();ctx.stroke();
+    const ox=F.bx+F.bw*.8,oy=cy-dh*.1,R=Math.min(F.bw*.11,F.bh*.17);ctx.strokeStyle=INK+'.85)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(ox,oy,R,0,6.283);ctx.stroke();
+    ctx.fillStyle=INK+'.85)';ctx.font='700 '+Math.round(R*1.1)+'px "Noto Serif TC",serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('©',ox,oy+2);
+    ctx.strokeStyle=RED+'1)';ctx.beginPath();ctx.moveTo(ox-R*.72,oy+R*.72);ctx.lineTo(ox+R*.72,oy-R*.72);ctx.stroke();ctx.lineWidth=1;
+    label(cx,y0-14,'憲法・法律・命令・公文','s');label(ox,oy+R+26,'著作權法 §9 Ⅰ①','w')}}
+};
+
+const stages=QS.map((q,i)=>{
+  const el=document.getElementById(q.id),cv=el.querySelector('canvas');
+  return {q,el,cv,ctx:cv.getContext('2d'),P:Array.from({length:N},()=>({x:0,y:0,tx:0,ty:0,r:0,tr:2,c:'b',a:0,ta:.6,ph:Math.random()*6.28})),F:{edges:[],pulse:0,extra:null,W:0,H:0,bx:0,by:0,bw:0,bh:0},vis:false,open:false,DPR:1};
+});
+function use(st){P=st.P;F=st.F;ctx=st.ctx}
+function layout(st){
+  const r=st.cv.getBoundingClientRect();if(r.width<10)return;
+  st.DPR=Math.min(2,devicePixelRatio||1);st.cv.width=r.width*st.DPR;st.cv.height=r.height*st.DPR;
+  use(st);F.W=r.width;F.H=r.height;const pad=r.width<520?.02:.05;F.bx=r.width*pad;F.bw=r.width*(1-2*pad);F.by=r.height*.07;F.bh=r.height*.84;
+  S[st.q.id]();if(RM)P.forEach(p=>{p.x=p.tx;p.y=p.ty;p.r=p.tr;p.a=p.ta});
+}
+const t0=performance.now();let raf=0;
+function draw(st,t){
+  use(st);const W=F.W,H=F.H;ctx.setTransform(st.DPR,0,0,st.DPR,0,0);ctx.clearRect(0,0,W,H);
+  const k=RM?1:.07;
+  for(const p of P){p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.r+=(p.tr-p.r)*k;p.a+=(p.ta-p.a)*.08}
+  ctx.lineWidth=1;
+  for(const [i,j,kind] of F.edges){const a=P[i],b=P[j];if(a.r<.3||b.r<.3)continue;ctx.strokeStyle=kind==='r'?RED+'.55)':INK+(kind==='d'?.06:.13)+')';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+  if(F.pulse&&!RM)F.edges.forEach(([i,j,kind],n)=>{if(kind==='d')return;const a=P[i],b=P[j];let u=(t*.45+rnd(n,11))%1;if(F.pulse<0)u=1-u;ctx.fillStyle=RED+(.75*Math.sin(u*3.14))+')';ctx.beginPath();ctx.arc(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,1.7,0,6.283);ctx.fill()});
+  for(const p of P){if(p.r<.2||p.a<.02)continue;const w=RM?0:Math.sin(t*1.6+p.ph)*.6,c=COL[p.c];
+    ctx.fillStyle='rgba('+c+','+(p.a*.13)+')';ctx.beginPath();ctx.arc(p.x+w,p.y,p.r*2.8,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba('+c+','+p.a+')';ctx.beginPath();ctx.arc(p.x+w,p.y,p.r,0,6.283);ctx.fill()}
+  if(F.extra)F.extra(t);
+}
+function loop(now){const t=(now-t0)/1000;let any=false;for(const st of stages)if(st.open&&st.vis){draw(st,t);any=true}raf=any?requestAnimationFrame(loop):0}
+function kick(){if(!raf)raf=requestAnimationFrame(loop)}
+const io=new IntersectionObserver(es=>{for(const e of es){const st=stages.find(s=>s.cv===e.target);st.vis=e.isIntersecting}kick()});
+stages.forEach(st=>io.observe(st.cv));
+const ro=new ResizeObserver(es=>{for(const e of es){const st=stages.find(s=>s.cv===e.target);if(st.open)layout(st)}kick()});
+stages.forEach(st=>ro.observe(st.cv));
+
+/* ---------- open / close ---------- */
+function toggle(i,force,scroll){
+  const st=stages[i],v=force??!st.open;if(v===st.open)return;
+  st.open=v;st.el.classList.toggle('open',v);st.el.querySelector('.row').setAttribute('aria-expanded',v);
+  if(v){
+    st.P.forEach(p=>{p.x=st.cv.clientWidth-30+(Math.random()-.5)*10;p.y=-10;p.r=0;p.a=0});
+    requestAnimationFrame(()=>{layout(st);kick()});
+    history.replaceState(null,'','#'+st.q.id);
+    if(scroll)setTimeout(()=>st.el.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'}),60);
+  }else if(location.hash.slice(1)===st.q.id){const o=stages.find(s=>s.open);history.replaceState(null,'',o?'#'+o.q.id:location.pathname+location.search)}
+  update();
+}
+$('#list').addEventListener('click',e=>{
+  const it=e.target.closest('.it');if(!it)return;const i=stages.findIndex(s=>s.el===it);
+  if(e.target.closest('.row'))toggle(i);
+  else if(e.target.closest('[data-close]')){toggle(i,false);it.querySelector('.row').focus();it.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'})}
+  else if(e.target.closest('[data-next]')){toggle(i+1,true,true)}
+});
+$('#rail').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)toggle(+b.dataset.go,true,true)||stages[+b.dataset.go].el.scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})});
+
+/* ---------- reading pill, progress, rail ---------- */
+let curI=-1;
+function update(){
+  const h=document.documentElement,max=h.scrollHeight-innerHeight,pct=max>0?Math.round(scrollY/max*100):0;
+  $('#prog').style.width=pct+'%';$('#rbP').textContent=pct+'%';
+  let best=-1,bd=1e9;stages.forEach((st,i)=>{if(!st.open)return;const r=st.el.getBoundingClientRect();if(r.bottom<80||r.top>innerHeight*.7)return;const d=Math.abs(r.top-80);if(d<bd){bd=d;best=i}});
+  curI=best;$('#rb').classList.toggle('on',best>=0);
+  if(best>=0){$('#rbN').textContent='Q'+(best+1);$('#rbT').textContent=QS[best].q}
+  document.querySelectorAll('#rail button').forEach((b,i)=>{b.classList.toggle('op',stages[i].open);b.classList.toggle('cur',i===best)});
+}
+addEventListener('scroll',update,{passive:true});addEventListener('resize',update);
+$('#copy').onclick=async()=>{
+  const id=curI>=0?QS[curI].id:'';const url=location.href.split('#')[0]+(id?'#'+id:'');const b=$('#copy');
+  try{await navigator.clipboard.writeText(url);b.textContent='已複製'}catch(e){b.textContent='無法複製'}
+  setTimeout(()=>b.textContent='複製連結',1600);
+};
+function fromHash(){const i=QS.findIndex(q=>q.id===location.hash.slice(1));if(i>=0){toggle(i,true);setTimeout(()=>stages[i].el.scrollIntoView({block:'start'}),80)}}
+addEventListener('hashchange',fromHash);
+document.fonts&&document.fonts.ready.then(()=>stages.forEach(st=>st.open&&layout(st)));
+fromHash();update();
+}
+</script>
+</body>
+</html>
