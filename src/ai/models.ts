@@ -1,3 +1,4 @@
+// 定義模型、版本與證據流程的原生請求契約。
 import type { Evidence } from './evidence'
 import { pairKey, type DirectComparison, type EvidencePair, type Relation } from './comparison'
 import { CLAIM_CONTEXT_RULE } from './evidenceContext'

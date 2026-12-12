@@ -6,7 +6,7 @@ import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 const props = withDefaults(
   defineProps<{
     text: string
-    /** 超過此字數才折疊（#65：長篇素材只顯示字數，不截短） */
+    /** 超過此字數才折疊；折疊時只顯示字數，不截短內容 */
     threshold?: number
     /** 內容區塊的樣式（由呼叫端決定字級與行高） */
     contentClass?: string

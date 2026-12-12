@@ -1,3 +1,4 @@
+// 驗證各種投稿寫入時的模型審查與遮蔽狀態。
 import { Hono } from 'hono'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import * as db from '../db/queries'

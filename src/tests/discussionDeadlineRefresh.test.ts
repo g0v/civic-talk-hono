@@ -1,3 +1,4 @@
+// 驗證台北日期跨日後議題截止狀態的更新。
 import { createRenderer, ref } from 'vue'
 import { expect, it, vi } from 'vite-plus/test'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'

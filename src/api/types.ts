@@ -1,3 +1,4 @@
+// 定義應用程式的 Worker bindings 與路由環境型別。
 import type { Hono } from 'hono'
 import type { OpinionSynthesisJob } from '../opinions/synthesis'
 
@@ -7,7 +8,6 @@ export type AppBindings = {
   /**
    * 共用認證資料庫 vtaiwan-auth（Better Auth 的 user／session／account／verification）。
    * schema 由 ../vTaiwan-hono 維護，本站只是消費端：不建表、不改表、不寫 user.role。
-   * 見 AGENTS.md 不變量 11。
    */
   DB_AUTH: D1Database
   /** Better Auth 對外網址，逐環境不同（本機 http://localhost:5173） */
@@ -20,7 +20,7 @@ export type AppBindings = {
   /** GitHub OAuth 憑證，與 vTaiwan-hono 共用同一組應用程式 */
   GITHUB_CLIENT_ID: string
   GITHUB_CLIENT_SECRET: string
-  /** OpenRouter API key；只供 issue #29 投稿安全審查使用，內容生成不得呼叫模型。 */
+  /** OpenRouter API key；只供 投稿安全審查使用，內容生成不得呼叫模型。 */
   OPEN_ROUTER_API_KEY?: string
   /** 私有事實查核核心；只透過 Cloudflare Service Binding 呼叫，不經公開網址。 */
   FACT_CHECK_CORE: Fetcher

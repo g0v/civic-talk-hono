@@ -1,7 +1,8 @@
+// 驗證投稿者頁與署名連結的渲染。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import AuthorName from '../components/AuthorName.vue'
+import GeneralAuthorName from '../components/GeneralAuthorName.vue'
 import { provideI18n } from '../l10n'
 import { parseContributorNavigation, writeContributorNavigation } from '../lib/contributorNavigation'
 import ContributorView from '../views/Contributor.vue'
@@ -22,7 +23,7 @@ describe('貢獻者導覽與 SSR', () => {
 
   it.each([true, false])('DEV=%s 時作者連結皆可用且保留投稿名稱', async dev => {
     vi.stubEnv('DEV', dev)
-    const app = createSSRApp(AuthorName, { name: '投稿時名字', publicId: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
+    const app = createSSRApp(GeneralAuthorName, { name: '投稿時名字', publicId: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' })
     provideI18n(app, 'zh-TW')
     const html = await renderToString(app)
     expect(html).toContain('投稿時名字')

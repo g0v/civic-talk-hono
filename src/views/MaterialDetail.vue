@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
-import AppFooter from '../components/AppFooter.vue'
-import AuthorEmailLink from '../components/AuthorEmailLink.vue'
-import AuthorName from '../components/AuthorName.vue'
-import StatusBadge from '../components/StatusBadge.vue'
+import GeneralAppHeader from '../components/GeneralAppHeader.vue'
+import GeneralAppFooter from '../components/GeneralAppFooter.vue'
+import GeneralAuthorEmailLink from '../components/GeneralAuthorEmailLink.vue'
+import GeneralAuthorName from '../components/GeneralAuthorName.vue'
+import GeneralStatusBadge from '../components/GeneralStatusBadge.vue'
 import { formatDate, useI18n } from '../l10n'
 import { useAuth } from '../composables/useAuth'
 import type { Issue, Material } from '../db/queries'
@@ -91,7 +91,7 @@ async function copyLink() {
 
 <template>
   <div>
-    <AppHeader current="issue" />
+    <GeneralAppHeader current="issue" />
 
     <main class="py-2">
       <div class="page-container">
@@ -119,7 +119,7 @@ async function copyLink() {
             <p class="mt-2 mb-0 text-sm text-muted">
               {{ t('src_issue_label') }}：
               <a :href="`/issues/${issue.id}`" class="font-medium hover:underline">{{ issue.title }}</a>
-              <span class="ml-2"><StatusBadge :status="issue.status" /></span>
+              <span class="ml-2"><GeneralStatusBadge :status="issue.status" /></span>
             </p>
           </div>
 
@@ -147,11 +147,11 @@ async function copyLink() {
 
             <!-- 後設資訊 -->
             <p class="mt-4 mb-0 text-sm text-muted">
-              {{ t('issue_created') }} {{ formatDate(material.created_at, locale) }} · {{ material.verified_count }} {{ t('mat_contributor') }} · {{ t('mat_author_label') }}：<AuthorName
+              {{ t('issue_created') }} {{ formatDate(material.created_at, locale) }} · {{ material.verified_count }} {{ t('mat_contributor') }} · {{ t('mat_author_label') }}：<GeneralAuthorName
                 :name="material.author_name"
                 :public-id="material.author_public_id"
               />
-              <template v-if="material.author_email"> <AuthorEmailLink :email="material.author_email" :name="material.author_name" /></template>
+              <template v-if="material.author_email"> <GeneralAuthorEmailLink :email="material.author_email" :name="material.author_name" /></template>
             </p>
           </div>
 
@@ -176,6 +176,6 @@ async function copyLink() {
       </div>
     </main>
 
-    <AppFooter />
+    <GeneralAppFooter />
   </div>
 </template>

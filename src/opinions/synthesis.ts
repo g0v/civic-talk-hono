@@ -1,3 +1,4 @@
+// 管理公民意見分群與綜整的請求、快取及公開投影。
 import type { Context } from 'hono'
 import type { App, AppBindings } from '../api/types'
 import { tryGetAuthContext } from '../auth/authorization'

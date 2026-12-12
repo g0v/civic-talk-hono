@@ -1,3 +1,4 @@
+// 驗證私有摘要前端的建立、輪詢與儲存狀態判斷。
 /// <reference lib="es2024.promise" />
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createEvidenceSummary } from '../client/evidenceSummary'

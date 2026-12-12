@@ -1,3 +1,4 @@
+// 根據台北日期判定議題投稿及投票的截止狀態。
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import type { Issue } from '../db/queries'
 import { discussionDaysLeft } from '../lib/discussionDeadline'

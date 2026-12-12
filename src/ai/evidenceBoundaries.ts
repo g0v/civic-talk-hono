@@ -1,3 +1,4 @@
+// 辨識證據文字中的段落與句界。
 export function isTerminal(text: string, index: number): boolean {
   const char = text[index]
   if (char === '\r' || char === '\n' || char === '。' || char === '！' || char === '？' || char === '｡' || char === '．' || char === '!' || char === '?') return true

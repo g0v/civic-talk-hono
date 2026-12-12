@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 首頁與歡迎框共用的原創裝飾插畫（#175）；不承載角色標籤或操作提示。
+// 首頁與歡迎框共用的原創裝飾插畫；不承載角色標籤或操作提示。
 // 所有配色沿用設計 token，靜態 SVG 不需要動畫、外部素材或瀏覽器 API。
 defineProps<{
   variant: 'garden' | 'seedling' | 'tending'

@@ -1,3 +1,4 @@
+// 驗證意見投票 API 的讀寫、撤回及權限。
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { Hono } from 'hono'
 import { describe, expect, it, vi } from 'vite-plus/test'

@@ -1,3 +1,4 @@
+// 驗證複製文字成功與失敗時的瀏覽器行為。
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { copyTextWhenReady } from '../client/clipboard'
 

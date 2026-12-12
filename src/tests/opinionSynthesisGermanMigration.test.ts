@@ -1,3 +1,4 @@
+// 驗證公民意見綜整的德語 migration 與既有資料相容性。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vite-plus/test'

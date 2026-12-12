@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import SignInButtons from './SignInButtons.vue'
+import GeneralSignInButtons from './GeneralSignInButtons.vue'
 import { useAuth } from '../composables/useAuth'
 import type { Opinion, OpinionVoteState, OpinionVoteValue } from '../db/queries'
 import { useI18n } from '../l10n'
@@ -210,7 +210,7 @@ async function choose(value: OpinionVoteValue) {
       <p v-if="error" class="mt-2 mb-0 text-sm text-red" role="alert">{{ error }}</p>
       <div v-if="signInVisible && !discussionEnded" class="mt-3 rounded border border-border bg-gray-50 p-3 dark:bg-gray-800">
         <p class="mt-0 mb-3 text-sm text-muted">{{ t('vote_login_prompt') }}</p>
-        <SignInButtons :callback-url="callbackUrl" />
+        <GeneralSignInButtons :callback-url="callbackUrl" />
       </div>
     </template>
   </div>

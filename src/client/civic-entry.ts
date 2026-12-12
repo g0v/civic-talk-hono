@@ -1,3 +1,4 @@
+// 依 SSR 初始資料選取頁面並啟動 Vue hydration。
 import { createSSRApp, type Component } from 'vue'
 import { provideI18n } from '../l10n'
 import HomeView from '../views/Home.vue'
@@ -47,7 +48,7 @@ if (!page || !pages[page]) {
   console.error('[civic] unknown page for hydration:', page)
 } else {
   const app = createSSRApp(pages[page], state)
-  // 與 SSR 一致先用 zh-TW；手動偏好／瀏覽器語言在 AppHeader onMounted 再切
+  // 與 SSR 一致先用 zh-TW；手動偏好／瀏覽器語言在 GeneralAppHeader onMounted 再切
   provideI18n(app, 'zh-TW')
   app.mount('#app', true)
 }

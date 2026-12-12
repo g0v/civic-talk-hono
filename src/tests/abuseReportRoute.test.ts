@@ -1,3 +1,4 @@
+// 驗證濫用回報 API 的輸入、權限與重複提交。
 import { Hono } from 'hono'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import * as db from '../db/queries'

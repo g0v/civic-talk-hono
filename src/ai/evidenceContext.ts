@@ -1,3 +1,4 @@
+// 為入選證據配對原文主張與必要上下文。
 import { sliceEvidenceSpan, type Evidence } from './evidence'
 
 export const CLAIM_CONTEXT_RULE =

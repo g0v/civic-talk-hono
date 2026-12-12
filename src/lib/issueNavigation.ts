@@ -1,3 +1,4 @@
+// 讀寫議題分頁、步驟與意見檢視的網址狀態。
 export type IssueStep = 'comments' | 'materials' | 'volunteer' | 'booklet'
 
 const ISSUE_STEPS: readonly IssueStep[] = ['comments', 'materials', 'volunteer', 'booklet']

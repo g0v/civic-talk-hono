@@ -1,3 +1,4 @@
+// 驗證公民意見綜整 API 的授權、快取與公開投影。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
 import { Hono } from 'hono'

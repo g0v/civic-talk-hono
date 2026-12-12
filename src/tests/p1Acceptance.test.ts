@@ -1,3 +1,4 @@
+// 驗證第一階段證據提取的驗收檢查與診斷。
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

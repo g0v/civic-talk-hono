@@ -1,3 +1,4 @@
+// 驗證議題簡介的 Unicode 字數與上限。
 import { describe, expect, it } from 'vite-plus/test'
 import { isIssueDescriptionTooLong } from '../lib/issueDescription'
 

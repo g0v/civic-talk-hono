@@ -1,3 +1,4 @@
+// 解析議題截止日期並以台北日期判定討論是否開放。
 const dateInTaipei = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Taipei',
   year: 'numeric',

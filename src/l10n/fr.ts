@@ -1,3 +1,4 @@
+// 提供法文介面文案及其模板插值。
 // allow: SIZE_OK — 完整法文介面文案為單一純資料表，與 MessageKey 逐鍵對應。
 import type { MessageKey } from './zh-TW'
 

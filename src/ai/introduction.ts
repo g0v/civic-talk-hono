@@ -1,3 +1,4 @@
+// 建立並驗證三分項完成後的整份報告引言。
 import type { GenerationData, GenerationLanguage, SectionStates } from './generation'
 import { MODEL_SELECTORS } from './modelPolicy'
 import { ModelContextLimitError, utf8Bytes, type ModelRequest } from './models'

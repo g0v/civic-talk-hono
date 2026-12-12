@@ -1,3 +1,4 @@
+// 驗證正式證據 API 的開關、授權與請求契約。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'

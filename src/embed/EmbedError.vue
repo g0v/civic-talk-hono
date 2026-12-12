@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from '../l10n'
-import SourceLicenseLinks from '../components/SourceLicenseLinks.vue'
+import GeneralSourceLicenseLinks from '../components/GeneralSourceLicenseLinks.vue'
 
 defineProps<{ status: 400 | 404 | 405 | 503 }>()
 const { t } = useI18n()
@@ -13,6 +13,6 @@ const { t } = useI18n()
     <a href="/" target="_top" rel="noopener noreferrer" class="btn btn-secondary mt-4">{{ t('nf_home_btn') }}</a>
   </main>
   <footer class="issue-embed page-container flex flex-wrap gap-4 py-4 text-sm">
-    <SourceLicenseLinks target="_top" />
+    <GeneralSourceLicenseLinks target="_top" />
   </footer>
 </template>

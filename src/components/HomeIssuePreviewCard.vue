@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import AuthorEmailLink from './AuthorEmailLink.vue'
-import AuthorName from './AuthorName.vue'
-import IssueDeadlineBadge from './IssueDeadlineBadge.vue'
-import StatusBadge from './StatusBadge.vue'
+import GeneralAuthorEmailLink from './GeneralAuthorEmailLink.vue'
+import GeneralAuthorName from './GeneralAuthorName.vue'
+import GeneralIssueDeadlineBadge from './GeneralIssueDeadlineBadge.vue'
+import GeneralStatusBadge from './GeneralStatusBadge.vue'
 import { formatDate, useI18n } from '../l10n'
 import type { IssueListItem } from '../db/queries'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
@@ -22,8 +22,8 @@ const renderedDescription = computed(() => renderSafeMarkdown(props.issue.descri
 <template>
   <article class="card flex w-full flex-col">
     <div class="mb-3 flex flex-wrap items-center gap-2">
-      <StatusBadge :status="issue.status" short />
-      <IssueDeadlineBadge :end-date="issue.discussion_end_date" :today="today" />
+      <GeneralStatusBadge :status="issue.status" short />
+      <GeneralIssueDeadlineBadge :end-date="issue.discussion_end_date" :today="today" />
       <span class="text-sm whitespace-nowrap text-muted">{{ t('idx_published_date', { date: publishedDate }) }}</span>
       <span class="text-sm whitespace-nowrap text-muted">{{ t('idx_activity_date', { date: activityDate }) }}</span>
     </div>
@@ -33,8 +33,8 @@ const renderedDescription = computed(() => renderSafeMarkdown(props.issue.descri
 
     <p class="mt-0 mb-0 text-sm text-muted">
       {{ issue.material_count }} {{ t('idx_materials_unit') }} · {{ issue.opinion_count }} {{ t('idx_opinions_unit') }} · {{ t('issue_preview_vote_count', { count: issue.vote_count }) }}
-      <span> · {{ t('issue_author_label') }}：<AuthorName :name="issue.author_name" :public-id="issue.author_public_id" /></span>
-      <template v-if="issue.author_email"> · <AuthorEmailLink :email="issue.author_email" :name="issue.author_name" /> </template>
+      <span> · {{ t('issue_author_label') }}：<GeneralAuthorName :name="issue.author_name" :public-id="issue.author_public_id" /></span>
+      <template v-if="issue.author_email"> · <GeneralAuthorEmailLink :email="issue.author_email" :name="issue.author_name" /> </template>
     </p>
 
     <div class="mt-1 sm:mt-2 flex justify-center">

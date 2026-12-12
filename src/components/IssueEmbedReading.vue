@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import AuthorName from './AuthorName.vue'
-import ReadingMarkdown from './ReadingMarkdown.vue'
+import GeneralAuthorName from './GeneralAuthorName.vue'
+import IssueReadingMarkdown from './IssueReadingMarkdown.vue'
 import { formatDate, supportedLocales, useI18n } from '../l10n'
 import type { EmbedIssueData, EmbedQuery } from '../lib/issueEmbed'
 import type { EmbedOpinionSynthesis } from '../opinions/synthesis'
@@ -91,13 +91,13 @@ function readingUrl(change: Partial<EmbedQuery>): string {
         <template v-if="content.briefing">
           <div v-for="(key, field) in briefingSections" :key="field" class="space-y-2">
             <h3 class="m-0 font-serif text-lg">{{ t(key) }}</h3>
-            <ReadingMarkdown :source="content.briefing[field]" links="text" />
+            <IssueReadingMarkdown :source="content.briefing[field]" links="text" />
           </div>
           <p class="m-0 text-sm text-muted">
             {{ t('brief_version_prefix') }}{{ content.briefing.version }} · {{ t('brief_updated') }}
             <time :datetime="content.briefing.created_at">{{ formatDate(content.briefing.created_at, locale) }}</time>
             · {{ t('brief_author_label') }}:
-            <AuthorName :name="content.briefing.author_name" :public-id="content.briefing.author_public_id" target="_top" />
+            <GeneralAuthorName :name="content.briefing.author_name" :public-id="content.briefing.author_public_id" target="_top" />
           </p>
         </template>
         <p v-else class="m-0 text-muted">{{ t('embed_briefing_empty') }}</p>
@@ -132,13 +132,13 @@ function readingUrl(change: Partial<EmbedQuery>): string {
             <p class="m-0 text-sm text-muted">
               <time :datetime="opinion.created_at">{{ formatDate(opinion.created_at, locale) }}</time>
               · {{ t('op_author_label') }}:
-              <AuthorName :name="opinion.author_name" :public-id="opinion.author_public_id" target="_top" />
+              <GeneralAuthorName :name="opinion.author_name" :public-id="opinion.author_public_id" target="_top" />
             </p>
             <details v-if="[...(opinion.summary ?? '')].length > 50">
               <summary class="min-h-11 cursor-pointer py-2 underline underline-offset-4">{{ t('long_text_expand_btn') }}</summary>
-              <ReadingMarkdown :source="opinion.summary" links="text" />
+              <IssueReadingMarkdown :source="opinion.summary" links="text" />
             </details>
-            <ReadingMarkdown v-else :source="opinion.summary" links="text" />
+            <IssueReadingMarkdown v-else :source="opinion.summary" links="text" />
           </li>
         </ul>
       </template>

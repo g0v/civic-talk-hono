@@ -1,3 +1,4 @@
+// 將使用者 Markdown 轉為站內可安全呈現的 HTML。
 import MarkdownIt from 'markdown-it'
 
 const markdown = new MarkdownIt({

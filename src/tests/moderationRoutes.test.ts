@@ -1,3 +1,4 @@
+// 驗證管理端審查查詢、診斷及授權。
 import { Hono } from 'hono'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { registerApiRoutes } from '../api/routes'

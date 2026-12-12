@@ -1,14 +1,15 @@
+// 管理 hydration 後共用的登入狀態及工作階段刷新。
 import { readonly, ref } from 'vue'
 import { loadAuthSession, signOut, type AuthSession } from '../client/auth-session'
 
 /**
  * 全站共用的登入狀態（client-only）。
  *
- * 為什麼放模組層級：同一頁往往有兩個以上的消費者（AppHeader 的登入狀態列 + 頁面上的
+ * 為什麼放模組層級：同一頁往往有兩個以上的消費者（GeneralAppHeader 的登入狀態列 + 頁面上的
  * 投稿表單），各自打一次 `/api/me` 是浪費。這裡用模組層級的 ref + in-flight promise
  * 去重，一個頁面生命週期只打一次。
  *
- * 🚫 **SSR 期間絕不寫入**（那會變成跨請求共享的可變狀態，違反不變量 3）：唯一的寫入點
+ * 🚫 **SSR 期間絕不寫入**（避免跨請求共享的可變狀態）：唯一的寫入點
  * 是 `ensureAuthSession()`，而它開頭就用 `typeof window === 'undefined'` 擋掉伺服器端。
  * 所以 SSR 永遠看到 `'loading'`——這正是我們要的：伺服器端不猜登入狀態，SSR 與 hydration
  * 首幀畫同一個骨架，不會有 mismatch。

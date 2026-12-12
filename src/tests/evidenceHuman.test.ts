@@ -1,3 +1,4 @@
+// 驗證人工修訂、差異與來源引用的守門。
 import { describe, expect, it } from 'vite-plus/test'
 import { validateHumanData } from '../ai/human'
 import type { MaterialSource } from '../ai/source'

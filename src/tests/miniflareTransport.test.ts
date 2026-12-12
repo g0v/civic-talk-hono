@@ -1,3 +1,4 @@
+// 驗證本機 Workers 測試用 Miniflare 傳輸的相容性。
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare'
 import { describe, expect, it } from 'vite-plus/test'
 

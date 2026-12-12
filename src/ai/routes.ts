@@ -1,3 +1,4 @@
+// 註冊私有證據工作、摘要、修訂與維護 API。
 import type { Context, Hono } from 'hono'
 import { isAdminRole } from '../auth/authorization'
 import { requireUser } from '../api/requireUser'

@@ -1,3 +1,4 @@
+// 辨識並呈現開發環境的證據提取診斷。
 import type { ExtractionDebug, ExtractionDebugEntry } from '../ai/extractionDebug'
 
 const labels: Record<ExtractionDebugEntry['kind'], string> = {

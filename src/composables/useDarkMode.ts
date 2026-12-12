@@ -1,3 +1,4 @@
+// 同步深淺色偏好與頁面主題，不改變 SSR 初值。
 /**
  * 全站暗黑模式（client-only）。
  * 偏好存 localStorage.civic_dark：'light' | 'dark'，null = 跟系統走。

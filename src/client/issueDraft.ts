@@ -1,3 +1,4 @@
+// 讀寫與驗證瀏覽器內的議題草稿。
 export type IssueDraft = {
   title: string
   description: string

@@ -1,3 +1,4 @@
+// 批次取得首頁議題的公開累計票數並維護快取。
 const ISSUE_VOTE_COUNT_CACHE_TTL_SECONDS = 300
 const ISSUE_VOTE_COUNT_CACHE_PATH = '/_civic-talk-cache/issue-vote-counts-v1'
 

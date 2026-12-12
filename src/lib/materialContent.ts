@@ -1,3 +1,4 @@
+// 正規化素材正文並驗證 Unicode 字數上限。
 export const MATERIAL_CONTENT_MAX_CHARS = 10_000
 
 export function normalizeMaterialContent(content: string): string {

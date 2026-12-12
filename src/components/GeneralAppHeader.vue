@@ -5,10 +5,10 @@ import { isAdminSession } from '../client/auth-session'
 import { useAuth } from '../composables/useAuth'
 import { useDarkMode } from '../composables/useDarkMode'
 import { useViewerRole } from '../composables/useViewerRole'
-import SignInButtons from './SignInButtons.vue'
-import ViewerRoleSwitch from './ViewerRoleSwitch.vue'
-import LanguageSwitcher from './LanguageSwitcher.vue'
-import UserFeedbackModal from './UserFeedbackModal.vue'
+import GeneralSignInButtons from './GeneralSignInButtons.vue'
+import GeneralViewerRoleSwitch from './GeneralViewerRoleSwitch.vue'
+import GeneralLanguageSwitcher from './GeneralLanguageSwitcher.vue'
+import GeneralUserFeedbackModal from './GeneralUserFeedbackModal.vue'
 const darkMode = useDarkMode()
 const { initViewerRole } = useViewerRole()
 
@@ -121,7 +121,7 @@ function openFeedback() {
           {{ t('nav_faq') }}
         </a>
         <span class="mx-1 h-4 w-px bg-vt-border" aria-hidden="true" />
-        <ViewerRoleSwitch />
+        <GeneralViewerRoleSwitch />
         <a
           v-if="hasAdminAccess"
           href="/admin"
@@ -131,7 +131,7 @@ function openFeedback() {
           {{ t('nav_admin') }}
         </a>
         <span class="mx-1 h-4 w-px bg-vt-border" aria-hidden="true" />
-        <LanguageSwitcher />
+        <GeneralLanguageSwitcher />
         <button type="button" class="btn btn-ghost btn-sm" :aria-label="t('dark_mode_toggle')" @click="darkMode.toggle()">
           <!-- 月亮（亮色模式時顯示） -->
           <svg
@@ -207,7 +207,7 @@ function openFeedback() {
             <span v-else>{{ avatarInitial }}</span>
           </div>
         </a>
-        <ViewerRoleSwitch compact />
+        <GeneralViewerRoleSwitch compact />
         <button
           type="button"
           class="flex h-9 w-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg text-vt-fg-2 hover:bg-black/5 sm:w-auto sm:px-2 sm:text-sm dark:hover:bg-white/10"
@@ -327,7 +327,7 @@ function openFeedback() {
 
       <!-- 工具列：語言切換 ＋ 建立議題（若適用） -->
       <div class="mb-4 flex flex-wrap gap-2">
-        <LanguageSwitcher />
+        <GeneralLanguageSwitcher />
         <button type="button" class="btn btn-ghost btn-sm" :aria-label="t('dark_mode_toggle')" @click="darkMode.toggle()">
           <svg
             v-if="!darkMode.isDark.value"
@@ -390,15 +390,15 @@ function openFeedback() {
       </template>
       <template v-else-if="authState === 'anonymous'">
         <p class="mt-0 mb-3 text-sm text-muted">{{ t('login_panel_desc') }}</p>
-        <SignInButtons :callback-url="loginCallbackUrl" />
+        <GeneralSignInButtons :callback-url="loginCallbackUrl" />
       </template>
     </div>
 
     <!-- 桌面登入面板沿用導覽斷點與容器寬度。 -->
     <div v-if="authState === 'anonymous' && showLoginPanel" class="page-container mt-2 hidden rounded-xl border border-vt-border/75 bg-vt-bg-1/95 p-4 shadow-md backdrop-blur-[20px] xl:block">
       <p class="mt-0 mb-3 text-sm text-muted">{{ t('login_panel_desc') }}</p>
-      <SignInButtons :callback-url="loginCallbackUrl" />
+      <GeneralSignInButtons :callback-url="loginCallbackUrl" />
     </div>
-    <UserFeedbackModal :open="showFeedback" @close="showFeedback = false" />
+    <GeneralUserFeedbackModal :open="showFeedback" @close="showFeedback = false" />
   </header>
 </template>

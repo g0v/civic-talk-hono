@@ -1,3 +1,4 @@
+// 驗證引言請求與原生 Markdown 回應的契約。
 import { describe, expect, it } from 'vite-plus/test'
 import { GENERATION_PARAMETERS, type GenerationData, type GenerationLanguage, type SectionStates } from '../ai/generation'
 import {

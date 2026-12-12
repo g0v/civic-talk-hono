@@ -1,3 +1,4 @@
+// 量測及驗證議題簡介的 Unicode 字數。
 export const ISSUE_DESCRIPTION_MAX_CHARS = 300
 
 export function isIssueDescriptionTooLong(description: string): boolean {

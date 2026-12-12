@@ -1,3 +1,4 @@
+// 驗證議題頁 SSR 的資料、介面分支與隱私投影。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, ref } from 'vue'
 import { describe, expect, it, vi } from 'vite-plus/test'

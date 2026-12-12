@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import AppFooter from '../components/AppFooter.vue'
-import AppHeader from '../components/AppHeader.vue'
-import SignInButtons from '../components/SignInButtons.vue'
+import GeneralAppFooter from '../components/GeneralAppFooter.vue'
+import GeneralAppHeader from '../components/GeneralAppHeader.vue'
+import GeneralSignInButtons from '../components/GeneralSignInButtons.vue'
 import { updateProfileName } from '../client/auth-session'
 import { useAuth } from '../composables/useAuth'
 import { DISPLAY_NAME_MAX_LENGTH, isDuplicateDisplayNamePayload, isNameChangeCooldownPayload, NAME_CHANGE_COOLDOWN_DAYS, normalizeDisplayName } from '../lib/profile-name'
@@ -100,7 +100,7 @@ async function saveName() {
 
 <template>
   <div>
-    <AppHeader current="profile" />
+    <GeneralAppHeader current="profile" />
 
     <main class="py-10">
       <div class="page-container">
@@ -114,7 +114,7 @@ async function saveName() {
           <p class="section-label">{{ t('profile_eyebrow') }}</p>
           <h1 class="page-title">{{ t('profile_title') }}</h1>
           <p class="page-subtitle">{{ t('profile_login_required') }}</p>
-          <SignInButtons callback-url="/profile" />
+          <GeneralSignInButtons callback-url="/profile" />
         </section>
 
         <section v-else class="card">
@@ -195,6 +195,6 @@ async function saveName() {
       </div>
     </main>
 
-    <AppFooter />
+    <GeneralAppFooter />
   </div>
 </template>

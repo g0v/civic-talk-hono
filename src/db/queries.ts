@@ -1,286 +1,31 @@
+// 執行核心業務的 D1 查詢（僅操作 ct_* 表），並保留既有資料層匯出。
 import { normalizeIssueTags } from '../lib/issueTags'
 import { getPublicIssueVoteCounts } from './issueVoteCountCache'
 import type { Contribution } from '../lib/contributors'
+import type {
+  IssueStatus,
+  Stance,
+  AuthorVisibility,
+  AuthorSnapshotInput,
+  SubmissionConsentInput,
+  Issue,
+  IssueListItem,
+  IssueListItemWithAuthor,
+  Material,
+  MaterialWithAuthor,
+  Briefing,
+  BriefingWithAuthor,
+  Opinion,
+  OpinionVoteValue,
+  OpinionVoteState,
+  OpinionWithVote,
+  OpinionWithAuthor,
+  OpinionWithAuthorAndVote,
+  AdminStats,
+} from './queriesTypes'
 
-/** D1 查詢與資料型別 — 所有 SQL 只碰 ct_* 表 */
-
-export type IssueStatus = 'collecting' | 'summarizing' | 'published'
-export type Stance = 'pro' | 'con' | 'neutral' | 'unknown'
-export type AuthorVisibility = 0 | 1
-export type AbuseReportReason = 'spam' | 'hate_speech' | 'defamation' | 'misinformation' | 'other' | 'broken_link'
-export type AbuseReportSource = 'user' | 'ai'
-export type ModerationPolicyCode = 'spam' | 'sexual_content' | 'hate_speech' | 'defamation' | 'misinformation' | 'illegal'
-export type ModerationSubmissionType = 'issue' | 'material' | 'opinion' | 'briefing'
-export type AbuseReviewStatus = 'pending' | 'resolved_false' | 'resolved_abuse' | 'resolved_broken'
-
-export type ModerationAppealType = 'rejected_submission' | 'account_ban'
-export type ModerationAppealStatus = 'pending' | 'upheld' | 'overturned'
-export type FeedbackCategory = 'bug' | 'usability' | 'suggestion'
-
-/** 透過匿名意見回饋送出的內容；不包含任何使用者或請求識別資訊。 */
-export interface Feedback {
-  id: number
-  category: FeedbackCategory
-  description: string
-  page_path: string
-  created_at: string
-}
-
-export interface AuthorSnapshotInput {
-  author_id: string
-  author_name: string | null
-  author_email: string
-  show_email: boolean
-}
-
-export interface SubmissionConsentInput {
-  terms_version: string
-}
-
-export interface Issue {
-  author_public_id?: string | null
-  id: number
-  title: string | null
-  description: string | null
-  status: IssueStatus
-  polis_id: string | null
-  created_at: string
-  tags: string[]
-  is_closed: 0 | 1
-  discussion_end_date: string | null
-  closure_reason: string | null
-  closure_changed_at: string | null
-  abuse_flagged: 0 | 1 | 2 | 3
-  /** 建立者的 OAuth 顯示名稱；#9 之前的舊資料或系統建立為 null */
-  author_name: string | null
-  /** 建立者投稿當下的 email 快照；公開查詢只在 show_email = 1 時回傳 */
-  author_email: string | null
-}
-
-export interface IssueListItem extends Issue {
-  material_count: number
-  opinion_count: number
-  vote_count: number
-  /** 最新活動時間：由寫入路徑維護的 ct_issues 欄位；NULL 表示尚無子內容活動，讀取層 fallback 到 created_at（#77） */
-  last_activity_at: string | null
-}
-
-/** 議題 + 完整作者快照（僅供管理端；author_id／show_email 不進公開回應） */
-export interface IssueWithAuthor extends Issue {
-  author_id: string | null
-  show_email: AuthorVisibility
-  terms_version: string | null
-  terms_accepted_at: string | null
-}
-
-export interface IssueListItemWithAuthor extends IssueListItem {
-  author_id: string | null
-  show_email: AuthorVisibility
-  terms_version: string | null
-  terms_accepted_at: string | null
-}
-
-/**
- * 素材的**公開**形狀——含 author_name 供前台顯示（#27），但 author_id 不公開。
- * 查詢一律列舉欄位、不用 SELECT *（防止 SSR state 洩漏 author_id）。
- */
-export interface Material {
-  author_public_id?: string | null
-  id: number
-  issue_id: number
-  source_name: string | null
-  source_url: string | null
-  stance: Stance
-  content: string | null
-  verified_count: number
-  created_at: string
-  /** 投稿者的 OAuth 顯示名稱；#9 之前的舊資料為 null */
-  author_name: string | null
-  /** 投稿者投稿當下的 email 快照；公開查詢只在 show_email = 1 時回傳 */
-  author_email: string | null
-  /** 0 正常、1 使用者回報待審、2 確認濫用、3 AI 違規待複核；公開查詢只回傳必要的顯示狀態 */
-  abuse_flagged: 0 | 1 | 2 | 3
-}
-
-/** 素材 + 完整作者快照（僅供管理端） */
-export interface MaterialWithAuthor extends Material {
-  author_id: string | null
-  show_email: AuthorVisibility
-  terms_version: string | null
-  terms_accepted_at: string | null
-}
-
-/**
- * 說明頁的**公開**形狀——含 author_name（#27），email 僅在 show_email = 1 時投影。
- * author_id／show_email 不進公開回應或 SSR state。
- */
-export interface Briefing {
-  author_public_id?: string | null
-  id: number
-  issue_id: number
-  consensus: string | null
-  disputes: string | null
-  positions: string | null
-  narrative: string | null
-  opinion_prompt: string | null
-  version: number
-  created_at: string
-  author_name: string | null
-  author_email: string | null
-  /** 0 正常、1 使用者回報待審、2 確認濫用、3 AI 違規待複核 */
-  abuse_flagged: 0 | 1 | 2 | 3
-}
-
-/** briefing + 完整作者快照（僅供管理端） */
-export interface BriefingWithAuthor extends Briefing {
-  author_id: string | null
-  show_email: AuthorVisibility
-}
-
-/**
- * 意見的**公開**形狀——含 author_name 供前台顯示（#27），但 author_id 不公開。
- * 查詢一律列舉欄位、不用 SELECT *。
- */
-export interface Opinion {
-  author_public_id?: string | null
-  id: number
-  issue_id: number
-  summary: string | null
-  created_at: string
-  /** 投稿者的 OAuth 顯示名稱；#9 之前的舊資料為 null */
-  author_name: string | null
-  /** 投稿者投稿當下的 email 快照；公開查詢只在 show_email = 1 時回傳 */
-  author_email: string | null
-  /** 0 正常、1 使用者回報待審、2 確認濫用、3 AI 違規待複核 */
-  abuse_flagged: 0 | 1 | 2 | 3
-}
-
-export type OpinionVoteValue = -1 | 0 | 1
-
-export interface OpinionVoteState {
-  /** 公開總回應數，包含作者預設同意票；隱藏意見為 null。 */
-  response_count: number | null
-  vote_agree: number | null
-  vote_disagree: number | null
-  vote_pass: number | null
-  my_vote: OpinionVoteValue | null
-  can_view_vote_distribution: boolean
-  can_vote: boolean
-  is_author: boolean
-}
-
-export interface OpinionWithVote extends Opinion, OpinionVoteState {}
-
-/** 意見 + 完整作者快照（僅供管理端） */
-export interface OpinionWithAuthor extends Opinion {
-  author_id: string | null
-  show_email: AuthorVisibility
-  terms_version: string | null
-  terms_accepted_at: string | null
-}
-
-export interface OpinionWithAuthorAndVote extends OpinionWithAuthor, OpinionVoteState {}
-/** 濫用回報記錄（管理端查看用） */
-export interface AbuseReport {
-  id: number
-  reporter_id: string
-  reporter_name: string | null
-  reporter_email: string
-  reason: AbuseReportReason
-  issue_id: number | null
-  description: string | null
-  material_id: number | null
-  briefing_id: number | null
-  opinion_id: number | null
-  review_status: AbuseReviewStatus
-  created_at: string
-  source: AbuseReportSource
-  policy_code: ModerationPolicyCode | null
-  submission_type: ModerationSubmissionType | null
-  content_snapshot: string | null
-  target_user_id: string | null
-  /** JOIN 取回的所屬議題 ID；若目標已被級聯刪除則為 null */
-  target_issue_id: number | null
-  /** JOIN 取回的內容作者 ID（停權張貼者用）；舊資料或已刪除則為 null */
-  target_author_id: string | null
-}
-
-export interface CreateAbuseReportInput {
-  reporter_id: string
-  reporter_name: string | null
-  reporter_email: string
-  reason: AbuseReportReason
-  description: string | null
-  material_id: number | null
-  briefing_id: number | null
-  opinion_id: number | null
-  issue_id?: number | null
-  source?: AbuseReportSource
-  policy_code?: ModerationPolicyCode | null
-  submission_type?: ModerationSubmissionType | null
-  content_snapshot?: string | null
-  target_user_id?: string | null
-}
-
-type AbuseReportTarget = Pick<CreateAbuseReportInput, 'issue_id' | 'material_id' | 'briefing_id' | 'opinion_id'>
-
-export interface CreateAiModerationReportInput {
-  user_id: string
-  user_name: string | null
-  user_email: string
-  policy_code: ModerationPolicyCode
-  reason: AbuseReportReason
-  submission_type: ModerationSubmissionType
-  content_snapshot: string
-  description: string
-  issue_id: number | null
-  material_id: number | null
-  briefing_id: number | null
-  opinion_id: number | null
-}
-
-export interface ModerationAppeal {
-  id: number
-  user_id: string
-  user_name: string | null
-  user_email: string
-  abuse_report_id: number | null
-  appeal_type: ModerationAppealType
-  content_snapshot: string | null
-  message: string
-  status: ModerationAppealStatus
-  admin_id: string | null
-  admin_name: string | null
-  review_note: string | null
-  created_at: string
-  reviewed_at: string | null
-}
-
-export interface MyModerationReport {
-  id: number
-  policy_code: ModerationPolicyCode
-  submission_type: ModerationSubmissionType
-  content_snapshot: string
-  description: string | null
-  review_status: 'pending'
-  created_at: string
-}
-export interface CreateModerationAppealInput {
-  user_id: string
-  user_name: string | null
-  user_email: string
-  abuse_report_id: number | null
-  appeal_type: ModerationAppealType
-  content_snapshot: string | null
-  message: string
-}
-
-export interface AdminStats {
-  issues: number
-  materials: number
-  opinions: number
-  briefings: number
-}
+export type * from './queriesTypes'
+export * from './queriesCommunity'
 
 const PUBLIC_AUTHOR_COLUMNS = 'author_name, CASE WHEN show_email = 1 THEN author_email ELSE NULL END AS author_email'
 function contributorColumn(table: string): string {
@@ -295,7 +40,7 @@ const ISSUE_COUNT_SUBQUERIES = `
   (SELECT COUNT(*) FROM ct_materials WHERE issue_id = ct_issues.id AND abuse_flagged IN (0, 1)) AS material_count,
   (SELECT COUNT(*) FROM ct_opinions  WHERE issue_id = ct_issues.id AND abuse_flagged IN (0, 1)) AS opinion_count`
 
-/** #77：last_activity_at 由寫入路徑維護；NULL（尚無子內容活動）在 SQL 層 fallback 到 created_at */
+/** last_activity_at 由寫入路徑維護；NULL（尚無子內容活動）在 SQL 層 fallback 到 created_at */
 const ISSUE_LAST_ACTIVITY_COLUMN = 'COALESCE(last_activity_at, created_at) AS last_activity_at'
 const TAIPEI_TODAY = "date('now', '+8 hours')"
 // 台北日期含截止當天；放在寫入陳述式內可防跨午夜或管理員改期競態。
@@ -346,7 +91,7 @@ export async function listIssuesWithAuthor(db: D1Database, requestUrl?: string |
 
 /**
  * 🚫 不要改回 `SELECT *`：這支的結果會經 getIssueDetail() 流進 SSR 注入的
- * window.__SSR_STATE__。author_name 已在公開欄位（#27），但 author_id 仍不得洩漏。
+ * window.__SSR_STATE__。author_name 已在公開欄位，但 author_id 仍不得洩漏。
  */
 export async function getIssue(db: D1Database, id: number): Promise<Issue | null> {
   const row = await db.prepare(`SELECT ${ISSUE_PUBLIC_COLUMNS} FROM ct_issues WHERE id = ? AND abuse_flagged IN (0, 1, 3)`).bind(id).first<IssueRow<Issue>>()
@@ -354,7 +99,7 @@ export async function getIssue(db: D1Database, id: number): Promise<Issue | null
 }
 
 /**
- * #77：議題有非隱藏的子內容活動（素材／意見／說明頁的新增或更新）時更新
+ * 議題有非隱藏的子內容活動（素材／意見／說明頁的新增或更新）時更新
  * ct_issues.last_activity_at。moderation-hidden（abuse_flagged = 3）的投稿
  * 不算活動——與 migration 0011 回填（IN (0, 1)）及公開查詢
  * material_count／opinion_count 的口徑一致。呼叫端負責 gating。
@@ -508,7 +253,7 @@ export async function createMaterial(
     )
     .run()
   if (meta.changes === 0) return null
-  // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
+  // 隱藏投稿不算活動：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。
   // skipStatusTransition 只影響狀態轉換，不影響此判斷。
   if (!options.moderationHidden) {
@@ -580,7 +325,7 @@ export async function getEmbedBriefing(db: D1Database, id: number): Promise<{ is
   return { issue, briefing }
 }
 
-/** 留白（未提供或只有空白字元）代表沿用上一版，不是清空——見 issue #71。 */
+/** 留白（未提供或只有空白字元）代表沿用上一版，不是清空。 */
 function blankToNull(value: string | undefined): string | null {
   const trimmed = value?.trim()
   return trimmed ? trimmed : null
@@ -602,7 +347,7 @@ export async function createBriefing(
   // 版本計算與 INSERT 必須是同一個 SQL statement；拆成 MAX(version) + INSERT 時，
   // 兩個同時投稿可能選到同一版號。
   //
-  // 留白欄位沿用上一個乾淨版本（#71）：志願者只更新部分區塊時，
+  // 留白欄位沿用上一個乾淨版本：志願者只更新部分區塊時，
   // 其餘區塊不得被空字串覆蓋。prev 限定 abuse_flagged = 0，避免把待審（1）、
   // 已確認違規（2）或 AI 遮蔽（3）的文字複製成新的未標記版本——繼承的內容
   // 不會再經過投稿審查，所以來源必須是已通過所有現有審查的版本。
@@ -651,7 +396,7 @@ export async function createBriefing(
     )
     .first<{ version: number }>()
   if (!inserted) return null
-  // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
+  // 隱藏投稿不算活動：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。
   if (!options.moderationHidden) {
     await touchIssueActivity(db, issueId)
@@ -680,7 +425,7 @@ export async function updateLatestBriefing(
 ): Promise<boolean> {
   const existing = await getLatestBriefing(db, issueId)
   if (!existing) return false
-  // 留白欄位保留原值（#71）；管理端沒有「清空某區塊」的 UI，
+  // 留白欄位保留原值；管理端沒有「清空某區塊」的 UI，
   // 全部送空字串等於誤刪已發布內容。opinion_prompt 不在 SET 內，本來就不受影響。
   await db
     .prepare(
@@ -694,7 +439,7 @@ export async function updateLatestBriefing(
     .bind(blankToNull(input.consensus), blankToNull(input.disputes), blankToNull(input.positions), blankToNull(input.narrative), existing.id)
     .run()
   // 這裡無條件 touch：getLatestBriefing() 已過濾 abuse_flagged IN (0, 1)，
-  // UPDATE 只會觸及非隱藏列，本來就符合「隱藏投稿不算活動」的口徑（#77）。
+  // UPDATE 只會觸及非隱藏列，本來就符合「隱藏投稿不算活動」的口徑。
   await touchIssueActivity(db, issueId)
   return true
 }
@@ -1024,7 +769,7 @@ export async function createOpinion(
     .run()
   if (meta.changes === 0) return null
   await registerContributor(db, input.author_id)
-  // 隱藏投稿不算活動（#77）：只有非隱藏投稿才更新 last_activity_at，
+  // 隱藏投稿不算活動：只有非隱藏投稿才更新 last_activity_at，
   // 與 migration 0011 回填（abuse_flagged IN (0, 1)）的口徑一致。
   if (!options.moderationHidden) {
     await touchIssueActivity(db, issueId)
@@ -1205,292 +950,4 @@ export async function listIssueActivityForRss(db: D1Database, issueId: number): 
       .bind(issueId, issueId)
       .all<IssueRssActivityItem>()
   ).results
-}
-
-/**
- * 建立一筆濫用回報，並立即將目標內容的 abuse_flagged 設為 1（第 1 次回報即打標）。
- * 使用者回報在單一 D1 batch 內進行去重、INSERT 與打標，避免平行請求留下不一致資料。
- * 呼叫端必須先過 requireUser()。AI 審查回報沒有公開內容列，會以 source='ai'
- * 搭配 target_user_id 與 content_snapshot 保存供管理員複核。
- */
-export async function createAbuseReport(db: D1Database, input: CreateAbuseReportInput): Promise<number | null> {
-  const source = input.source ?? 'user'
-  const target: AbuseReportTarget = {
-    issue_id: input.issue_id ?? null,
-    material_id: input.material_id ?? null,
-    briefing_id: input.briefing_id ?? null,
-    opinion_id: input.opinion_id ?? null,
-  }
-  const targetKey = source === 'user' ? abuseReportTargetKey(target) : null
-  const values = [
-    input.reporter_id,
-    input.reporter_name,
-    input.reporter_email,
-    input.reason,
-    input.description ?? null,
-    target.issue_id,
-    target.material_id,
-    target.briefing_id,
-    target.opinion_id,
-    source,
-    input.policy_code ?? null,
-    input.submission_type ?? null,
-    input.content_snapshot ?? null,
-    input.target_user_id ?? null,
-    targetKey,
-  ]
-  const insert = db
-    .prepare(
-      source === 'user'
-        ? `INSERT INTO ct_abuse_reports (
-             reporter_id, reporter_name, reporter_email, reason, description, issue_id, material_id,
-             briefing_id, opinion_id, source, policy_code, submission_type, content_snapshot,
-             target_user_id, pending_target_key
-           )
-           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-           WHERE NOT EXISTS (
-             SELECT 1 FROM ct_abuse_reports
-             WHERE source = 'user' AND review_status = 'pending'
-               AND issue_id IS ? AND material_id IS ? AND briefing_id IS ? AND opinion_id IS ?
-           )`
-        : 'INSERT INTO ct_abuse_reports (reporter_id, reporter_name, reporter_email, reason, description, issue_id, material_id, briefing_id, opinion_id, source, policy_code, submission_type, content_snapshot, target_user_id, pending_target_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    )
-    .bind(...values, ...(source === 'user' ? [target.issue_id, target.material_id, target.briefing_id, target.opinion_id] : []))
-
-  // AI 投稿在 INSERT 時已帶 abuse_flagged = 3；使用者回報才需要打上待審旗標。
-  if (source !== 'user') {
-    const { meta } = await insert.run()
-    return meta.last_row_id
-  }
-
-  const flag = flagContentForPendingReport(db, target)
-  const [created] = await db.batch([insert, flag])
-  return created?.meta.changes === 1 ? created.meta.last_row_id : null
-}
-
-function abuseReportTargetKey(target: AbuseReportTarget): string {
-  if (target.issue_id != null) return `issue:${target.issue_id}`
-  if (target.material_id != null) return `material:${target.material_id}`
-  if (target.briefing_id != null) return `briefing:${target.briefing_id}`
-  if (target.opinion_id != null) return `opinion:${target.opinion_id}`
-  throw new Error('Abuse report requires exactly one target')
-}
-
-function flagContentForPendingReport(db: D1Database, target: AbuseReportTarget): D1PreparedStatement {
-  // AND abuse_flagged = 0 防止使用者回報把 AI 遮蔽（3）或管理員確認（2）降級為待審（1）
-  if (target.issue_id != null) return db.prepare('UPDATE ct_issues    SET abuse_flagged = 1 WHERE id = ? AND abuse_flagged = 0').bind(target.issue_id)
-  if (target.material_id != null) return db.prepare('UPDATE ct_materials SET abuse_flagged = 1 WHERE id = ? AND abuse_flagged = 0').bind(target.material_id)
-  if (target.briefing_id != null) return db.prepare('UPDATE ct_briefings SET abuse_flagged = 1 WHERE id = ? AND abuse_flagged = 0').bind(target.briefing_id)
-  if (target.opinion_id != null) return db.prepare('UPDATE ct_opinions  SET abuse_flagged = 1 WHERE id = ? AND abuse_flagged = 0').bind(target.opinion_id)
-  throw new Error('Abuse report requires exactly one target')
-}
-/** 建立 AI 審查判定違規的回報，直接指向已寫入且暫時隱藏的投稿列。 */
-export async function createAiModerationReport(db: D1Database, input: CreateAiModerationReportInput): Promise<number> {
-  const id = await createAbuseReport(db, {
-    reporter_id: input.user_id,
-    reporter_name: input.user_name,
-    reporter_email: input.user_email,
-    reason: input.reason,
-    description: input.description,
-    issue_id: input.issue_id,
-    material_id: input.material_id,
-    briefing_id: input.briefing_id,
-    opinion_id: input.opinion_id,
-    source: 'ai',
-    policy_code: input.policy_code,
-    submission_type: input.submission_type,
-    content_snapshot: input.content_snapshot,
-    target_user_id: input.user_id,
-  })
-  if (id === null) throw new Error('AI moderation report unexpectedly deduplicated')
-  return id
-}
-
-/** 管理端：列出所有濫用回報（按建立時間降冪），LEFT JOIN 取回目標所屬議題與作者 ID。
- *  呼叫端必須先過 requireAdmin()。AI 回報也包含私有投稿快照，供申訴複核。 */
-export async function listAbuseReports(db: D1Database): Promise<AbuseReport[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT r.id, r.reporter_id, r.reporter_name, r.reporter_email,
-              r.reason, r.description,
-              r.issue_id, r.material_id, r.briefing_id, r.opinion_id,
-              r.review_status, r.created_at, r.source, r.policy_code,
-              r.submission_type, r.content_snapshot, r.target_user_id,
-              COALESCE(r.issue_id, m.issue_id, b.issue_id, o.issue_id) AS target_issue_id,
-              COALESCE(r.target_user_id, m.author_id, b.author_id, o.author_id) AS target_author_id
-       FROM ct_abuse_reports r
-       LEFT JOIN ct_materials m ON r.material_id = m.id
-       LEFT JOIN ct_briefings b ON r.briefing_id = b.id
-       LEFT JOIN ct_opinions  o ON r.opinion_id  = o.id
-       ORDER BY r.created_at DESC`
-    )
-    .all<AbuseReport>()
-  return results ?? []
-}
-
-/** 建立匿名意見回饋；只持久化表單欄位，不讀取或保存請求者識別資訊。 */
-export async function createFeedback(db: D1Database, input: Pick<Feedback, 'category' | 'description' | 'page_path'>): Promise<void> {
-  await db.prepare('INSERT INTO ct_feedback (category, description, page_path) VALUES (?, ?, ?)').bind(input.category, input.description, input.page_path).run()
-}
-
-/** 管理端按建立時間及 ID 降冪瀏覽匿名意見回饋；呼叫端必須先通過管理員守衛。 */
-export async function listFeedback(db: D1Database): Promise<Feedback[]> {
-  const { results } = await db.prepare('SELECT id, category, description, page_path, created_at FROM ct_feedback ORDER BY created_at DESC, id DESC').all<Feedback>()
-  return results ?? []
-}
-
-/** 取單筆濫用回報（含 JOIN 欄位）；管理端審核前先確認 report 存在且 pending。 */
-export async function getAbuseReport(db: D1Database, id: number): Promise<AbuseReport | null> {
-  return db
-    .prepare(
-      `SELECT r.id, r.reporter_id, r.reporter_name, r.reporter_email,
-              r.reason, r.description,
-              r.issue_id, r.material_id, r.briefing_id, r.opinion_id,
-              r.review_status, r.created_at, r.source, r.policy_code,
-              r.submission_type, r.content_snapshot, r.target_user_id,
-              COALESCE(r.issue_id, m.issue_id, b.issue_id, o.issue_id) AS target_issue_id,
-              COALESCE(r.target_user_id, m.author_id, b.author_id, o.author_id) AS target_author_id
-       FROM ct_abuse_reports r
-       LEFT JOIN ct_materials m ON r.material_id = m.id
-       LEFT JOIN ct_briefings b ON r.briefing_id = b.id
-       LEFT JOIN ct_opinions  o ON r.opinion_id  = o.id
-       WHERE r.id = ?`
-    )
-    .bind(id)
-    .first<AbuseReport>()
-}
-
-/** 取指定使用者自己的 AI 回報，避免把別人的申訴目標暴露給前端。 */
-export async function getAiAbuseReportForUser(db: D1Database, reportId: number, userId: string): Promise<AbuseReport | null> {
-  const report = await getAbuseReport(db, reportId)
-  return report?.source === 'ai' && report.target_user_id === userId ? report : null
-}
-/** 只列出登入者自己的待複核 AI 回報；不回傳 reporter 或 target_user 欄位。 */
-export async function listPendingAiModerationReportsForUser(db: D1Database, userId: string): Promise<MyModerationReport[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT id, policy_code, submission_type, content_snapshot, description, review_status, created_at
-       FROM ct_abuse_reports
-       WHERE source = 'ai' AND target_user_id = ? AND review_status = 'pending'
-       ORDER BY created_at DESC`
-    )
-    .bind(userId)
-    .all<MyModerationReport>()
-  return results ?? []
-}
-
-/**
- * 列出登入者目前仍可提出申訴的 AI 回報。
- * 已經有 pending 申訴的回報不再顯示表單，避免使用者重複送件後才看到 409。
- */
-export async function listAppealableAiModerationReportsForUser(db: D1Database, userId: string): Promise<MyModerationReport[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT r.id, r.policy_code, r.submission_type, r.content_snapshot,
-              r.description, r.review_status, r.created_at
-       FROM ct_abuse_reports r
-       WHERE r.source = 'ai'
-         AND r.target_user_id = ?
-         AND r.review_status = 'pending'
-         AND NOT EXISTS (
-           SELECT 1
-           FROM ct_moderation_appeals a
-           WHERE a.user_id = ?
-             AND a.abuse_report_id = r.id
-             AND a.status = 'pending'
-         )
-       ORDER BY r.created_at DESC`
-    )
-    .bind(userId, userId)
-    .all<MyModerationReport>()
-  return results ?? []
-}
-
-/** 建立一筆自動審查申訴；呼叫端必須先驗證 report 所屬使用者。 */
-export async function createModerationAppeal(db: D1Database, input: CreateModerationAppealInput): Promise<number> {
-  const { meta } = await db
-    .prepare('INSERT INTO ct_moderation_appeals (user_id, user_name, user_email, abuse_report_id, appeal_type, content_snapshot, message) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(input.user_id, input.user_name, input.user_email, input.abuse_report_id, input.appeal_type, input.content_snapshot ?? null, input.message)
-    .run()
-  return meta.last_row_id
-}
-
-/** 同一回報／帳號不可重複建立待處理申訴。 */
-export async function findPendingModerationAppeal(db: D1Database, userId: string, reportId: number | null, appealType: ModerationAppealType): Promise<boolean> {
-  const row =
-    reportId !== null
-      ? await db.prepare("SELECT COUNT(*) AS cnt FROM ct_moderation_appeals WHERE user_id = ? AND abuse_report_id = ? AND status = 'pending'").bind(userId, reportId).first<{ cnt: number }>()
-      : await db.prepare("SELECT COUNT(*) AS cnt FROM ct_moderation_appeals WHERE user_id = ? AND appeal_type = ? AND status = 'pending'").bind(userId, appealType).first<{ cnt: number }>()
-  return (row?.cnt ?? 0) > 0
-}
-
-/** 管理端列出申訴（包含被拒內容快照；僅供管理員 API 使用）。 */
-export async function listModerationAppeals(db: D1Database): Promise<ModerationAppeal[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT id, user_id, user_name, user_email, abuse_report_id, appeal_type,
-              content_snapshot, message, status, admin_id, admin_name,
-              review_note, created_at, reviewed_at
-       FROM ct_moderation_appeals
-       ORDER BY created_at DESC`
-    )
-    .all<ModerationAppeal>()
-  return results ?? []
-}
-
-/** 管理端取單筆申訴，供處理前確認狀態與停權目標。 */
-export async function getModerationAppeal(db: D1Database, id: number): Promise<ModerationAppeal | null> {
-  return db
-    .prepare(
-      `SELECT id, user_id, user_name, user_email, abuse_report_id, appeal_type,
-              content_snapshot, message, status, admin_id, admin_name,
-              review_note, created_at, reviewed_at
-       FROM ct_moderation_appeals
-       WHERE id = ?`
-    )
-    .bind(id)
-    .first<ModerationAppeal>()
-}
-
-/** 更新申訴結果；呼叫端需先完成必要的 Better Auth ban/unban。 */
-export async function resolveModerationAppeal(
-  db: D1Database,
-  id: number,
-  status: Exclude<ModerationAppealStatus, 'pending'>,
-  admin: { id: string; name: string | null },
-  reviewNote: string | null
-): Promise<void> {
-  await db
-    .prepare('UPDATE ct_moderation_appeals SET status = ?, admin_id = ?, admin_name = ?, review_note = ?, reviewed_at = CURRENT_TIMESTAMP WHERE id = ?')
-    .bind(status, admin.id, admin.name, reviewNote, id)
-    .run()
-}
-
-/** 更新濫用回報審核狀態。 */
-export async function resolveAbuseReport(db: D1Database, id: number, status: Exclude<AbuseReviewStatus, 'pending'>): Promise<void> {
-  await db.prepare('UPDATE ct_abuse_reports SET review_status = ?, pending_target_key = NULL WHERE id = ?').bind(status, id).run()
-}
-
-/** 誤報時將目標內容的 abuse_flagged 清回 0。
- * source='user' 誤報只清 1（使用者待審），不降低 AI 遮蔽（3）或管理員確認（2）。
- * source='ai'  誤報只清 3（AI 遮蔽），不干擾使用者待審（1）或確認（2）。*/
-export async function unflagContent(db: D1Database, report: Pick<AbuseReport, 'issue_id' | 'material_id' | 'briefing_id' | 'opinion_id' | 'source'>): Promise<void> {
-  const flag = report.source === 'ai' ? 3 : 1
-  if (report.issue_id != null) await db.prepare('UPDATE ct_issues    SET abuse_flagged = 0 WHERE id = ? AND abuse_flagged = ?').bind(report.issue_id, flag).run()
-  if (report.material_id != null) await db.prepare('UPDATE ct_materials SET abuse_flagged = 0 WHERE id = ? AND abuse_flagged = ?').bind(report.material_id, flag).run()
-  if (report.briefing_id != null) await db.prepare('UPDATE ct_briefings SET abuse_flagged = 0 WHERE id = ? AND abuse_flagged = ?').bind(report.briefing_id, flag).run()
-  if (report.opinion_id != null) await db.prepare('UPDATE ct_opinions  SET abuse_flagged = 0 WHERE id = ? AND abuse_flagged = ?').bind(report.opinion_id, flag).run()
-}
-
-/** 確認濫用時將目標內容的 abuse_flagged 設為 2（完全隱藏，不可展開）。 */
-export async function confirmFlagContent(db: D1Database, report: Pick<AbuseReport, 'issue_id' | 'material_id' | 'briefing_id' | 'opinion_id'>): Promise<void> {
-  if (report.issue_id != null) {
-    await db.prepare('UPDATE ct_issues SET abuse_flagged = 2 WHERE id = ?').bind(report.issue_id).run()
-  } else if (report.material_id != null) {
-    await db.prepare('UPDATE ct_materials SET abuse_flagged = 2 WHERE id = ?').bind(report.material_id).run()
-  } else if (report.briefing_id != null) {
-    await db.prepare('UPDATE ct_briefings SET abuse_flagged = 2 WHERE id = ?').bind(report.briefing_id).run()
-  } else if (report.opinion_id != null) {
-    await db.prepare('UPDATE ct_opinions SET abuse_flagged = 2 WHERE id = ?').bind(report.opinion_id).run()
-  }
 }

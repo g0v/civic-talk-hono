@@ -1,9 +1,10 @@
+// 驗證頁尾的建置來源、原始碼與授權連結。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { provideI18n } from '../l10n'
 import { sourceMetadata } from '../source'
-import AppFooter from '../components/AppFooter.vue'
+import GeneralAppFooter from '../components/GeneralAppFooter.vue'
 
 vi.mock('../source', () => ({
   sourceMetadata: {
@@ -59,7 +60,7 @@ describe.each([false, true])('footer source and license notices (compact: %s)', 
   for (const sourceCase of sourceCases) {
     it.each(['zh-TW', 'en', 'ja'] as const)(`renders ${sourceCase.name} metadata correctly in %s SSR`, async locale => {
       Object.assign(sourceMetadata, sourceCase.metadata)
-      const app = createSSRApp(AppFooter, { compact })
+      const app = createSSRApp(GeneralAppFooter, { compact })
       provideI18n(app, locale)
       const html = await renderToString(app)
       // 一般與精簡 footer 的手機入口都必須能取得完整的授權資訊。

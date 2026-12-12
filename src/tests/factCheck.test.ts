@@ -1,3 +1,4 @@
+// 驗證素材查核回應的解析、信心與採信門檻。
 import { describe, expect, it } from 'vite-plus/test'
 import { buildFactCheckRequestBody, factCheckAllowsPosting, factCheckBlockReason, factCheckErrorKind, factCheckInputKey, factCheckUsesCommonSenseLabel, parseFactCheckResult, type FactCheckResult } from '../lib/factCheck'
 
@@ -51,7 +52,7 @@ describe('事實查核張貼判斷', () => {
     expect(factCheckAllowsPosting({ ...allowed, factuality: 0.49, confidence: 0.51 })).toBe(false)
     expect(factCheckAllowsPosting({ ...allowed, factuality: 0.49, confidence: 0.5 })).toBe(true)
     expect(factCheckAllowsPosting({ ...allowed, factuality: 0, confidence: 0.7 })).toBe(false)
-    // 查無正反證據：事實性 0 但信心也 0 或不超過 0.5，只靠模型常識判假，一律放行（#89）
+    // 查無正反證據：事實性 0 但信心也 0 或不超過 0.5，只靠模型常識判假，一律放行
     expect(factCheckAllowsPosting({ ...allowed, factuality: 0, confidence: 0 })).toBe(true)
     expect(factCheckAllowsPosting({ ...allowed, factuality: 0, confidence: 0.5 })).toBe(true)
     // 邊界 0.5/0.5：兩邊都不滿足嚴格比較，放行

@@ -1,3 +1,4 @@
+// 提供瀏覽器複製文字的操作與結果處理。
 import type { Briefing } from '../db/queries'
 
 /** 在點擊當下啟動寫入，讓需要 user activation 的瀏覽器也能複製非同步取得的 prompt。 */

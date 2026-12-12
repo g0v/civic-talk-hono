@@ -1,3 +1,4 @@
+// 驗證作者快照及公開與管理資料投影的隱私差異。
 import { describe, expect, it } from 'vite-plus/test'
 import { DatabaseSync } from 'node:sqlite'
 import { buildAuthorSnapshot, canReadAdminSnapshots, validateSubmissionOptions } from '../api/routes'

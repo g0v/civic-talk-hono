@@ -1,3 +1,4 @@
+// 提供日文介面文案及其模板插值。
 import type { MessageKey } from './zh-TW'
 
 export const messages = {

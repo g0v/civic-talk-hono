@@ -4,9 +4,9 @@ import { renderSVG } from 'uqr'
 import type { Briefing, Issue } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
 import { bookletBriefingSections } from '../lib/issueBooklet'
-import AuthorName from './AuthorName.vue'
-import OpinionSynthesis from './OpinionSynthesis.vue'
-import ReadingMarkdown from './ReadingMarkdown.vue'
+import GeneralAuthorName from './GeneralAuthorName.vue'
+import IssueOpinionSynthesis from './IssueOpinionSynthesis.vue'
+import IssueReadingMarkdown from './IssueReadingMarkdown.vue'
 
 const props = defineProps<{
   issue: Issue
@@ -63,7 +63,7 @@ function printBooklet() {
           {{ issue.abuse_flagged === 0 ? issue.title : t('moderation_hidden_placeholder') }}
         </h1>
         <p v-if="issue.abuse_flagged === 0 && issue.author_name" class="mt-4 mb-0 text-sm">
-          {{ t('issue_author_label') }}：<AuthorName :name="issue.author_name" :public-id="issue.author_public_id" />
+          {{ t('issue_author_label') }}：<GeneralAuthorName :name="issue.author_name" :public-id="issue.author_public_id" />
         </p>
         <p class="mt-4 mb-0 text-sm text-muted">{{ t('footer_content_license') }}</p>
         <a v-if="issueQrSrc" :href="issueUrl" class="issue-booklet-cover-qr">
@@ -73,22 +73,22 @@ function printBooklet() {
       </header>
       <section class="issue-booklet-section">
         <h2 class="mt-0 mb-4 font-serif text-2xl">{{ t('idx_label_desc') }}</h2>
-        <ReadingMarkdown v-if="issue.abuse_flagged === 0 && issue.description?.trim()" :source="issue.description" />
+        <IssueReadingMarkdown v-if="issue.abuse_flagged === 0 && issue.description?.trim()" :source="issue.description" />
         <p v-else class="m-0 text-muted">{{ t('issue_booklet_section_empty') }}</p>
       </section>
       <section v-for="{ field, label } in bookletBriefingSections" :key="field" class="issue-booklet-section">
         <h2 class="mt-0 mb-4 font-serif text-2xl">{{ t(label) }}</h2>
-        <ReadingMarkdown v-if="briefing?.[field]?.trim()" :source="briefing[field]" />
+        <IssueReadingMarkdown v-if="briefing?.[field]?.trim()" :source="briefing[field]" />
         <p v-else class="m-0 text-muted">{{ t('issue_booklet_section_empty') }}</p>
         <p v-if="field === 'narrative' && briefing" class="mt-4 mb-0 text-sm text-muted">
           {{ t('brief_version_prefix') }}{{ briefing.version }} · {{ t('brief_updated') }}
           <time :datetime="briefing.created_at">{{ formatDate(briefing.created_at, locale) }}</time>
-          <template v-if="briefing.author_name"> · {{ t('brief_author_label') }}：<AuthorName :name="briefing.author_name" :public-id="briefing.author_public_id" /></template>
+          <template v-if="briefing.author_name"> · {{ t('brief_author_label') }}：<GeneralAuthorName :name="briefing.author_name" :public-id="briefing.author_public_id" /></template>
         </p>
       </section>
       <section v-if="reportEnabled" class="issue-booklet-section">
         <h2 class="mt-0 mb-4 font-serif text-2xl">{{ t('issue_booklet_report') }}</h2>
-        <OpinionSynthesis :issue-id="issue.id" booklet @loading="reportLoading = $event" />
+        <IssueOpinionSynthesis :issue-id="issue.id" booklet @loading="reportLoading = $event" />
       </section>
     </article>
   </main>

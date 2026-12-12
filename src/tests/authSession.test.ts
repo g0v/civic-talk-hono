@@ -1,3 +1,4 @@
+// 驗證前端工作階段的讀取、更新與錯誤處理。
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { signInWith } from '../client/auth-session'
 

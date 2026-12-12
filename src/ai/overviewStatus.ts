@@ -1,3 +1,4 @@
+// 依生成狀態提供在地化的分區概述占位文字。
 import { messages as zhTW } from '../l10n/zh-TW'
 import { messages as en } from '../l10n/en'
 import { messages as ja } from '../l10n/ja'

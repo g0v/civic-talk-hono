@@ -1,3 +1,4 @@
+// 驗證議題內容的公開可見性及隱藏規則。
 import { describe, expect, it } from 'vite-plus/test'
 import { getIssue, listIssues } from '../db/queries'
 

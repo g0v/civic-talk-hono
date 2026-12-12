@@ -1,3 +1,4 @@
+// 驗證個人顯示名稱正規化及改名相關規則。
 import { describe, expect, it } from 'vite-plus/test'
 import {
   DISPLAY_NAME_MAX_LENGTH,

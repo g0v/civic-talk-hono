@@ -1,3 +1,4 @@
+// 驗證首頁議題預覽的網址與初始資料。
 import { describe, expect, it } from 'vite-plus/test'
 import { homeLifecycleUrl, readHomeLifecycleTab } from '../lib/homeLifecycle'
 import { HOME_ISSUE_PREVIEW_ACTION, homeIssuePreviewUrl, readHomeIssuePreviewId } from '../lib/homeIssuePreview'

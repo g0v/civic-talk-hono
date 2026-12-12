@@ -1,3 +1,4 @@
+// 驗證模型短識別碼與正式證據識別碼的對照。
 import { describe, expect, it } from 'vite-plus/test'
 import { createEvidenceIdAliases, decodeEvidenceReferences, encodeEvidenceReferences, evidenceIdSchema, UnknownEvidenceIdError } from '../ai/generationEvidenceIds'
 

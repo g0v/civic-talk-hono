@@ -1,3 +1,4 @@
+// 驗證議題嵌入視圖的 SSR 內容與可見性。
 import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
 import type { EmbedIssueData, EmbedQuery } from '../lib/issueEmbed'

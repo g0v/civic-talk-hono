@@ -1,3 +1,4 @@
+// 組合 Worker 的頁面、API、中介層與靜態資源入口。
 import { Hono } from 'hono'
 import { registerApiRoutes } from './api/routes'
 import { registerAuthRoutes } from './api/auth'

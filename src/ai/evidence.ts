@@ -1,3 +1,4 @@
+// 定義證據、來源範圍與各階段共用的資料結構。
 import { expandSentence } from './evidenceBoundaries'
 import { coordinates, toUtf16, fromUtf16, units } from './evidenceCoordinates'
 import { expandSentenceCandidate } from './evidenceCandidateRanges'

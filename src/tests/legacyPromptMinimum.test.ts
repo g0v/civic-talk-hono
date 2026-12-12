@@ -1,3 +1,4 @@
+// 驗證舊志願者提示詞與摘要提交的合格素材門檻。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { Hono } from 'hono'

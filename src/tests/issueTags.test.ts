@@ -1,3 +1,4 @@
+// 驗證議題標籤正規化、搜尋與 API 驗證。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { Hono } from 'hono'

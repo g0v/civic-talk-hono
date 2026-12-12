@@ -1,3 +1,4 @@
+// 建立模型請求內的短證據識別碼並還原正式識別碼。
 export interface EvidenceIdAliases {
   readonly toModel: ReadonlyMap<string, string>
   readonly toCanonical: ReadonlyMap<string, string>

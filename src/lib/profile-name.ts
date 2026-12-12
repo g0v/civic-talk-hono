@@ -1,3 +1,4 @@
+// 正規化個人顯示名稱並提供改名與同名提示相關規則。
 export const NAME_CHANGE_COOLDOWN_CODE = 'NAME_CHANGE_COOLDOWN' as const
 export const DUPLICATE_DISPLAY_NAME_CODE = 'DUPLICATE_DISPLAY_NAME' as const
 export const DUPLICATE_NAME_EMAIL_REQUIRED_CODE = 'DUPLICATE_NAME_EMAIL_REQUIRED' as const

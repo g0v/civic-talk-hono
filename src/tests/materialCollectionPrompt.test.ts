@@ -1,3 +1,4 @@
+// 驗證素材蒐集工具產生的提示詞內容。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { expect, it } from 'vite-plus/test'

@@ -1,3 +1,4 @@
+// 解析搜尋條件並過濾首頁的議題清單。
 import type { IssueListItem } from '../db/queries'
 
 /** 讀取首頁 SSR 與瀏覽器共用的搜尋 query。 */

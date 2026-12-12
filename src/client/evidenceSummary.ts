@@ -1,3 +1,4 @@
+// 處理私有摘要的請求、狀態輪詢及儲存判定。
 import { reactive } from 'vue'
 import type { SummaryLanguage } from '../ai/store'
 import type { ExtractionDebug } from '../ai/extractionDebug'

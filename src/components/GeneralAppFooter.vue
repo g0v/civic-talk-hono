@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from '../l10n'
-import SourceLicenseLinks from './SourceLicenseLinks.vue'
+import GeneralSourceLicenseLinks from './GeneralSourceLicenseLinks.vue'
 
 withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
 
@@ -46,7 +46,7 @@ function closeOnBackdropClick(event: MouseEvent) {
           {{ t('footer_license_button') }}
         </button>
         <div class="hidden sm:contents">
-          <SourceLicenseLinks />
+          <GeneralSourceLicenseLinks />
         </div>
         <template v-if="!compact">
           <a href="https://www.vtaiwan.tw" target="_blank" rel="noopener noreferrer">vtaiwan.tw</a>
@@ -74,7 +74,7 @@ function closeOnBackdropClick(event: MouseEvent) {
       <p class="mb-3 text-sm text-muted">{{ t('footer_content_license') }}</p>
       <p class="mb-4 text-sm text-muted">{{ t('footer_software') }}</p>
       <div class="flex flex-col items-start gap-3 text-sm">
-        <SourceLicenseLinks />
+        <GeneralSourceLicenseLinks />
       </div>
     </dialog>
   </footer>

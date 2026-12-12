@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// 關於頁「平台導覽流程」五個步驟的插圖（issue #83）。
+// 關於頁「平台導覽流程」五個步驟的插圖。
 // 採 inline SVG 而非圖檔：線條走 currentColor、重點色走 Tailwind 的 fill-*／stroke-* utilities
-// （token 來自 src/styles/app.css 的 @theme），所以暗黑模式（#56）會自動跟著切換，
+// （token 來自 src/styles/app.css 的 @theme），所以暗黑模式會自動跟著切換，
 // 也不需要維護額外的圖片資產。不用 SFC 的 scoped style 區塊：目前 HTML 殼只載入 /styles.css，
 // SFC 抽出的 CSS 不會被送到瀏覽器。
 // 內容為純裝飾，標題與說明文字另由 About.vue 輸出。

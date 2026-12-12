@@ -1,3 +1,4 @@
+// 解析公開議題嵌入視圖的選項與網址。
 import type { AppBindings } from '../api/types'
 import { getEmbedBriefing, getEmbedIssue, getEmbedIssueOpinions, type EmbedBriefing, type EmbedIssue, type EmbedOpinion } from '../db/queries'
 import { supportedLocales, type Locale } from '../l10n'

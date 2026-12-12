@@ -1,3 +1,4 @@
+// 定義公開嵌入頁面使用的安全與快取標頭。
 import type { MiddlewareHandler } from 'hono'
 
 const embedResponses = new WeakSet<Response>()

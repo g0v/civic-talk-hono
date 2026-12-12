@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
-import AppFooter from '../components/AppFooter.vue'
-import SignInButtons from '../components/SignInButtons.vue'
-import Toast from '../components/Toast.vue'
-import ModerationAppealNotice from '../components/ModerationAppealNotice.vue'
-import MarkdownEditor from '../components/MarkdownEditor.vue'
+import GeneralAppHeader from '../components/GeneralAppHeader.vue'
+import GeneralAppFooter from '../components/GeneralAppFooter.vue'
+import GeneralSignInButtons from '../components/GeneralSignInButtons.vue'
+import GeneralToast from '../components/GeneralToast.vue'
+import GeneralModerationAppealNotice from '../components/GeneralModerationAppealNotice.vue'
+import GeneralMarkdownEditor from '../components/GeneralMarkdownEditor.vue'
 import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
@@ -42,9 +42,7 @@ const content = ref('')
 const contentLength = computed(() => materialContentLength(content.value))
 const contentTooLong = computed(() => contentLength.value > MATERIAL_CONTENT_MAX_CHARS)
 const licenseOk = ref(false)
-// ToS 同意 checkbox（#27）
 const tosAgreed = ref(false)
-// Email 公開選項（#27）
 const showEmail = ref(false)
 const submitting = ref(false)
 const factChecking = ref(false)
@@ -79,7 +77,7 @@ function closeReferenceOnBackdropClick(event: MouseEvent) {
 }
 
 /**
- * 登入狀態走全站共用的 useAuth（與 AppHeader 共用同一次 /api/me）。'loading' 是 SSR 與
+ * 登入狀態走全站共用的 useAuth（與 GeneralAppHeader 共用同一次 /api/me）。'loading' 是 SSR 與
  * hydration 首幀共用的狀態——伺服器端不猜登入狀態，兩邊先畫同一個骨架，避免 mismatch。
  */
 const { authState, session, authFailed, ensureAuthSession } = useAuth()
@@ -334,7 +332,7 @@ async function submitMaterial() {
 
 <template>
   <div>
-    <AppHeader current="contribute" :back-href="backHref" :back-label="t('contrib_back')" />
+    <GeneralAppHeader current="contribute" :back-href="backHref" :back-label="t('contrib_back')" />
 
     <main class="py-9">
       <div class="page-container">
@@ -361,12 +359,12 @@ async function submitMaterial() {
           <p class="m-0 text-muted">{{ t('loading') }}</p>
         </div>
 
-        <!-- 未登入：#9 起素材必須登入才能提交，表單一律不出現（守門在伺服器端） -->
+        <!-- 未登入時顯示登入提示，不顯示表單；提交由伺服器守門。 -->
         <div v-else-if="authState === 'anonymous'" class="card">
           <template v-if="!discussionEnded">
             <h2 class="mt-0 mb-2 font-serif text-xl">{{ t('contrib_login_title') }}</h2>
             <p class="mb-4 text-muted">{{ t('contrib_login_desc') }}</p>
-            <SignInButtons :callback-url="loginCallbackUrl" />
+            <GeneralSignInButtons :callback-url="loginCallbackUrl" />
             <p v-if="authFailed" class="mt-3 mb-0 text-sm text-red">{{ t('login_err') }}</p>
             <p class="mt-4 mb-0 text-sm text-muted">{{ t('contrib_login_hint') }}</p>
           </template>
@@ -379,16 +377,16 @@ async function submitMaterial() {
           <!-- 填表期間 session 過期：表單留著（內容不能丟），只在上面補一列重新登入 -->
           <div v-if="sessionExpired && !discussionEnded" class="alert alert-warn mb-5">
             <p class="mt-0 mb-3">{{ t('login_expired_hint') }}</p>
-            <SignInButtons :callback-url="loginCallbackUrl" />
+            <GeneralSignInButtons :callback-url="loginCallbackUrl" />
           </div>
-          <ModerationAppealNotice
+          <GeneralModerationAppealNotice
             v-if="moderationNotice"
             :appeal-type="moderationNotice.appealType"
             :report-id="moderationNotice.reportId"
             :policy-code="moderationNotice.policyCode"
             :rationale="moderationNotice.rationale"
           />
-          <!-- 登出鈕在 AppHeader，這裡只交代「你會以誰的身分投稿」 -->
+          <!-- 登出鈕在 GeneralAppHeader，這裡只交代「你會以誰的身分投稿」 -->
           <p class="mb-5 border-b border-border pb-3 text-sm text-muted">
             {{ t('contrib_signed_in_as', { name: session?.user.name || session?.user.email || '' }) }}
           </p>
@@ -429,7 +427,7 @@ async function submitMaterial() {
           </div>
           <div class="form-group">
             <label for="material-content">{{ t('contrib_label_content') }}</label>
-            <MarkdownEditor
+            <GeneralMarkdownEditor
               ref="contentInput"
               v-model="content"
               id="material-content"
@@ -544,7 +542,7 @@ async function submitMaterial() {
       </ul>
     </dialog>
 
-    <AppFooter />
-    <Toast ref="toast" />
+    <GeneralAppFooter />
+    <GeneralToast ref="toast" />
   </div>
 </template>

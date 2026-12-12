@@ -1,3 +1,4 @@
+// 驗證五語文案的鍵、插值與語系切換相容性。
 import { afterEach, describe, it, expect, vi } from 'vite-plus/test'
 import { messages as zhTW } from '../l10n/zh-TW'
 import { messages as en } from '../l10n/en'

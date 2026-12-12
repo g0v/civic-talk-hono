@@ -1,3 +1,4 @@
+// 延後建立瀏覽器認證客戶端並取得或更新工作階段。
 import { createAuthClient } from 'better-auth/client'
 
 /**
@@ -5,11 +6,10 @@ import { createAuthClient } from 'better-auth/client'
  *
  * 🚫 不可以在模組頂層 `createAuthClient()`：這個模組會被 Admin.vue 匯入，而 Admin.vue
  * 又被 src/index.ts（SSR）匯入——模組頂層的程式碼會在 SSR 期間執行，而 client 建構
- * 過程可能讀 window.location 來推 baseURL，那就違反不變量 3 了。改成第一次真的要用
+ * 過程可能讀 window.location 來推 baseURL。改成第一次真的要用
  * （使用者按下登入／登出）才建立，那時一定在瀏覽器裡。
  *
- * 刻意不掛 adminClient plugin——本站不做成員管理（見 src/auth/createAuth.ts 與
- * AGENTS.md 不變量 11），掛了只會在前端多出用不到、也不該用的管理動作。
+ * 刻意不掛 adminClient plugin：本站不提供前端成員管理動作。
  * baseURL 留白：同源部署時 better-auth 會自動用 window.location.origin。
  */
 let client: ReturnType<typeof createAuthClient> | null = null

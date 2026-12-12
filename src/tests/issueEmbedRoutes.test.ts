@@ -1,3 +1,4 @@
+// 驗證議題嵌入路由、狀態碼與安全標頭。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { HTTPException } from 'hono/http-exception'

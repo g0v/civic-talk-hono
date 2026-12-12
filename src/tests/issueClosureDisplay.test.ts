@@ -1,3 +1,4 @@
+// 驗證議題結案狀態與公開理由的介面呈現。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'

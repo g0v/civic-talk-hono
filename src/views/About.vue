@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
-import AppFooter from '../components/AppFooter.vue'
+import GeneralAppHeader from '../components/GeneralAppHeader.vue'
+import GeneralAppFooter from '../components/GeneralAppFooter.vue'
 import AboutFlowIllustration from '../components/AboutFlowIllustration.vue'
 import { useI18n } from '../l10n'
 
@@ -27,7 +27,6 @@ type FlowStep = {
   note?: string
 }
 
-// 平台導覽流程（issue #83）：五個步驟取代原本三階段循環。
 const steps = computed<FlowStep[]>(() => [
   { n: 1, label: t('abt_step1_label'), title: t('abt_step1_title'), desc: t('abt_step1_desc') },
   { n: 2, label: t('abt_step2_label'), title: t('abt_step2_title'), desc: t('abt_step2_desc') },
@@ -47,7 +46,7 @@ const techRows = computed(() => [
 
 <template>
   <div>
-    <AppHeader current="about" />
+    <GeneralAppHeader current="about" />
 
     <section class="vt-hero">
       <div class="page-container">
@@ -137,6 +136,6 @@ const techRows = computed(() => [
       </div>
     </main>
 
-    <AppFooter />
+    <GeneralAppFooter />
   </div>
 </template>

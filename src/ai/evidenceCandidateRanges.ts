@@ -1,3 +1,4 @@
+// 建構可供證據候選引用的原文範圍。
 import type { Span } from './evidence'
 import { isTerminal, closing } from './evidenceBoundaries'
 

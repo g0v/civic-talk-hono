@@ -1,3 +1,4 @@
+// 驗證素材查核 API 的授權、輸入限制及核心服務轉送。
 import { Hono } from 'hono'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { registerApiRoutes } from '../api/routes'

@@ -1,3 +1,4 @@
+// 驗證首頁議題累計票數的公開計算與快取。
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { listIssues, listIssuesWithAuthor, type IssueListItem } from '../db/queries'

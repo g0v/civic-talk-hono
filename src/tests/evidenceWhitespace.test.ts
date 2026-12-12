@@ -1,3 +1,4 @@
+// 驗證證據原文的空白、換行與引用座標一致性。
 import { describe, expect, it } from 'vite-plus/test'
 import { buildEvidenceCandidates } from '../ai/evidenceCandidates'
 import { expandEvidenceCandidateRanges } from '../ai/evidence'

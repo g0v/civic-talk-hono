@@ -1,3 +1,4 @@
+// 驗證素材正文表單的字數限制與查核守門。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, ref } from 'vue'
 import { expect, it, vi } from 'vite-plus/test'

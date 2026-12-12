@@ -1,129 +1,33 @@
+// 管理私有證據的 D1 交易，守住來源世代、工作狀態與付費額度。
 import { DISCUSSION_OPEN, isIssueDiscussionOpen } from '../db/queries'
-import type { IssueSource, MaterialSource, SourceRecord } from './source'
+import type { Artifact, ArtifactKind, ArtifactSummary, AttemptResult, ClaimInput, ClaimResult, ErrorCode, ExecutionStatus, InputManifest, JobInfo, Revision, RevisionResult, SaveResult, Snapshot, SourceGeneration, SourceInput, SourceKind, SummaryLanguage, SummaryState } from './storeTypes'
+import { ERROR_CODES, fieldDiff, HASH, invalid, json, positiveMicro, safe, sha256, STEP_KEY, time, validateClaim, validGenerations } from './storeValidation'
 
-// 此 repository 只接受隔離本機 DB；遠端來源的可讀性由呼叫端先查核。
-export type IssuePayload = IssueSource
-export type MaterialPayload = MaterialSource
-export type SourceInput = SourceRecord
-export type SourceKind = 'issue' | 'material'
-export type SourceGeneration = { kind: SourceKind; id: number; generation: number }
-export type ExecutionStatus = 'queued' | 'extracting' | 'comparing' | 'generating' | 'ai_draft' | 'partial_draft' | 'failed' | 'withdrawn' | 'erased'
-export type ArtifactKind = 'raw' | 'extraction' | 'comparison' | 'generation' | 'diagnostics'
-export type ErrorCode =
-  | 'source_unavailable'
-  | 'source_withdrawn'
-  | 'source_stale'
-  | 'source_erased'
-  | 'account_suspended'
-  | 'budget_exhausted'
-  | 'provider_error'
-  | 'provider_uncertain'
-  | 'invalid_extraction'
-  | 'too_many_evidence'
-  | 'comparison_incomplete'
-  | 'invalid_generation'
-  | 'workflow_limit'
-  | 'configuration_changed'
-  | 'internal_error'
-
-export interface InputManifest {
-  namespace: string
-  issue: { id: number; hash: string }
-  materials: Array<{ id: number; hash: string; content_hash: string }>
-  language: string
-  settings: unknown
-}
-export interface ClaimInput {
-  ownerId: string
-  issueId: number
-  inputKey: string
-  manifest: InputManifest
-  sources: SourceInput[]
-  initialEstimateMicroUsd: number
-  consentVersion: string
-  consentAt: string
-  summaryExpectedVersion?: number
-  now?: string
-}
-export type ClaimResult =
-  | { outcome: 'created' | 'joined' | 'cached'; jobId: string; executionId: string; status: ExecutionStatus }
-  | { outcome: 'quota' | 'budget'; resetAt: string }
-  | { outcome: 'cooldown'; retryAt: string }
-  | { outcome: 'erased' | 'withdrawn' | 'conflict' | 'summary_conflict' | 'discussion_ended' }
-export interface Snapshot {
-  executionId: string
-  manifest: InputManifest
-  sources: Array<SourceInput & { generation: number }>
-  generations: SourceGeneration[]
-}
-export interface JobInfo {
-  id: string
-  executionId: string
-  inputKey: string
-  issueId: number
-  language: string
-  status: ExecutionStatus
-  errorCode: ErrorCode | null
-  artifactId: string | null
-  createdAt: string
-  updatedAt: string
-  sourceCheckedAt: string | null
-  usage: { attempts: number; reservedMicroUsd: number; actualMicroUsd: number; uncertain: number }
-}
-export type SummaryLanguage = 'zh-TW' | 'en' | 'ja' | 'de' | 'fr'
-export interface SummaryState {
-  version: number
-  latest: { jobId: string; ownerId: string; executionId: string; status: ExecutionStatus } | null
-  saved: { jobId: string; ownerId: string; executionId: string; artifactId: string; status: 'ai_draft' | 'partial_draft'; data: unknown; citationMap: unknown; updatedAt: string } | null
-}
-export interface Artifact {
-  id: string
-  executionId: string
-  attemptId: string | null
-  kind: ArtifactKind
-  payload: unknown
-  payloadHash: string
-  createdAt: string
-}
-export interface ArtifactSummary {
-  id: string
-  kind: ArtifactKind
-  sha256: string
-  created_at: string
-  model: {
-    selector: string | null
-    provider_model: string | null
-    provider_revision: string | null
-    request_id: string | null
-    system_fingerprint: string | null
-    request_sha256: string | null
-    pricing_version: string | null
-    usage_status: string
-  } | null
-  attempt: { id: string; state: string; estimated_micro_usd: number; actual_micro_usd: number | null } | null
-}
-export interface Revision {
-  id: string
-  parentId: string
-  editorId: string
-  payload: unknown
-  payloadHash: string
-  diff: FieldChange[]
-  createdAt: string
-  verification: 'human_unverified'
-}
-export interface FieldChange {
-  path: string
-  before?: unknown
-  after?: unknown
-}
-export type AttemptResult =
-  | { outcome: 'started'; attemptId: string }
-  | { outcome: 'existing'; attemptId: string; state: 'started' | 'unknown' | 'settled'; artifactId: string | null }
-  | { outcome: 'budget'; resetAt: string }
-  | { outcome: 'fenced' }
-export type SaveResult = { outcome: 'saved'; artifactId: string } | { outcome: 'fenced' | 'conflict' }
-export type RevisionResult = { outcome: 'created'; revisionId: string } | { outcome: 'conflict' | 'unavailable' }
+export type {
+  IssuePayload,
+  MaterialPayload,
+  SourceInput,
+  SourceKind,
+  SourceGeneration,
+  ExecutionStatus,
+  ArtifactKind,
+  ErrorCode,
+  InputManifest,
+  ClaimInput,
+  ClaimResult,
+  Snapshot,
+  JobInfo,
+  SummaryLanguage,
+  SummaryState,
+  Artifact,
+  ArtifactSummary,
+  Revision,
+  FieldChange,
+  AttemptResult,
+  SaveResult,
+  RevisionResult,
+} from './storeTypes'
+export { EvidenceStoreError } from './storeValidation'
 
 const DAILY_BUDGET = 5_000_000
 const DAILY_JOBS = 20
@@ -131,25 +35,6 @@ const COOLDOWN_MS = 5 * 60 * 1000
 const ACTIVE = "'queued','extracting','comparing','generating'"
 const READABLE = "'queued','extracting','comparing','generating','ai_draft','partial_draft','failed'"
 const FINAL = "'ai_draft','partial_draft'"
-const HASH = /^[a-f0-9]{64}$/
-const STEP_KEY = /^[a-z0-9][a-z0-9:._-]{0,119}$/
-const ERROR_CODES: readonly ErrorCode[] = [
-  'source_unavailable',
-  'source_withdrawn',
-  'source_stale',
-  'source_erased',
-  'account_suspended',
-  'budget_exhausted',
-  'provider_error',
-  'provider_uncertain',
-  'invalid_extraction',
-  'too_many_evidence',
-  'comparison_incomplete',
-  'invalid_generation',
-  'workflow_limit',
-  'configuration_changed',
-  'internal_error',
-]
 
 // 全來源與呼叫時擷取的 generation 必須完整一致；判斷與寫入在同一 SQL 內。
 const fence = (alias: string) => `
@@ -189,34 +74,6 @@ const releaseUnstartedCooldown = `DELETE FROM ct_ai_issue_cooldowns
         SELECT 1 FROM ct_ai_usage u WHERE u.execution_id = e.id AND u.state IN ('started','unknown','settled')
       )))`
 
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
-}
-
-export class EvidenceStoreError extends Error {
-  readonly code: 'invalid_input' | 'storage_error'
-  constructor(code: 'invalid_input' | 'storage_error') {
-    super(code)
-    this.code = code
-  }
-}
-async function safe<T>(operation: () => Promise<T>): Promise<T> {
-  try {
-    return await operation()
-  } catch (error) {
-    if (error instanceof EvidenceStoreError) throw error
-    throw new EvidenceStoreError('storage_error')
-  }
-}
-function invalid(): never {
-  throw new EvidenceStoreError('invalid_input')
-}
-function time(value?: string): string {
-  const date = value === undefined ? new Date() : new Date(value)
-  if (!Number.isFinite(date.getTime())) return invalid()
-  return date.toISOString()
-}
 function resetAt(now: string): string {
   const next = new Date(now)
   next.setUTCHours(24, 0, 0, 0)
@@ -225,105 +82,8 @@ function resetAt(now: string): string {
 function id(): string {
   return crypto.randomUUID()
 }
-function json(value: unknown): string {
-  try {
-    const result = JSON.stringify(value)
-    if (result === undefined) return invalid()
-    return result
-  } catch {
-    return invalid()
-  }
-}
-function validGenerations(generations: SourceGeneration[]): string {
-  if (!Array.isArray(generations) || !generations.length || generations.length > 65) return invalid()
-  const seen = new Set<string>()
-  for (const item of generations) {
-    if (!item || !['issue', 'material'].includes(item.kind) || !Number.isSafeInteger(item.id) || item.id <= 0 || !Number.isSafeInteger(item.generation) || item.generation < 0) return invalid()
-    const key = `${item.kind}:${item.id}`
-    if (seen.has(key)) return invalid()
-    seen.add(key)
-  }
-  return json(generations)
-}
-function positiveMicro(value: number): boolean {
-  return Number.isSafeInteger(value) && value > 0
-}
 
-async function validateClaim(input: ClaimInput): Promise<{ manifest: string; sources: string }> {
-  if (!input.ownerId || !input.consentVersion || !Number.isSafeInteger(input.issueId) || input.issueId <= 0 || !HASH.test(input.inputKey) || !positiveMicro(input.initialEstimateMicroUsd))
-    return invalid()
-  if (input.summaryExpectedVersion !== undefined && (!Number.isSafeInteger(input.summaryExpectedVersion) || input.summaryExpectedVersion < 0 || !['zh-TW', 'en', 'ja', 'de', 'fr'].includes(input.manifest?.language ?? '')))
-    return invalid()
-  const manifest = input.manifest
-  if (
-    !manifest ||
-    typeof manifest.namespace !== 'string' ||
-    !manifest.namespace ||
-    typeof manifest.language !== 'string' ||
-    !manifest.language ||
-    !manifest.issue ||
-    manifest.issue.id !== input.issueId ||
-    !Array.isArray(manifest.materials)
-  )
-    return invalid()
-  const manifestJson = json(manifest)
-  if ((await sha256(manifestJson)) !== input.inputKey) return invalid()
-  if (!Array.isArray(input.sources) || input.sources.length < 2 || input.sources.length > 65 || manifest.materials.length !== input.sources.length - 1) return invalid()
-  const normalized: SourceInput[] = []
-  const seen = new Set<string>()
-  for (const source of input.sources) {
-    if (!source || !Number.isSafeInteger(source.id) || source.id <= 0 || !HASH.test(source.hash)) return invalid()
-    const key = `${source.kind}:${source.id}`
-    if (seen.has(key)) return invalid()
-    seen.add(key)
-    if (source.kind === 'issue') {
-      const p = source.payload
-      if (source.id !== input.issueId || p.id !== source.id || typeof p.title !== 'string' || (p.description !== null && typeof p.description !== 'string')) return invalid()
-      const payload: IssuePayload = { id: p.id, title: p.title, description: p.description }
-      if (manifest.issue.hash !== source.hash || (await sha256(json(payload))) !== source.hash) return invalid()
-      normalized.push({ kind: 'issue', id: source.id, hash: source.hash, payload })
-    } else if (source.kind === 'material') {
-      const p = source.payload
-      if (
-        p.id !== source.id ||
-        p.issue_id !== input.issueId ||
-        typeof p.content !== 'string' ||
-        (p.source_name !== null && typeof p.source_name !== 'string') ||
-        (p.source_url !== null && typeof p.source_url !== 'string') ||
-        !HASH.test(p.content_hash)
-      )
-        return invalid()
-      const payload: MaterialPayload = { id: p.id, issue_id: p.issue_id, source_name: p.source_name, source_url: p.source_url, content: p.content, content_hash: p.content_hash }
-      const entry = manifest.materials.find(item => item.id === source.id)
-      if (!entry || entry.hash !== source.hash || entry.content_hash !== p.content_hash || (await sha256(p.content)) !== p.content_hash || (await sha256(json(payload))) !== source.hash)
-        return invalid()
-      normalized.push({ kind: 'material', id: source.id, hash: source.hash, payload })
-    } else return invalid()
-  }
-  if (!seen.has(`issue:${input.issueId}`) || new Set(manifest.materials.map(item => item.id)).size !== manifest.materials.length) return invalid()
-  time(input.consentAt)
-  return { manifest: manifestJson, sources: json(normalized) }
-}
-
-// JSON Pointer 欄位差異由程式產生；陣列逐項比較，不沿用 AI 的引用驗證標籤。
-function fieldDiff(before: unknown, after: unknown, path = ''): FieldChange[] {
-  if (json(before) === json(after)) return []
-  const a = before !== null && typeof before === 'object'
-  const b = after !== null && typeof after === 'object'
-  if (a && b && Array.isArray(before) === Array.isArray(after)) {
-    const left = before as Record<string, unknown>
-    const right = after as Record<string, unknown>
-    const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()
-    return keys.flatMap(key => {
-      const pointer = `${path}/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`
-      if (!Object.hasOwn(left, key)) return [{ path: pointer, after: right[key] }]
-      if (!Object.hasOwn(right, key)) return [{ path: pointer, before: left[key] }]
-      return fieldDiff(left[key], right[key], pointer)
-    })
-  }
-  return [{ path, before, after }]
-}
-
+// 此 repository 只接受隔離本機 DB；遠端來源的可讀性由呼叫端先查核。
 export class EvidenceStore {
   private readonly db: D1Database
   constructor(db: D1Database) {

@@ -1,3 +1,4 @@
+// 從來源全文建立並驗證證據候選集合。
 import { expandEvidenceCandidateRanges, type Span } from './evidence'
 import { sha256 } from './source'
 

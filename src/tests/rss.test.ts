@@ -1,3 +1,4 @@
+// 驗證 RSS XML、路由及公開內容範圍。
 import { describe, expect, it, vi } from 'vite-plus/test'
 import app from '../index'
 import { generateIssueRssFeed } from '../rss'

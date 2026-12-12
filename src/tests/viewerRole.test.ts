@@ -1,3 +1,4 @@
+// 驗證檢視角色的預設、瀏覽器偏好與切換。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useViewerRole } from '../composables/useViewerRole'
 
