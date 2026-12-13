@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import AppealsModerationAppealForm from '../components/AppealsModerationAppealForm.vue'
-import GeneralSignInButtons from '../components/GeneralSignInButtons.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppealsModerationAppealForm from '../components/appeals/AppealsModerationAppealForm.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
 import { useAuth } from '../composables/useAuth'
 import type { MyModerationReport } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
@@ -99,7 +99,7 @@ onMounted(async () => {
 
 <template>
   <div>
-    <GeneralAppHeader current="appeals" />
+    <AppHeader current="appeals" />
 
     <main class="py-10">
       <div class="page-container">
@@ -114,7 +114,7 @@ onMounted(async () => {
 
         <section v-else-if="authState === 'anonymous'" class="card">
           <p class="mt-0 mb-4 text-muted">{{ t('appeals_login_required') }}</p>
-          <GeneralSignInButtons callback-url="/appeals" />
+          <UiSignInButtons callback-url="/appeals" />
         </section>
 
         <section v-else>
@@ -163,6 +163,6 @@ onMounted(async () => {
       </div>
     </main>
 
-    <GeneralAppFooter />
+    <AppFooter />
   </div>
 </template>

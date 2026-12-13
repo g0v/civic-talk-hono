@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
-import AboutFlowIllustration from '../components/AboutFlowIllustration.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import AboutFlowIllustration from '../components/about/AboutFlowIllustration.vue'
 import { useI18n } from '../l10n'
 
 const { t } = useI18n()
@@ -46,7 +46,7 @@ const techRows = computed(() => [
 
 <template>
   <div>
-    <GeneralAppHeader current="about" />
+    <AppHeader current="about" />
 
     <section class="vt-hero">
       <div class="page-container">
@@ -136,6 +136,6 @@ const techRows = computed(() => [
       </div>
     </main>
 
-    <GeneralAppFooter />
+    <AppFooter />
   </div>
 </template>

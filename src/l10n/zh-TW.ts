@@ -206,7 +206,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   profile_moderation_rationale: '判定理由：',
   profile_moderation_snapshot: '內容快照',
   profile_moderation_time: '時間：',
-  // 登入相關的共用文案（/admin 與 /contribute 都用得到，見 components/SignInButtons.vue）
+  // 登入相關的共用文案（/admin 與 /contribute 都用得到，見 components/ui/UiSignInButtons.vue）
   login_google: '使用 Google 登入',
   login_github: '使用 GitHub 登入',
   login_err: '登入失敗，請再試一次',

@@ -10,7 +10,7 @@
 | 其餘四份同構表 | `en.ts`、`ja.ts`、`de.ts`、`fr.ts` |
 | 語言碼、注入、偏好、日期 | `index.ts` 的 `supportedLocales`、`provideI18n`、`useI18n`、`formatDate` |
 | SSR 語言及 hydration | `../ssr/render.ts`、`../client/civic-entry.ts` |
-| 切換器與依語言選取的產物 | `../components/GeneralLanguageSwitcher.vue`、`../components/IssueEvidenceSummary.vue`、`../components/IssueOpinionSynthesis.vue` |
+| 切換器與依語言選取的產物 | `../components/layout/AppLanguageSwitcher.vue`、`../components/issue/IssueEvidenceSummary.vue`、`../components/issue/IssueOpinionSynthesis.vue` |
 | 鍵與插值驗收 | `../tests/l10n.test.ts` |
 
 ## 契約

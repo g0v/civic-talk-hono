@@ -63,7 +63,7 @@ Git history 另含 Cursor、Codex 與 Claude 的 co-author／session 標記；�
 - `src/ssr/render.ts` 透過 Google Fonts 載入 Noto Sans TC／Noto Serif TC，沒有將字體檔打包進本 repo；字體原來源條款另行適用。
 - `src/views/Issue.vue` 載入外部 `https://polis.tw/embed.js`；Civic Talk 的 AGPL grant 不宣稱重新授權該外部程式。
 - `FACT_CHECK_CORE` 為獨立 Service Binding Worker；本 PR 不修改或替該服務重新授權，也不宣稱 Civic Talk 的 grant 涵蓋它。維護者兼法務核准保留此外部服務界線聲明。
-- `src/components/AboutFlowIllustration.vue` 是本 repo `cbbc33bc68e3af184da5a76173c0d0d6ff179c55` 新增的 inline SVG，保留該 commit 的 attribution；不將工具 co-author 名稱當成權利歸屬結論。
+- `src/components/about/AboutFlowIllustration.vue` 是本 repo `cbbc33bc68e3af184da5a76173c0d0d6ff179c55` 新增的 inline SVG，保留該 commit 的 attribution；不將工具 co-author 名稱當成權利歸屬結論。
 
 ## npm 依賴
 

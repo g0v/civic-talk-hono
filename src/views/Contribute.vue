@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
-import GeneralSignInButtons from '../components/GeneralSignInButtons.vue'
-import GeneralToast from '../components/GeneralToast.vue'
-import GeneralModerationAppealNotice from '../components/GeneralModerationAppealNotice.vue'
-import GeneralMarkdownEditor from '../components/GeneralMarkdownEditor.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
+import UiToast from '../components/ui/UiToast.vue'
+import UiModerationAppealNotice from '../components/ui/UiModerationAppealNotice.vue'
+import UiMarkdownEditor from '../components/ui/UiMarkdownEditor.vue'
 import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
@@ -77,7 +77,7 @@ function closeReferenceOnBackdropClick(event: MouseEvent) {
 }
 
 /**
- * 登入狀態走全站共用的 useAuth（與 GeneralAppHeader 共用同一次 /api/me）。'loading' 是 SSR 與
+ * 登入狀態走全站共用的 useAuth（與 AppHeader 共用同一次 /api/me）。'loading' 是 SSR 與
  * hydration 首幀共用的狀態——伺服器端不猜登入狀態，兩邊先畫同一個骨架，避免 mismatch。
  */
 const { authState, session, authFailed, ensureAuthSession } = useAuth()
@@ -332,7 +332,7 @@ async function submitMaterial() {
 
 <template>
   <div>
-    <GeneralAppHeader current="contribute" :back-href="backHref" :back-label="t('contrib_back')" />
+    <AppHeader current="contribute" :back-href="backHref" :back-label="t('contrib_back')" />
 
     <main class="py-9">
       <div class="page-container">
@@ -364,7 +364,7 @@ async function submitMaterial() {
           <template v-if="!discussionEnded">
             <h2 class="mt-0 mb-2 font-serif text-xl">{{ t('contrib_login_title') }}</h2>
             <p class="mb-4 text-muted">{{ t('contrib_login_desc') }}</p>
-            <GeneralSignInButtons :callback-url="loginCallbackUrl" />
+            <UiSignInButtons :callback-url="loginCallbackUrl" />
             <p v-if="authFailed" class="mt-3 mb-0 text-sm text-red">{{ t('login_err') }}</p>
             <p class="mt-4 mb-0 text-sm text-muted">{{ t('contrib_login_hint') }}</p>
           </template>
@@ -377,16 +377,16 @@ async function submitMaterial() {
           <!-- 填表期間 session 過期：表單留著（內容不能丟），只在上面補一列重新登入 -->
           <div v-if="sessionExpired && !discussionEnded" class="alert alert-warn mb-5">
             <p class="mt-0 mb-3">{{ t('login_expired_hint') }}</p>
-            <GeneralSignInButtons :callback-url="loginCallbackUrl" />
+            <UiSignInButtons :callback-url="loginCallbackUrl" />
           </div>
-          <GeneralModerationAppealNotice
+          <UiModerationAppealNotice
             v-if="moderationNotice"
             :appeal-type="moderationNotice.appealType"
             :report-id="moderationNotice.reportId"
             :policy-code="moderationNotice.policyCode"
             :rationale="moderationNotice.rationale"
           />
-          <!-- 登出鈕在 GeneralAppHeader，這裡只交代「你會以誰的身分投稿」 -->
+          <!-- 登出鈕在 AppHeader，這裡只交代「你會以誰的身分投稿」 -->
           <p class="mb-5 border-b border-border pb-3 text-sm text-muted">
             {{ t('contrib_signed_in_as', { name: session?.user.name || session?.user.email || '' }) }}
           </p>
@@ -427,7 +427,7 @@ async function submitMaterial() {
           </div>
           <div class="form-group">
             <label for="material-content">{{ t('contrib_label_content') }}</label>
-            <GeneralMarkdownEditor
+            <UiMarkdownEditor
               ref="contentInput"
               v-model="content"
               id="material-content"
@@ -542,7 +542,7 @@ async function submitMaterial() {
       </ul>
     </dialog>
 
-    <GeneralAppFooter />
-    <GeneralToast ref="toast" />
+    <AppFooter />
+    <UiToast ref="toast" />
   </div>
 </template>

@@ -2,18 +2,18 @@
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, type Component } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import HomeIssueCard from '../components/HomeIssueCard.vue'
-import HomeIssuePreviewCard from '../components/HomeIssuePreviewCard.vue'
-import IssueLongTextContent from '../components/IssueLongTextContent.vue'
-import GeneralMarkdownEditor from '../components/GeneralMarkdownEditor.vue'
-import AppealsModerationAppealForm from '../components/AppealsModerationAppealForm.vue'
-import GeneralModerationAppealNotice from '../components/GeneralModerationAppealNotice.vue'
-import GeneralSignInButtons from '../components/GeneralSignInButtons.vue'
-import GeneralStatusBadge from '../components/GeneralStatusBadge.vue'
-import GeneralToast from '../components/GeneralToast.vue'
-import GeneralViewerRoleSwitch from '../components/GeneralViewerRoleSwitch.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import HomeIssueCard from '../components/home/HomeIssueCard.vue'
+import HomeIssuePreviewCard from '../components/home/HomeIssuePreviewCard.vue'
+import IssueLongTextContent from '../components/issue/IssueLongTextContent.vue'
+import UiMarkdownEditor from '../components/ui/UiMarkdownEditor.vue'
+import AppealsModerationAppealForm from '../components/appeals/AppealsModerationAppealForm.vue'
+import UiModerationAppealNotice from '../components/ui/UiModerationAppealNotice.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
+import UiStatusBadge from '../components/ui/UiStatusBadge.vue'
+import UiToast from '../components/ui/UiToast.vue'
+import AppViewerRoleSwitch from '../components/layout/AppViewerRoleSwitch.vue'
 import { provideI18n } from '../l10n'
 import { messages } from '../l10n/zh-TW'
 import AboutView from '../views/About.vue'
@@ -308,17 +308,17 @@ describe('detail content Markdown and moderation boundaries', () => {
 
 describe('shared component SSR smoke tests', () => {
   const cases: Array<{ name: string; component: Component; props?: Record<string, unknown> }> = [
-    { name: 'app footer', component: GeneralAppFooter },
-    { name: 'app header', component: GeneralAppHeader },
+    { name: 'app footer', component: AppFooter },
+    { name: 'app header', component: AppHeader },
     { name: 'issue card', component: HomeIssueCard, props: { issue: { ...issue, material_count: 1, opinion_count: 1 } } },
     { name: 'issue preview card', component: HomeIssuePreviewCard, props: { issue: { ...issue, material_count: 1, opinion_count: 1 } } },
     { name: 'long text content', component: IssueLongTextContent, props: { text: '短素材' } },
     { name: 'moderation appeal form', component: AppealsModerationAppealForm, props: { appealType: 'rejected_submission', reportId: 1, policyCode: 'spam', rationale: '測試' } },
-    { name: 'moderation appeal notice', component: GeneralModerationAppealNotice, props: { appealType: 'rejected_submission', reportId: 1, policyCode: 'spam', rationale: '測試' } },
-    { name: 'sign-in buttons', component: GeneralSignInButtons, props: { callbackUrl: '/' } },
-    { name: 'status badge', component: GeneralStatusBadge, props: { status: 'collecting' } },
-    { name: 'toast', component: GeneralToast },
-    { name: 'viewer role switch', component: GeneralViewerRoleSwitch },
+    { name: 'moderation appeal notice', component: UiModerationAppealNotice, props: { appealType: 'rejected_submission', reportId: 1, policyCode: 'spam', rationale: '測試' } },
+    { name: 'sign-in buttons', component: UiSignInButtons, props: { callbackUrl: '/' } },
+    { name: 'status badge', component: UiStatusBadge, props: { status: 'collecting' } },
+    { name: 'toast', component: UiToast },
+    { name: 'viewer role switch', component: AppViewerRoleSwitch },
   ]
 
   for (const testCase of cases) {
@@ -331,14 +331,14 @@ describe('shared component SSR smoke tests', () => {
 
 describe('desktop navbar current route', () => {
   it('underlines the active issues/about link and leaves the other link without an underline', async () => {
-    const homeHtml = await render(GeneralAppHeader, { current: 'home' })
+    const homeHtml = await render(AppHeader, { current: 'home' })
     const homeIssuesLink = homeHtml.match(/<a href="\/" class="([^"]*)"[^>]*>\s*所有議題/)?.[1] ?? ''
     const homeAboutLink = homeHtml.match(/<a href="\/about" class="([^"]*)"[^>]*>\s*關於/)?.[1] ?? ''
     expect(homeIssuesLink.split(' ')).toContain('underline')
     expect(homeIssuesLink.split(' ')).not.toContain('no-underline')
     expect(homeAboutLink.split(' ')).toContain('no-underline')
 
-    const aboutHtml = await render(GeneralAppHeader, { current: 'about' })
+    const aboutHtml = await render(AppHeader, { current: 'about' })
     const aboutIssuesLink = aboutHtml.match(/<a href="\/" class="([^"]*)"[^>]*>\s*所有議題/)?.[1] ?? ''
     const aboutLink = aboutHtml.match(/<a href="\/about" class="([^"]*)"[^>]*>\s*關於/)?.[1] ?? ''
     expect(aboutIssuesLink.split(' ')).toContain('no-underline')
@@ -379,8 +379,8 @@ describe('shared Markdown editor soft character limit', () => {
   it('counts emoji as code points and keeps content beyond the suggested limit', async () => {
     const atLimit = '😀'.repeat(100)
     const overLimit = '😀'.repeat(101)
-    const atLimitHtml = await render(GeneralMarkdownEditor, { modelValue: atLimit, id: 'editor', label: '內容', maxChars: 100 })
-    const overLimitHtml = await render(GeneralMarkdownEditor, { modelValue: overLimit, id: 'editor', label: '內容', maxChars: 100 })
+    const atLimitHtml = await render(UiMarkdownEditor, { modelValue: atLimit, id: 'editor', label: '內容', maxChars: 100 })
+    const overLimitHtml = await render(UiMarkdownEditor, { modelValue: overLimit, id: 'editor', label: '內容', maxChars: 100 })
 
     expect(atLimitHtml).toContain('100/100')
     expect(overLimitHtml).toContain('101/100')

@@ -1,23 +1,23 @@
 # 共用元件指引
 
 ## 概覽
-評分 9；安全編輯、長文授權顯示與共用導覽組成獨立 UI 邊界。元件名依使用範圍採 `General`、`Home`、`Issue`、`Admin` 等前綴。
+評分 9；安全編輯、長文授權顯示與共用導覽組成獨立 UI 邊界。全站版面元件放在 `layout/`，採 `App` 前綴。共用元件放在 `ui/`，採 `Ui` 前綴。功能專屬元件依前綴放入對應的小寫目錄，例如 `admin/AdminOpinionsTab.vue`。
 
 ## 導覽
 | 工作 | 來源 |
 |---|---|
-| 導覽／登入／偏好 | `GeneralAppHeader.vue`、`GeneralSignInButtons.vue`、`GeneralViewerRoleSwitch.vue`、`GeneralLanguageSwitcher.vue` |
-| 圖解 FAQ | `FaqIllustratedDiagram.vue`、`../lib/faqIllustrations.ts`：SVG 座標固定，畫面外暫停，尊重減少動態效果 |
-| 來源與 notices | `GeneralAppFooter.vue`、`GeneralSourceLicenseLinks.vue` |
-| 編輯／長文 | `GeneralMarkdownEditor.vue`、`IssueLongTextContent.vue` |
-| 作者／卡片 | `GeneralAuthorEmailLink.vue`、`HomeIssueCard.vue`、`HomeIssuePreviewCard.vue` |
-| 意見投票 | `GeneralOpinionVote.vue` |
-| 議題閱讀／志願者 | `IssueBriefingCarousel.vue`、`IssueMaterials.vue`、`IssueVolunteerTools.vue` |
-| 討論截止 | `GeneralIssueDeadlineInput.vue`、`GeneralIssueDeadlineBadge.vue` |
-| 意見流與綜整 | `IssueOpinionBrowser.vue`、`IssueOpinionDeck.vue`、`IssueOpinionSynthesis.vue` |
-| 嵌入／列印 | `IssueEmbedPage.vue`、`IssueEmbedReading.vue`、`IssueReadingMarkdown.vue`、`IssueEmbedHelp.vue`、`IssueBooklet.vue` |
-| 管理／申訴 | `AdminIssuesTab.vue`、`AdminModerationTab.vue`、`AdminModerationSnapshot.vue`、`AppealsModerationAppealForm.vue` |
-| 私有摘要 UI | `IssueEvidenceSummary.vue`、`../client/evidenceSummary.ts`、`../views/Issue.vue` |
+| 導覽／登入／偏好 | `layout/AppHeader.vue`、`ui/UiSignInButtons.vue`、`layout/AppViewerRoleSwitch.vue`、`layout/AppLanguageSwitcher.vue` |
+| 圖解 FAQ | `faq/FaqIllustratedDiagram.vue`、`../lib/faqIllustrations.ts`：SVG 座標固定，畫面外暫停，尊重減少動態效果 |
+| 來源與 notices | `layout/AppFooter.vue`、`ui/UiSourceLicenseLinks.vue` |
+| 編輯／長文 | `ui/UiMarkdownEditor.vue`、`issue/IssueLongTextContent.vue` |
+| 作者／卡片 | `ui/UiAuthorEmailLink.vue`、`home/HomeIssueCard.vue`、`home/HomeIssuePreviewCard.vue` |
+| 意見投票 | `ui/UiOpinionVote.vue` |
+| 議題閱讀／志願者 | `issue/IssueBriefingCarousel.vue`、`issue/IssueMaterials.vue`、`issue/IssueVolunteerTools.vue` |
+| 討論截止 | `ui/UiIssueDeadlineInput.vue`、`ui/UiIssueDeadlineBadge.vue` |
+| 意見流與綜整 | `issue/IssueOpinionBrowser.vue`、`issue/IssueOpinionDeck.vue`、`issue/IssueOpinionSynthesis.vue` |
+| 嵌入／列印 | `issue/IssueEmbedPage.vue`、`issue/IssueEmbedReading.vue`、`issue/IssueReadingMarkdown.vue`、`issue/IssueEmbedHelp.vue`、`issue/IssueBooklet.vue` |
+| 管理／申訴 | `admin/AdminIssuesTab.vue`、`admin/AdminModerationTab.vue`、`admin/AdminModerationSnapshot.vue`、`appeals/AppealsModerationAppealForm.vue` |
+| 私有摘要 UI | `issue/IssueEvidenceSummary.vue`、`../client/evidenceSummary.ts`、`../views/Issue.vue` |
 | 設計來源 | `../styles/app.css`、`../../../vtaiwan-design-system/project/colors_and_type.css` |
 
 ## 介面契約
@@ -25,13 +25,13 @@
 - 不加 SFC `<style>`：目前正式 HTML 不載入抽出 CSS，dev 有效不是 production 證據；接入 CSS 為另需確認的結構改動。
 - `app.css` 掃 `components` 與 `views`；`appFoundation.css` 放 token／base，`appComponents.css` 放元件，`appOverrides.css` 放覆寫與列印。保留 dark token／reduced-motion，不順手重畫。
 - IssueLongTextContent 超過門檻時完全不輸出原文，只留字數／展開；素材詳情／管理審閱保留全文。
-- GeneralMarkdownEditor 沿用 renderSafeMarkdown，不另開 parser、raw HTML 或圖片。
+- UiMarkdownEditor 沿用 renderSafeMarkdown，不另開 parser、raw HTML 或圖片。
 - textarea 用 writable computed 的原生 v-model；組字期間只保留 textarea 暫存，不更新投稿 model／計數／預覽，compositionend 才提交。
 - Markdown 預覽 trim 後 render，與送出一致，但不改草稿、計數、內文縮排；純文字預覽不 trim。
 - 保留編輯／預覽切換、鍵盤 focus、延後 aria-live 播報；字數以 Unicode code points 計。
 - 簡介超過 300 停用送出，縮短後恢復；全文保留且不設 maxlength；事實查核中／完成後維持 readonly。
 - 議題簡介／首頁預覽／總覽的 Markdown 安全呈現沿用同一 renderer；巢狀連結位置用 `links:'text'`，不得犧牲完整原始字串。
-- 公開 opt-in email 用 GeneralAuthorEmailLink 信封 mailto，不明碼顯示，無障礙名稱不放地址。
+- 公開 opt-in email 用 UiAuthorEmailLink 信封 mailto，不明碼顯示，無障礙名稱不放地址。
 - 地址仍在 href／SSR state，這不是防爬措施；卡片不可巢狀 `<a>`，避免 hydration mismatch。
 - 麥穗黃一鍵彙整、同意與進度／結果元件只在 import.meta.env.DEV 掛載（含 dev:remote）。
 - production 不掛整個新元件、不查狀態／輪詢／debug log；不能只 CSS 隱藏，不能用 MODE 名稱判斷。

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
-import FaqIllustratedDiagram from '../components/FaqIllustratedDiagram.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import FaqIllustratedDiagram from '../components/faq/FaqIllustratedDiagram.vue'
 import { faqs, faqIllustrations } from '../data/faq'
 import { useI18n } from '../l10n'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
@@ -129,7 +129,7 @@ onUnmounted(() => {
 
 <template>
   <div class="faq-illustrated">
-    <GeneralAppHeader current="faq" />
+    <AppHeader current="faq" />
     <div class="fixed top-0 left-0 z-[110] h-1 bg-vt-democratic-red" :style="{ width: `${progress}%` }" aria-hidden="true" />
     <main class="page-container py-12 pb-40">
       <div class="mx-auto max-w-3xl">
@@ -198,6 +198,6 @@ onUnmounted(() => {
       <button type="button" class="btn-ghost min-h-11 shrink-0" @click="copyLink">{{ t('faq_illustrated_copy') }}</button>
       <span v-if="copyState !== 'idle'" class="basis-full text-sm" role="status">{{ copyLabel }}</span>
     </aside>
-    <GeneralAppFooter />
+    <AppFooter />
   </div>
 </template>

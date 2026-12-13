@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
 import { useI18n } from '../l10n'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 import { faqs } from '../data/faq'
@@ -23,7 +23,7 @@ function toggleFaq(id: number) {
 
 <template>
   <div>
-    <GeneralAppHeader current="faq" />
+    <AppHeader current="faq" />
     <main class="page-container py-12">
       <div class="mx-auto max-w-3xl">
         <h1 class="mt-0 mb-4 w-fit border-b-2 border-vt-democratic-red py-2 font-serif text-3xl font-bold sm:text-4xl">{{ t('faq_title') }}</h1>
@@ -66,6 +66,6 @@ function toggleFaq(id: number) {
         </div>
       </div>
     </main>
-    <GeneralAppFooter />
+    <AppFooter />
   </div>
 </template>

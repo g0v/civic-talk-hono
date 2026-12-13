@@ -6,7 +6,7 @@ import app from '../index'
 import { provideI18n, supportedLocales } from '../l10n'
 import FaqView from '../views/Faq.vue'
 import FaqIllustratedView from '../views/FaqIllustrated.vue'
-import FaqIllustratedDiagram from '../components/FaqIllustratedDiagram.vue'
+import FaqIllustratedDiagram from '../components/faq/FaqIllustratedDiagram.vue'
 import { faqIllustrations } from '../data/faq'
 
 describe('圖解 FAQ 的公開入口', () => {

@@ -223,7 +223,7 @@ After the deadline, the issue description can no longer be changed, and particip
   profile_moderation_rationale: 'Decision rationale: ',
   profile_moderation_snapshot: 'Content snapshot',
   profile_moderation_time: 'Time: ',
-  // 登入相關的共用文案（/admin 與 /contribute 都用得到，見 components/SignInButtons.vue）
+  // 登入相關的共用文案（/admin 與 /contribute 都用得到，見 components/ui/UiSignInButtons.vue）
   login_google: 'Sign in with Google',
   login_github: 'Sign in with GitHub',
   login_err: 'Sign-in failed. Please try again.',

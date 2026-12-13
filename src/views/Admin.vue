@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import AdminFeedbackTab from '../components/AdminFeedbackTab.vue'
-import AdminIssuesTab from '../components/AdminIssuesTab.vue'
-import AdminMaterialsTab from '../components/AdminMaterialsTab.vue'
-import AdminModerationTab from '../components/AdminModerationTab.vue'
-import AdminOpinionsTab from '../components/AdminOpinionsTab.vue'
-import AdminReportsTab from '../components/AdminReportsTab.vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
-import GeneralSignInButtons from '../components/GeneralSignInButtons.vue'
-import GeneralIssueDeadlineInput from '../components/GeneralIssueDeadlineInput.vue'
-import GeneralToast from '../components/GeneralToast.vue'
+import AdminFeedbackTab from '../components/admin/AdminFeedbackTab.vue'
+import AdminIssuesTab from '../components/admin/AdminIssuesTab.vue'
+import AdminMaterialsTab from '../components/admin/AdminMaterialsTab.vue'
+import AdminModerationTab from '../components/admin/AdminModerationTab.vue'
+import AdminOpinionsTab from '../components/admin/AdminOpinionsTab.vue'
+import AdminReportsTab from '../components/admin/AdminReportsTab.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
+import UiIssueDeadlineInput from '../components/ui/UiIssueDeadlineInput.vue'
+import UiToast from '../components/ui/UiToast.vue'
 import { useI18n } from '../l10n'
 import type { MessageKey } from '../l10n/zh-TW'
 import { useAuth } from '../composables/useAuth'
@@ -28,7 +28,7 @@ const discussionToday = useDiscussionToday()
 const toast = ref<{ show: (msg: string) => void } | null>(null)
 
 /**
- * 登入狀態走全站共用的 useAuth（與 GeneralAppHeader 共用同一次 /api/me）。'loading' 是 SSR 與
+ * 登入狀態走全站共用的 useAuth（與 AppHeader 共用同一次 /api/me）。'loading' 是 SSR 與
  * hydration 首幀共用的狀態——伺服器端不知道也不該猜登入狀態，兩邊都先畫同一個骨架，
  * 等 onMounted 打 /api/me 才分岔，避免 hydration mismatch。
  *
@@ -76,14 +76,14 @@ const formTitle = ref('')
 const formDesc = ref('')
 const formTags = ref('')
 const formDeadline = ref('')
-const newDeadlineInput = ref<InstanceType<typeof GeneralIssueDeadlineInput> | null>(null)
+const newDeadlineInput = ref<InstanceType<typeof UiIssueDeadlineInput> | null>(null)
 const creatingIssue = ref(false)
 const deadlineIssue = ref<IssueListItemWithAuthor | null>(null)
 const deadlineDate = ref('')
 const deadlinePending = ref(false)
 const deadlineError = ref('')
 const deadlineDialog = ref<HTMLDialogElement | null>(null)
-const deadlineInput = ref<InstanceType<typeof GeneralIssueDeadlineInput> | null>(null)
+const deadlineInput = ref<InstanceType<typeof UiIssueDeadlineInput> | null>(null)
 const formStatus = ref<IssueStatus>('collecting')
 const formTermsAgreed = ref(false)
 const formShowEmailConfirmed = ref(false)
@@ -593,7 +593,7 @@ async function onTabChange(id: AdminTab) {
 
 <template>
   <div>
-    <GeneralAppHeader current="admin" />
+    <AppHeader current="admin" />
 
     <main class="py-9">
       <div class="page-container">
@@ -610,7 +610,7 @@ async function onTabChange(id: AdminTab) {
           <div class="card">
             <h1 class="mt-0 mb-2 font-serif text-2xl">{{ t('adm_login_title') }}</h1>
             <p class="mb-4 text-muted">{{ t('adm_login_desc') }}</p>
-            <GeneralSignInButtons callback-url="/admin" />
+            <UiSignInButtons callback-url="/admin" />
             <p v-if="authFailed" class="mt-3 mb-0 text-sm text-red">{{ t('login_err') }}</p>
             <p class="mt-4 mb-0 text-sm text-muted">{{ t('adm_login_hint') }}</p>
           </div>
@@ -754,7 +754,7 @@ async function onTabChange(id: AdminTab) {
       <form :aria-busy="deadlinePending" novalidate @submit.prevent="saveDeadline">
         <h2 id="admin-deadline-title" class="mt-0 mb-4 font-serif text-xl">{{ t('adm_deadline_edit') }}</h2>
         <p class="wrap-break-word font-medium">{{ deadlineIssue.title }}</p>
-        <GeneralIssueDeadlineInput id="admin-edit-deadline" ref="deadlineInput" v-model="deadlineDate" :today="discussionToday" :disabled="deadlinePending" />
+        <UiIssueDeadlineInput id="admin-edit-deadline" ref="deadlineInput" v-model="deadlineDate" :today="discussionToday" :disabled="deadlinePending" />
         <p class="text-sm text-vt-fg-1" role="alert">{{ deadlineError }}</p>
         <div class="flex flex-wrap gap-2">
           <button type="submit" class="btn btn-primary min-h-11" :disabled="deadlinePending || deadlineInput?.invalid || (deadlineDate || null) === deadlineIssue.discussion_end_date">
@@ -781,7 +781,7 @@ async function onTabChange(id: AdminTab) {
           <input id="admin-new-tags" v-model="formTags" type="text" :placeholder="t('issue_tags_placeholder')" aria-describedby="admin-new-tags-hint" />
           <p id="admin-new-tags-hint" class="mt-1 text-sm text-muted">{{ t('issue_tags_hint') }}</p>
         </div>
-        <GeneralIssueDeadlineInput id="admin-new-deadline" ref="newDeadlineInput" v-model="formDeadline" :today="discussionToday" :disabled="creatingIssue" />
+        <UiIssueDeadlineInput id="admin-new-deadline" ref="newDeadlineInput" v-model="formDeadline" :today="discussionToday" :disabled="creatingIssue" />
         <div class="form-group">
           <label class="flex items-start gap-2 font-normal">
             <input v-model="formTermsAgreed" type="checkbox" class="mt-1 w-auto" />
@@ -866,7 +866,7 @@ async function onTabChange(id: AdminTab) {
       </div>
     </div>
 
-    <GeneralAppFooter />
-    <GeneralToast ref="toast" />
+    <AppFooter />
+    <UiToast ref="toast" />
   </div>
 </template>

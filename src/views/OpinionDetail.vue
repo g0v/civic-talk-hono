@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
-import GeneralAuthorEmailLink from '../components/GeneralAuthorEmailLink.vue'
-import GeneralAuthorName from '../components/GeneralAuthorName.vue'
-import GeneralOpinionVote from '../components/GeneralOpinionVote.vue'
-import GeneralStatusBadge from '../components/GeneralStatusBadge.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import UiAuthorEmailLink from '../components/ui/UiAuthorEmailLink.vue'
+import UiAuthorName from '../components/ui/UiAuthorName.vue'
+import UiOpinionVote from '../components/ui/UiOpinionVote.vue'
+import UiStatusBadge from '../components/ui/UiStatusBadge.vue'
 import { formatDate, useI18n } from '../l10n'
 import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
@@ -98,7 +98,7 @@ async function copyLink() {
 
 <template>
   <div>
-    <GeneralAppHeader current="issue" />
+    <AppHeader current="issue" />
 
     <main class="py-2">
       <div class="page-container">
@@ -126,7 +126,7 @@ async function copyLink() {
             <p class="mt-2 mb-0 text-sm text-muted">
               {{ t('op_detail_issue_label') }}：
               <a :href="`/issues/${issue.id}`" class="font-medium hover:underline">{{ issue.title }}</a>
-              <span class="ml-2"><GeneralStatusBadge :status="issue.status" /></span>
+              <span class="ml-2"><UiStatusBadge :status="issue.status" /></span>
             </p>
           </div>
 
@@ -134,13 +134,13 @@ async function copyLink() {
           <div class="card mb-6">
             <h1 class="mt-0 mb-3 font-serif text-2xl font-bold">{{ t('op_detail_page_title') }}</h1>
             <p class="mb-4 text-sm text-muted">
-              {{ t('issue_created') }} {{ formatDate(opinion.created_at, locale) }} · {{ t('op_author_label') }}：<GeneralAuthorName :name="opinion.author_name" :public-id="opinion.author_public_id" />
-              <template v-if="opinion.author_email"> <GeneralAuthorEmailLink :email="opinion.author_email" :name="opinion.author_name" /></template>
+              {{ t('issue_created') }} {{ formatDate(opinion.created_at, locale) }} · {{ t('op_author_label') }}：<UiAuthorName :name="opinion.author_name" :public-id="opinion.author_public_id" />
+              <template v-if="opinion.author_email"> <UiAuthorEmailLink :email="opinion.author_email" :name="opinion.author_name" /></template>
             </p>
 
             <div v-if="opinion.abuse_flagged === 3" class="whitespace-pre-wrap leading-relaxed text-muted">{{ t('moderation_hidden_placeholder') }}</div>
             <div v-else class="markdown-content leading-relaxed" v-html="renderedSummary"></div>
-            <GeneralOpinionVote
+            <UiOpinionVote
               :opinion="opinion"
               :callback-url="`/issues/${issue.id}/comment/${opinion.id}`"
               :discussion-ended="discussionEnded"
@@ -171,6 +171,6 @@ async function copyLink() {
       </div>
     </main>
 
-    <GeneralAppFooter />
+    <AppFooter />
   </div>
 </template>

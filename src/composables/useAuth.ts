@@ -5,7 +5,7 @@ import { loadAuthSession, signOut, type AuthSession } from '../client/auth-sessi
 /**
  * 全站共用的登入狀態（client-only）。
  *
- * 為什麼放模組層級：同一頁往往有兩個以上的消費者（GeneralAppHeader 的登入狀態列 + 頁面上的
+ * 為什麼放模組層級：同一頁往往有兩個以上的消費者（AppHeader 的登入狀態列 + 頁面上的
  * 投稿表單），各自打一次 `/api/me` 是浪費。這裡用模組層級的 ref + in-flight promise
  * 去重，一個頁面生命週期只打一次。
  *

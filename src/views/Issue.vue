@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
-import IssueBooklet from '../components/IssueBooklet.vue'
-import GeneralToast from '../components/GeneralToast.vue'
-import IssueBriefingCarousel from '../components/IssueBriefingCarousel.vue'
-import IssueEmbedPage from '../components/IssueEmbedPage.vue'
-import IssueMaterials from '../components/IssueMaterials.vue'
-import IssueOpinionActions from '../components/IssueOpinionActions.vue'
-import IssueOpinionBrowser from '../components/IssueOpinionBrowser.vue'
-import IssueOpinionComposer from '../components/IssueOpinionComposer.vue'
-import IssueOpinionList from '../components/IssueOpinionList.vue'
-import IssuePageHeading from '../components/IssuePageHeading.vue'
-import IssueReportDialog from '../components/IssueReportDialog.vue'
-import IssueVolunteerTools from '../components/IssueVolunteerTools.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import IssueBooklet from '../components/issue/IssueBooklet.vue'
+import UiToast from '../components/ui/UiToast.vue'
+import IssueBriefingCarousel from '../components/issue/IssueBriefingCarousel.vue'
+import IssueEmbedPage from '../components/issue/IssueEmbedPage.vue'
+import IssueMaterials from '../components/issue/IssueMaterials.vue'
+import IssueOpinionActions from '../components/issue/IssueOpinionActions.vue'
+import IssueOpinionBrowser from '../components/issue/IssueOpinionBrowser.vue'
+import IssueOpinionComposer from '../components/issue/IssueOpinionComposer.vue'
+import IssueOpinionList from '../components/issue/IssueOpinionList.vue'
+import IssuePageHeading from '../components/issue/IssuePageHeading.vue'
+import IssueReportDialog from '../components/issue/IssueReportDialog.vue'
+import IssueVolunteerTools from '../components/issue/IssueVolunteerTools.vue'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { briefingMarkdown, copyTextWhenReady, type BriefingMarkdownField } from '../client/clipboard'
 import { useAuth } from '../composables/useAuth'
@@ -121,7 +121,7 @@ const synthesisDraft = ref({ consensus: '', disputes: '', positions: '' })
 // 再彙整送出成功後顯示「建議重跑 Step 2」提示
 const synthesisDone = ref(false)
 
-// 全站共用的登入狀態（與 GeneralAppHeader 共用同一次 /api/me）；SSR 期間永遠是 'loading'
+// 全站共用的登入狀態（與 AppHeader 共用同一次 /api/me）；SSR 期間永遠是 'loading'
 const { authState, session, ensureAuthSession } = useAuth()
 const duplicateNameRequiresEmail = computed(() => session.value?.hasDuplicateDisplayName === true)
 // 送出時才發現 session 過期：意見框留著（別吃掉使用者打的字），只在上方補一列重新登入
@@ -775,7 +775,7 @@ async function submitOpinion() {
 <template>
   <IssueEmbedPage v-if="embed" :issue-id="issueId" :embed="embed" />
   <div v-else :class="{ 'issue-carousel-page': !activeStep, 'issue-booklet-page': activeStep === 'booklet' }">
-    <GeneralAppHeader current="issue" :callback-url="loginCallbackUrl" />
+    <AppHeader current="issue" :callback-url="loginCallbackUrl" />
 
     <IssueBooklet
       v-if="activeStep === 'booklet' && issue"
@@ -989,8 +989,8 @@ async function submitOpinion() {
       </div>
     </main>
 
-    <GeneralAppFooter :compact="!activeStep" />
-    <GeneralToast ref="toast" />
+    <AppFooter :compact="!activeStep" />
+    <UiToast ref="toast" />
 
     <!-- 回報濫用 Modal -->
     <IssueReportDialog v-if="reportTarget" v-model:reason="reportReason" v-model:description="reportDesc" @submit="submitReport" @close="reportTarget = null" />

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import GeneralAppHeader from '../components/GeneralAppHeader.vue'
-import GeneralAppFooter from '../components/GeneralAppFooter.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
 import { useI18n } from '../l10n'
 
 const { t } = useI18n()
@@ -8,7 +8,7 @@ const { t } = useI18n()
 
 <template>
   <div>
-    <GeneralAppHeader current="home" />
+    <AppHeader current="home" />
 
     <main class="py-10">
       <div class="page-container">
@@ -112,6 +112,6 @@ const { t } = useI18n()
       </div>
     </main>
 
-    <GeneralAppFooter />
+    <AppFooter />
   </div>
 </template>
