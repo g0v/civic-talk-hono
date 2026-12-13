@@ -1,8 +1,8 @@
 # 專案知識庫
 
 - **更新日期：** 2026-12-13
-- **分支：** `refactor/275-maintainability`
-- **分析基準：** PR #276 head `07ba122d`，已整合 `main`（`f550e6a`）；此為本機程式分析，非部署證據。
+- **分支：** `one-click-summarize`
+- **分析基準：** `main`（`5658268`，已合入 PR #276），包含部分摘要保存相容性修正 `71904d2`；此為程式分析，非部署或遷移證據。
 
 ## 概覽
 Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers；正式站 `civic.vtaiwan.tw`、Worker `civic-talk`。程式任務先讀全站規則與應用指引，再讀所涉子領域指引。
@@ -21,6 +21,7 @@ Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers
 | --- | --- | --- |
 | 應用與業務 | [應用程式指引](./src/AGENTS.md) | Auth、公開投影、CSRF／私有快取、公開 iframe 契約、條款／投票／截止 |
 | 私有證據 | [私有證據指引](./src/ai/AGENTS.md) | 八個 API、同意／授權、模型協定、帳務、遷移與來源清除 |
+| 一鍵彙整 | `src/components/issue/IssueEvidenceSummary.vue`、`src/client/evidenceSummary.ts` | 介面僅 DEV 掛載；五語各自保存，部分稿受相容性守門 |
 | 共用介面 | [共用元件指引](./src/components/AGENTS.md) | CSS（不加 SFC style）、IME／ND、DEV 私有摘要 |
 | 語系與偏好 | [在地化指引](./src/l10n/AGENTS.md) | zh-TW／en／ja／de／fr；以 `zh-TW.ts` 為鍵型別來源 |
 | 回歸與驗收 | [測試與驗收指引](./src/tests/AGENTS.md) | 安全回歸、隔離測試、真人與瀏覽器驗收 |
@@ -65,6 +66,7 @@ Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers
 ## 特有行為
 - 無 vue-router／vue-i18n；全站 router 改動須先確認。同資料同 View；`role`／`tab`／`step`／`action` 與 query 雙向同步，重整／前進／返回還原。首頁 `?action=click_issue_card&issue=<id>` 留在 Home 預覽，按「進入」才去議題頁。
 - SSR／client 初始為 `zh-TW`、`citizen`、Markdown 編輯分頁，偏好在 hydration 後載入。正式版不掛 `src/components/issue/IssueEvidenceSummary.vue`，不能以 CSS 隱藏替代，也不能把 DEV 開關當作遠端操作授權。
+- 部分證據摘要只由具 `summary_persistence='partial-aware-v1'` 的工作保存，且只補空槽；既有完整／部分稿不被部分稿覆蓋。德／法語槽位與遷移前置見私有證據指引；分支包含遷移不代表遠端已套用。
 - 私有證據的建立、GET、修訂可能對帳或恢復 `queued`，`deleted` 可清 payload，不能當作純唯讀。正式登入呼叫、新付費、恢復 `queued`、有效維護各須核對來源／帳號角色並取得個別授權。不得付費重跑成功實驗，亦不得恢復退場的 profiles／CLI／cookie 匯出工具／fixtures；帳務與清除的守門規則見私有證據指引。
 
 ## 本機指令與驗證
