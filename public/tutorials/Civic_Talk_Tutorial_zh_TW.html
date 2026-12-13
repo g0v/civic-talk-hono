@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civic Talk 全站新手導覽｜自動播放簡報</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* ===== 投影片樣式（與簡報檔相同） ===== */
+:root {
+  --stage: #1E2126;
+  --paper: #FBFBF8;
+  --sel: #4A6CD4;
+  --ink: #14171C;
+  --soft: #4A4F57;
+  --mute: #A7B0BA;
+  --cream: #F3EEE2;
+  --line: #E3DDD0;
+  --red: #C0392B;
+  --orange: #A85A12;
+  --teal: #1F7F74;
+  --blue: #2F6DB5;
+  --purple: #6F42C1;
+  --pink: #B23A76;
+  --sun: #FFD166;
+  --navy: #232A8C;
+}
+
+section {
+  padding: 128px;
+  font-family: 'Noto Sans TC', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--stage);
+}
+
+/* ---------- Act 1: the boring slide on a dark stage ---------- */
+.stage { background: var(--stage); color: var(--paper); }
+.eye {
+  position: absolute; left: 150px; top: 36px; width: 1500px; margin: 0;
+  font-size: 24px; letter-spacing: 0.08em; color: var(--mute);
+}
+.ref {
+  position: absolute; left: 150px; top: 990px; width: 1620px; margin: 0;
+  font-size: 24px; color: var(--mute); text-align: right;
+}
+.paper {
+  position: absolute; left: 150px; top: 100px; width: 1620px; height: 860px;
+  background: var(--paper); border: 3px solid var(--sel);
+  transform: rotate(-0.8deg);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5);
+  animation: paperIn 0.9s ease-out both;
+}
+@keyframes paperIn { from { opacity: 0; transform: rotate(-3deg) scale(0.94); } }
+.hd {
+  position: absolute; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--paper); border: 3px solid var(--sel);
+}
+.tl { left: -16px; top: -16px; } .tc { left: 793px; top: -16px; } .tr { left: 1602px; top: -16px; }
+.ml { left: -16px; top: 413px; } .mr { left: 1602px; top: 413px; }
+.bl { left: -16px; top: 842px; } .bc { left: 793px; top: 842px; } .br { left: 1602px; top: 842px; }
+.pbody {
+  position: absolute; left: 0; top: 0; width: 1620px; height: 860px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px;
+}
+.ptitle {
+  font-size: 88px; font-weight: 900; color: var(--ink); margin: 0;
+  letter-spacing: 0.06em; text-align: center; padding: 0 24px;
+}
+.psub { font-size: 40px; color: var(--soft); margin: 0; text-align: center; }
+.swap { position: relative; width: 1400px; height: 64px; }
+.swap.big { height: 130px; }
+.swap p { position: absolute; left: 0; top: 0; width: 1400px; }
+
+/* beats (fragments) */
+.hl.fragment { opacity: 1; background-color: rgba(192, 57, 43, 0); transition: background-color 0.5s; }
+.hl.fragment.visible { background-color: rgba(192, 57, 43, 0.16); }
+.out.fragment { opacity: 1; transition: opacity 0.5s; }
+.out.fragment.visible { opacity: 0; }
+.in.fragment { opacity: 0; transition: opacity 0.6s; }
+.in.fragment.visible { opacity: 1; }
+.in.fragment.visible.tint { background-color: rgba(31, 127, 116, 0.16); }
+
+/* multiplayer cursors */
+.cur {
+  position: absolute; display: flex; align-items: flex-start;
+  animation: curIn 0.8s ease-out both;
+}
+.cur svg { width: 40px; height: 44px; }
+.cur .tag {
+  margin: 30px 0 0 -6px; padding: 2px 14px; border-radius: 6px;
+  font-size: 24px; font-weight: 700; color: #FBFBF8; white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(20, 23, 28, 0.25);
+}
+@keyframes curIn { from { opacity: 0; transform: translate(-90px, 70px); } }
+.d1 { animation-delay: 0.5s; } .d2 { animation-delay: 0.65s; } .d3 { animation-delay: 0.8s; }
+.d4 { animation-delay: 0.95s; } .d5 { animation-delay: 1.1s; } .d6 { animation-delay: 1.25s; }
+.c-red .tag { background: var(--red); } .c-orange .tag { background: var(--orange); }
+.c-teal .tag { background: var(--teal); } .c-blue .tag { background: var(--blue); }
+.c-purple .tag { background: var(--purple); } .c-pink .tag { background: var(--pink); }
+
+/* ---------- Act 2: cream pages with schematic UI ---------- */
+.act2 { background: var(--cream); color: var(--ink); }
+.act2 .eye { color: var(--soft); left: 128px; top: 48px; }
+.split {
+  display: grid; grid-template-columns: 540px 1060px; gap: 64px;
+  align-items: center; height: 824px;
+}
+.lead { display: flex; flex-direction: column; }
+.lead .num { font-size: 120px; font-weight: 900; color: var(--sel); line-height: 1; margin: 0; }
+.lead .lab { font-size: 24px; font-weight: 700; letter-spacing: 0.22em; color: var(--red); margin: 8px 0 0; }
+.lead h2 { font-size: 60px; font-weight: 900; line-height: 1.2; margin: 16px 0 28px; }
+.lead .body { font-size: 32px; line-height: 1.6; color: var(--soft); margin: 0; }
+.lead .lit {
+  font-size: 24px; line-height: 1.5; margin: 32px 0 0; padding: 14px 20px;
+  background: var(--ink); color: var(--sun); border-radius: 10px;
+}
+
+.win {
+  position: relative; width: 1060px; overflow: hidden;
+  background: var(--paper); border-radius: 20px; outline: 2px dashed #B9AF9B;
+  animation: winIn 0.7s ease-out both;
+}
+@keyframes winIn { from { opacity: 0; transform: translateY(24px); } }
+.nav {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 24px; border-bottom: 2px solid var(--line); background: #FFFFFF;
+}
+.logo { font-size: 26px; font-weight: 900; color: var(--red); margin: 0 auto 0 0; }
+.nav-links { font-size: 20px; color: var(--soft); }
+.pill { font-size: 20px; margin: 0; padding: 2px 12px; border-radius: 999px; color: var(--soft); white-space: nowrap; }
+.pill.on { background: var(--red); color: #FBFBF8; }
+.wbody { padding: 18px 26px; display: flex; flex-direction: column; gap: 11px; }
+.row { display: flex; gap: 14px; align-items: center; }
+.spread { justify-content: space-between; }
+.mock-hero { display: grid; gap: 10px; padding: 18px 26px; background: var(--stage); color: var(--paper); }
+.mock-hero .ctrl { background: transparent; color: var(--paper); }
+.mock-hero .ctrl, .mock-hero .btn-red { font-size: 20px; padding: 5px 14px; }
+.input {
+  flex: 1; font-size: 24px; margin: 0; padding: 10px 18px; color: #7A808A;
+  border: 2px solid var(--line); border-radius: 12px; background: #FFFFFF;
+}
+.ctrl {
+  font-size: 21px; margin: 0; padding: 6px 14px; color: var(--soft);
+  border: 2px solid var(--line); border-radius: 999px; background: #FFFFFF; white-space: nowrap;
+}
+.btn-red {
+  font-size: 22px; margin: 0; padding: 7px 16px; border-radius: 999px;
+  background: var(--red); color: #FBFBF8; font-weight: 700; white-space: nowrap;
+}
+.tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--line); }
+.tab { font-size: 24px; margin: 0; padding: 8px 18px; color: var(--soft); }
+.tab.on { color: var(--red); font-weight: 700; border-bottom: 4px solid var(--red); }
+.lifecycle { display: flex; gap: 5px; flex: none; }
+.lifecycle .tab { font-size: 20px; padding: 7px 10px; }
+.lifecycle .tab.on { color: var(--teal); border-color: var(--teal); }
+.issue-actions { display: flex; gap: 9px; }
+.view-switch .ctrl[aria-current="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.mini-link { font-size: 21px; color: var(--soft); text-decoration: underline; }
+.card-i {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 10px 16px; border: 2px solid var(--line); border-radius: 14px; background: #FFFFFF;
+}
+.card-i .st { font-size: 24px; margin: 0; color: var(--teal); font-weight: 700; }
+.card-i .st.wip { color: var(--orange); }
+.card-i .ct { font-size: 28px; margin: 0; font-weight: 700; line-height: 1.35; }
+.card-i .tg { font-size: 24px; margin: 0; color: #6B7280; }
+.card-i .ct { font-family: 'Noto Serif TC', Georgia, serif; }
+.ititle { font-size: 32px; font-weight: 900; margin: 0; }
+.meta { font-size: 24px; margin: 0; color: #6B7280; }
+.box {
+  padding: 18px 22px; border: 2px solid var(--line); border-radius: 14px; background: #FFFFFF;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.box .bh { font-size: 26px; font-weight: 700; margin: 0; }
+.box .bt { font-size: 24px; line-height: 1.6; margin: 0; color: var(--soft); }
+.dots { font-size: 22px; margin: 0; text-align: center; color: var(--soft); }
+.carousel-card { position: relative; padding-inline: 60px; }
+.carousel-prev, .carousel-next { position: absolute; top: 44%; font-size: 34px; line-height: 1; color: var(--soft); }
+.carousel-prev { left: 18px; } .carousel-next { right: 18px; }
+.big-btn {
+  font-size: 28px; font-weight: 700; margin: 0 auto; width: 560px; text-align: center;
+  padding: 8px 0; border-radius: 999px; color: #FBFBF8;
+}
+.bb-red { background: var(--red); } .bb-orange { background: var(--sun); color: var(--ink); } .bb-teal { background: var(--teal); }
+.mock-note {
+  padding: 5px 24px; border-top: 2px dashed var(--line);
+  font-size: 22px; font-weight: 700; color: var(--soft); text-align: right;
+}
+
+/* 高亮保留在對應控制項；教學提示是簡報的一部分，不蓋在網站示意上。 */
+.spot {
+  position: relative; z-index: 2; border-radius: 14px;
+  box-shadow: 0 0 0 5px var(--sun);
+  animation: spotIn 1s 0.5s ease-out both;
+}
+@keyframes spotIn {
+  from { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0); }
+}
+.tip {
+  display: grid; grid-template-columns: 1fr auto; gap: 3px 20px;
+  padding: 10px 24px; border-top: 2px dashed var(--line);
+  background: #F5EBD3; color: var(--ink);
+  animation: tipIn 0.6s 1.3s ease-out both;
+}
+@keyframes tipIn { from { opacity: 0; transform: translateY(16px); } }
+.tip .tn { font-size: 21px; font-weight: 700; color: #634718; margin: 0; }
+.tip .tn::before { content: "簡報提示 · "; }
+.tip .tt { font-size: 21px; line-height: 1.4; margin: 0; grid-column: 1; }
+.tip .tb { display: flex; gap: 12px; align-items: center; grid-column: 2; grid-row: 1 / 3; }
+.tip .skip { font-size: 20px; color: var(--soft); margin: 0; }
+.tip button.skip { border: 0; padding: 4px 0; background: transparent; cursor: pointer; }
+.tip button.skip:hover { color: var(--ink); text-decoration: underline; }
+.tip .next {
+  font-size: 20px; font-weight: 700; margin: 0; padding: 4px 13px;
+  border-radius: 8px; background: var(--sun); color: var(--ink);
+}
+.tcur { position: absolute; z-index: 5; display: flex; align-items: flex-start; visibility: hidden; pointer-events: none; }
+.tcur.aimed { visibility: visible; animation: hintIn var(--travel-time) 1.1s ease-out both; }
+@keyframes hintIn { from { opacity: 0; transform: translate(var(--travel-x), var(--travel-y)); } }
+.tcur.label-left .tag { position: absolute; right: 28px; }
+.tcur.label-above .tag { position: absolute; bottom: 76px; left: 34px; margin: 0; }
+.tcur svg { width: 40px; height: 44px; }
+.tcur .tag {
+  margin: 30px 0 0 -6px; padding: 2px 14px; border-radius: 6px;
+  font-size: 24px; font-weight: 700; color: #FBFBF8; white-space: nowrap; opacity: 0;
+}
+.tcur.aimed .tag { animation: hintLabel var(--travel-time) 1.1s ease-out both; }
+@keyframes hintLabel { 25%, 65% { opacity: 1; } }
+
+/* problem / method slides */
+.quote {
+  font-family: 'Noto Serif TC', Georgia, serif; font-size: 40px; font-weight: 900;
+  line-height: 1.5; margin: 32px 0 0; padding-left: 28px; border-left: 6px solid var(--red);
+}
+.src { font-size: 24px; color: var(--soft); margin: 16px 0 0; }
+.rules { display: flex; flex-direction: column; gap: 22px; margin-top: 8px; }
+.rule { display: flex; gap: 20px; align-items: flex-start; }
+.rule .rn {
+  font-size: 32px; font-weight: 900; margin: 0; width: 56px; height: 56px; flex: none;
+  border-radius: 50%; background: var(--ink); color: var(--sun); text-align: center; line-height: 56px;
+}
+.rule .rt { font-size: 30px; line-height: 1.5; margin: 6px 0 0; color: var(--ink); }
+
+/* welcome dialog mock */
+.welcome-scene { position: relative; overflow: hidden; padding: 20px 0; }
+.welcome-backdrop { position: absolute; inset: 0; }
+.dlg {
+  position: relative; z-index: 2; width: 740px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 20px 24px; border-radius: 18px; background: #FFFFFF;
+  box-shadow: 0 0 0 3000px rgba(12, 14, 18, 0.55);
+  animation: spotIn2 0.8s 0.3s both;
+}
+@keyframes spotIn2 { from { box-shadow: 0 0 0 3000px rgba(12, 14, 18, 0); } }
+.dlg .dh { font-size: 32px; font-weight: 900; margin: 0; }
+.dlg .dt { font-size: 24px; line-height: 1.5; margin: 0; color: var(--soft); }
+.dlg-close { position: absolute; top: 15px; right: 20px; font-size: 30px; line-height: 1; color: var(--soft); }
+.welcome-options { display: grid; gap: 4px; padding: 10px 14px; border-radius: 10px; background: var(--paper); }
+.choices { display: flex; gap: 16px; }
+.choice {
+  flex: 1; display: flex; flex-direction: column; gap: 6px;
+  padding: 16px 18px; border: 2px solid var(--line); border-radius: 14px;
+}
+.choice .chh { font-size: 28px; font-weight: 700; margin: 0; }
+.choice .cht { font-size: 21px; line-height: 1.4; margin: 0; color: var(--soft); }
+.choice .chp { font-size: 20px; line-height: 1.4; margin: 0; color: var(--red); }
+.chk { font-size: 24px; margin: 0; color: var(--soft); }
+.dbtns { display: flex; justify-content: flex-end; gap: 16px; align-items: center; }
+.ghost { font-size: 24px; margin: 0; padding: 8px 18px; border: 2px solid var(--line); border-radius: 999px; }
+.go {
+  font-size: 24px; font-weight: 700; margin: 0; padding: 8px 22px; border-radius: 999px;
+  background: var(--red); color: #FBFBF8;
+  position: relative; z-index: 3;
+  box-shadow: 0 0 0 6px var(--sun);
+  animation: ring 0.8s 1.1s ease-out both;
+}
+@keyframes ring { from { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0); } }
+
+/* opinion card mock */
+.op { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border: 2px solid var(--line); border-radius: 14px; background: #FFFFFF; }
+.op .ot { font-size: 28px; line-height: 1.5; margin: 0; }
+.vote { display: flex; gap: 12px; }
+.v { font-size: 24px; margin: 0; padding: 6px 18px; border-radius: 10px; border: 2px solid var(--line); color: var(--soft); }
+.ofoot { display: flex; justify-content: space-between; align-items: center; }
+.ofoot .resp { font-size: 24px; margin: 0; color: #6B7280; }
+.link { font-size: 24px; margin: 0; padding: 6px 16px; border-radius: 10px; color: var(--blue); font-weight: 700; }
+
+/* synthesis mock */
+.syn { display: grid; width: 700px; box-sizing: border-box; justify-items: start; gap: 8px; margin: 0 auto; }
+.syn svg { width: 290px; height: 132px; justify-self: center; border-radius: 14px; background: #FFF; border: 2px solid var(--line); }
+.syn .box { box-sizing: border-box; width: 100%; padding: 8px 14px; gap: 3px; }
+.syn .box .bt { font-size: 20px; }
+
+.vcenter { display: flex; flex-direction: column; justify-content: center; }
+
+/* roles */
+.roles-h { font-size: 60px; font-weight: 900; margin: 0 0 48px; }
+.rcols { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+.rcard { display: flex; flex-direction: column; gap: 26px; padding: 48px 48px; border-radius: 20px; background: var(--paper); border-top: 10px solid var(--red); }
+.rcard.vol { border-top-color: var(--teal); }
+.rcard h3 { font-size: 44px; font-weight: 900; margin: 0; }
+.rcard .rd { font-size: 30px; line-height: 1.55; margin: 0; color: var(--soft); }
+.chips { display: flex; gap: 10px; }
+.chip { font-size: 24px; margin: 0; padding: 6px 14px; border-radius: 999px; border: 2px solid #C9C2B3; color: var(--soft); }
+.chip.on { background: var(--ink); border-color: var(--ink); color: var(--sun); font-weight: 700; }
+.rcard .rp { font-size: 26px; line-height: 1.5; margin: 0; font-weight: 700; }
+
+/* dev spec table */
+.spec-h { font-size: 56px; font-weight: 900; margin: 0 0 8px; }
+.spec-s { font-size: 26px; color: var(--soft); margin: 0 0 28px; }
+.spec { width: 100%; border-collapse: collapse; }
+.spec th { font-size: 24px; text-align: left; padding: 10px 18px; background: var(--ink); color: var(--sun); }
+.spec td { font-size: 26px; line-height: 1.45; padding: 12px 18px; border-bottom: 2px solid var(--line); vertical-align: top; }
+.spec td.k { font-weight: 700; width: 220px; }
+
+/* closing: blue screen, color bars, cream floor */
+.closing { background: var(--cream); padding: 0; }
+.sky {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 700px;
+  background: radial-gradient(ellipse at 50% 45%, #3540B8 0%, var(--navy) 55%, #161B5E 100%);
+}
+.sky-t {
+  position: absolute; left: 160px; top: 200px; width: 1600px; margin: 0; text-align: center;
+  font-family: 'Noto Serif TC', Georgia, serif; font-size: 88px; font-weight: 900;
+  color: #F3EEE2; line-height: 1.3;
+  animation: rise 0.9s 0.3s ease-out both;
+}
+.sky-s {
+  position: absolute; left: 160px; top: 440px; width: 1600px; margin: 0; text-align: center;
+  font-size: 36px; color: #D7DAF5;
+  animation: rise 0.9s 0.6s ease-out both;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.bars { position: absolute; left: 0; top: 700px; width: 1920px; height: 40px; display: flex; }
+.bars div { flex: 1; }
+.floor {
+  position: absolute; left: 160px; top: 830px; width: 1600px; margin: 0; text-align: center;
+  font-size: 28px; line-height: 1.7; color: var(--soft);
+}
+
+/* ---------- whole-site tour additions ---------- */
+.map-h { font-size: 60px; font-weight: 900; margin: 0 0 16px; }
+.map-s { font-size: 30px; color: var(--soft); margin: 0 0 56px; line-height: 1.5; }
+.map { position: relative; display: flex; justify-content: space-between; align-items: flex-start; }
+.map-line {
+  position: absolute; left: 110px; top: 46px; width: 1444px; height: 6px; border-radius: 3px;
+  background: #C9C2B3; animation: lineIn 1.2s 0.2s ease-out both; transform-origin: 0 50%;
+}
+@keyframes lineIn { from { transform: scaleX(0); } }
+.node { position: relative; width: 220px; display: flex; flex-direction: column; align-items: center; gap: 12px; animation: rise 0.6s ease-out both; }
+.node .dot {
+  width: 96px; height: 96px; margin: 0; border-radius: 50%; text-align: center; line-height: 96px;
+  font-size: 40px; font-weight: 900; background: var(--ink); color: var(--sun);
+}
+.node .dot.pre { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); width: 88px; height: 88px; line-height: 88px; font-size: 32px; }
+.node .nt { font-size: 30px; font-weight: 900; margin: 0; text-align: center; }
+.node .ns { font-size: 24px; line-height: 1.45; margin: 0; text-align: center; color: var(--soft); }
+.n1 { animation-delay: 0.3s; } .n2 { animation-delay: 0.45s; } .n3 { animation-delay: 0.6s; } .n4 { animation-delay: 0.75s; }
+.n5 { animation-delay: 0.9s; } .n6 { animation-delay: 1.05s; } .n7 { animation-delay: 1.2s; }
+.lanes { display: flex; flex-direction: column; gap: 16px; margin-top: 64px; animation: rise 0.7s 1.4s ease-out both; }
+.lane { font-size: 28px; line-height: 1.5; margin: 0; padding: 14px 24px; border-radius: 12px; background: var(--paper); border-left: 10px solid var(--red); }
+.lane.vol { border-left-color: var(--teal); }
+
+.login { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 12px 24px; padding: 16px 20px; border: 2px solid var(--line); border-radius: 14px; }
+.login .lh { font-size: 36px; font-weight: 900; margin: 0; }
+.login .ld { font-size: 23px; line-height: 1.5; margin: 0; color: var(--soft); }
+.lbtn { font-size: 25px; font-weight: 700; margin: 0; text-align: center; padding: 8px 0; border: 2px solid var(--line); border-radius: 999px; background: #FFFFFF; }
+
+.fld { display: flex; flex-direction: column; gap: 6px; }
+.fl { font-size: 24px; font-weight: 700; margin: 0; }
+.fh { font-size: 24px; color: #6B7280; margin: 0; }
+.fi { font-size: 24px; margin: 0; padding: 10px 16px; border: 2px solid var(--line); border-radius: 10px; background: #FFFFFF; color: #7A808A; }
+.fi.tall { padding-bottom: 46px; }
+.fbtns { display: flex; gap: 8px; justify-content: flex-start; }
+.form-sketch { gap: 7px; }
+.form-sketch .fi { font-size: 21px; padding: 5px 13px; }
+.form-sketch .fi.tall { padding-bottom: 19px; }
+.form-sketch .fl, .form-sketch .chk { font-size: 20px; }
+.form-sketch .fld { gap: 3px; }
+
+.vote-deck { width: 590px; margin: 0 auto; }
+.vcard { display: flex; flex-direction: column; gap: 11px; padding: 14px 18px; border: 2px solid var(--line); border-radius: 18px; background: #FFFFFF; }
+.vprog { font-size: 24px; margin: 0; color: #6B7280; }
+.vote-progress { height: 8px; overflow: hidden; margin: 6px 0 10px; border-radius: 999px; background: var(--line); }
+.vote-progress::before { content: ""; display: block; width: 25%; height: 100%; background: var(--teal); }
+.vtext { font-size: 25px; line-height: 1.5; margin: 0; }
+.vbtns { display: flex; gap: 10px; padding-top: 6px; border-top: 2px solid var(--line); }
+.vb { flex: 1; text-align: center; font-size: 28px; font-weight: 700; margin: 0; padding: 5px 0; border-radius: 999px; }
+.vb.ag { background: var(--teal); color: #FBFBF8; }
+.vb.dg { background: var(--red); color: #FBFBF8; }
+.vb.ps { border: 2px solid var(--line); color: var(--soft); background: #FFFFFF; }
+
+.vstep { display: grid; justify-items: start; gap: 6px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; background: #FFFFFF; }
+.vstep .vt { font-size: 23px; font-weight: 700; line-height: 1.4; }
+.warn { font-size: 24px; line-height: 1.5; margin: 0; padding: 12px 18px; border-radius: 12px; background: #FFF4D6; color: #5A4300; }
+
+.rcols.three { grid-template-columns: 1fr 1fr 1fr; gap: 36px; }
+.rcard.faq { border-top-color: var(--blue); }
+.rcard.fb { border-top-color: var(--orange); }
+.rcard.dl { border-top-color: var(--purple); }
+
+/* ===== 播放器 ===== */
+
+html,body{height:100%;margin:0}
+body{background:#14171C;overflow:hidden;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif}
+button{font:inherit}
+:focus-visible{outline:2px solid #C3D5A9;outline-offset:2px}
+#stage{position:fixed;inset:0;cursor:pointer;background:#14171C}
+#deck{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+#deck > section{position:absolute;left:0;top:0;width:1920px;height:1080px;box-sizing:border-box;overflow:hidden;display:none;
+  font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',Arial,sans-serif}
+#deck > section.now{display:block}
+#deck > section.vcenter.now{display:flex}
+#deck > section.now.in-fade{animation:deckFade .7s ease-out both}
+#deck > section.now.in-push{animation:deckPush .75s cubic-bezier(.3,.7,.2,1) both}
+@keyframes deckFade{from{opacity:0}}
+@keyframes deckPush{from{opacity:0;transform:translateX(90px)}}
+#deck aside{display:none}
+:where(#deck) *{margin:0}
+#bar{position:fixed;left:0;top:0;height:3px;width:0;background:#C3D5A9;opacity:.85;z-index:30;pointer-events:none}
+body.paused #bar{opacity:0}
+#hud{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;
+  max-width:calc(100% - 24px);padding:5px 7px;border-radius:10px;background:rgba(17,29,28,.92);box-shadow:0 4px 20px rgba(0,0,0,.25);z-index:40;cursor:default;transition:opacity .4s}
+body.idle:not(.editing):not(.notes) #hud:not(:focus-within):not(:hover){opacity:0;pointer-events:none}
+#hud :is(button,a){appearance:none;border:0;background:transparent;color:#E4EBE1;font-size:14px;line-height:1.4;border-radius:6px;padding:8px 11px;cursor:pointer;text-decoration:none}
+#hud :is(button,a):hover{background:#456451}
+#hud button[aria-pressed="true"]{background:#456451;color:#fff;outline:1px solid #C3D5A9}
+#hud button:disabled{opacity:.35;cursor:default;background:transparent}
+#cnt{font-size:13px;color:#C3D5A9;padding:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud .sep{width:1px;align-self:stretch;margin:4px 6px;background:rgba(255,255,255,.15)}
+#bReset,#tip{display:none}
+body.editing #bReset{display:inline-block}
+body.editing #tip{display:block;flex-basis:100%;text-align:center;font-size:12px;color:#C3D5A9;padding:2px 8px 4px}
+#notes{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);width:min(860px,calc(100% - 32px));max-height:38vh;overflow:auto;box-sizing:border-box;
+  padding:16px 22px;border-radius:10px;background:rgba(245,244,237,.97);color:#243C32;font-size:17px;line-height:1.75;z-index:35;display:none;cursor:auto;box-shadow:0 6px 30px rgba(0,0,0,.3)}
+body.notes #notes{display:block}
+#notes b{display:block;font-size:13px;letter-spacing:.08em;color:#456451;margin-bottom:4px}
+body.editing #stage{cursor:default}
+body.editing [data-e]{outline:2px dashed #E2B65A;outline-offset:4px;cursor:text}
+body.editing [data-e]:focus{outline-style:solid;background-color:rgba(226,182,90,.16)}
+body.editing .tcur .tag{pointer-events:auto;opacity:1;animation:none!important}
+@media (max-width:560px){#hud :is(button,a){padding:7px 8px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){#deck *,#deck *::before,#deck *::after,#deck > section{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage">
+<div id="deck">
+<section id="cover" class="stage" data-transition="fade">
+<p class="eye">第 1 幕 · 又是一張無聊的使用說明</p>
+<div class="paper">
+<div class="hd tl"></div><div class="hd tc"></div><div class="hd tr"></div>
+<div class="hd ml"></div><div class="hd mr"></div>
+<div class="hd bl"></div><div class="hd bc"></div><div class="hd br"></div>
+<div class="pbody">
+<p class="ptitle hl fragment" data-fragment-index="1">Civic Talk 使用說明</p>
+<div class="swap">
+<p class="psub out fragment" data-fragment-index="2">共 16 頁，請耐心看完。</p>
+<p class="psub in fragment tint" data-fragment-index="2">一張地圖，帶你走完整個網站。</p>
+</div>
+</div>
+<div class="cur c-red d1" style="left:300px;top:190px"><svg viewBox="0 0 40 44" aria-label="公民的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#C0392B" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">公民</p></div>
+<div class="cur c-orange d2" style="left:760px;top:120px"><svg viewBox="0 0 40 44" aria-label="素材志願者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#A85A12" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">素材志願者</p></div>
+<div class="cur c-teal d3" style="left:1210px;top:220px"><svg viewBox="0 0 40 44" aria-label="彙整志願者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#1F7F74" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">彙整志願者</p></div>
+<div class="cur c-blue d4" style="left:250px;top:580px"><svg viewBox="0 0 40 44" aria-label="一般參與者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#2F6DB5" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">一般參與者</p></div>
+<div class="cur c-purple d5" style="left:1190px;top:600px"><svg viewBox="0 0 40 44" aria-label="議題發起人的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#6F42C1" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">議題發起人</p></div>
+<div class="cur c-pink d6" style="left:720px;top:690px"><svg viewBox="0 0 40 44" aria-label="第一次來的你的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#B23A76" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">第一次來的你</p></div>
+</div>
+<p class="ref">civic.vtaiwan.tw · vTaiwan 公共議題審議平台</p>
+<aside>開場故意做得很無聊：一張白紙，標題寫著「使用說明」，副標題還提醒你要耐心看完。接著網站上會遇到的各種人一一進場：公民、素材志願者、彙整志願者、一般參與者、議題發起人，還有第一次來的你。按一下標題會被標記起來，再按一下，副標題改寫成「一張地圖，帶你走完整個網站」。風格致敬 Audrey Tang《又是一張無聊的投影片》。</aside>
+</section>
+<section id="map" class="act2 vcenter" data-transition="fade">
+<p class="eye">第 2 幕 · 全站地圖</p>
+<h2 class="map-h">整個網站，就是一條路線</h2>
+<p class="map-s">先選角色、登入，再走五個步驟：從關注一個議題，到看見大家的共識與分歧。</p>
+<div class="map">
+<div class="map-line"></div>
+<div class="node n1"><p class="dot pre">選</p><p class="nt">選角色</p><p class="ns">公民或志願者</p></div>
+<div class="node n2"><p class="dot pre">登</p><p class="nt">登入</p><p class="ns">Google／GitHub</p></div>
+<div class="node n3"><p class="dot">1</p><p class="nt">關注議題</p><p class="ns">找議題、開新題</p></div>
+<div class="node n4"><p class="dot">2</p><p class="nt">了解議題</p><p class="ns">共識、爭點、立場</p></div>
+<div class="node n5"><p class="dot">3</p><p class="nt">參與討論</p><p class="ns">寫意見、投票</p></div>
+<div class="node n6"><p class="dot">4</p><p class="nt">分享觀點</p><p class="ns">專屬連結</p></div>
+<div class="node n7"><p class="dot">5</p><p class="nt">意見綜整</p><p class="ns">分群與報告</p></div>
+</div>
+<div class="lanes">
+<p class="lane"><b>公民</b>：讀說明、寫意見、投票、分享，最輕量的參與方式。</p>
+<p class="lane vol"><b>志願者</b>：多做兩件事：蒐集素材，用自己的 AI 整理出說明頁。</p>
+</div>
+<aside>這是整份導覽的地圖。前兩站是出發前的準備：選角色、登入。接下來是網站「關於我們」頁寫的五個步驟：關注議題、建立客觀討論基礎（也就是了解議題）、參與討論、分享觀點、意見綜整。公民和志願者走的是同一條路，志願者多負責第二步的素材與說明頁。</aside>
+</section>
+<section id="role" class="act2" data-transition="push">
+<p class="eye">第 3 幕 · 出發之前</p>
+<div class="split">
+<div class="lead">
+<p class="num">0</p>
+<p class="lab">START · 選角色</p>
+<h2>先選一個角色</h2>
+<p class="body">第一次進站會跳出歡迎視窗。選「公民」或「志願者」，平台會依角色調整議題排序和頁面重點。</p>
+<p class="lit">之後隨時能在上方導覽列切換角色</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p><p class="pill">登入</p></div>
+<div class="welcome-scene">
+<div class="welcome-backdrop" aria-hidden="true">
+<div class="mock-hero"><span>公共議題審議平台</span><span class="ititle">選擇一個議題</span></div>
+<div class="wbody"><div class="card-i"><span>普發現金是否是一個好的政策？</span></div><div class="card-i"><span>火舞社團需要政策與法規的開放</span></div></div>
+</div>
+<div class="dlg">
+<span class="dlg-close" aria-hidden="true">×</span>
+<span class="mini-link">歡迎</span>
+<p class="dh">歡迎來到 Civic Talk</p>
+<p class="dt">選擇你想參與的方式，我們會依角色調整議題排序與頁面重點。 <span class="mini-link">瞭解更多</span></p>
+<div class="choices">
+<div class="choice"><p class="chh">公民</p><p class="cht">閱讀議題說明、參與討論、投票，分享你的觀點。</p><p class="chp">優先查看：已有說明、可參與討論的議題。</p></div>
+<div class="choice"><p class="chh">志願者</p><p class="cht">協助蒐集素材，用自己的 AI 整理資訊。</p><p class="chp">優先查看：待蒐集素材或待彙整的議題。</p></div>
+</div>
+<div class="welcome-options"><p class="chk">□ 記住我的角色</p><p class="chk">□ 不再顯示提示</p></div>
+<div class="dbtns"><p class="ghost">稍後再選</p><p class="go" data-cursor-target>開始探索</p></div>
+</div>
+</div>
+<div class="tcur label-left" style="--travel-x:-155px;--travel-y:38px;--travel-time:.95s"><svg viewBox="0 0 40 44" aria-label="第一次來的你的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#B23A76" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#B23A76">第一次來的你</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>第一次打開 civic.vtaiwan.tw，會先看到歡迎視窗。公民優先看已經有說明、可以參與討論的議題；志願者優先看還在蒐集素材或等待彙整的議題。可以勾「記住我的角色」，下次自動套用；勾「不再顯示提示」，就不會再跳出這個視窗。不確定的話就先選公民，之後隨時能在導覽列切換。</aside>
+</section>
+<section id="login" class="act2" data-transition="push">
+<p class="eye">第 3 幕 · 出發之前</p>
+<div class="split">
+<div class="lead">
+<p class="num">0</p>
+<p class="lab">START · 登入</p>
+<h2>看不用登入，<br>參與才要</h2>
+<p class="body">瀏覽議題、讀說明不必登入。建立議題、提交素材、發表意見和投票，都要先登入。</p>
+<p class="lit">和 vTaiwan 共用同一組帳號</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p><p class="pill">登入</p></div>
+<div class="login">
+<p class="ld">登入後才能建立議題、提交素材與意見。</p>
+<p class="lbtn spot" data-cursor-target>使用 Google 登入</p>
+<p class="lbtn">使用 GitHub 登入</p>
+</div>
+<div class="mock-hero"><span>公共議題審議平台</span><span class="ititle">選擇一個議題</span></div>
+<div class="tcur" style="--travel-x:155px;--travel-y:100px;--travel-time:1s"><svg viewBox="0 0 40 44" aria-label="第一次來的你的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#B23A76" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#B23A76">第一次來的你</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>登入只需要 Google 或 GitHub 帳號，和 vTaiwan 主站共用。同一個 email 不管用哪一種方式登入，都會是同一個帳號。小提醒：如果登入狀態過期，網站會提醒你先把填好的內容複製起來再重新登入，因為登入會跳到 Google 或 GitHub，頁面上的內容不會保留。</aside>
+</section>
+<section id="find" class="act2" data-transition="push">
+<p class="eye">第 4 幕 · 公民的五步</p>
+<div class="split">
+<div class="lead">
+<p class="num">1</p>
+<p class="lab">FOCUS</p>
+<h2>關注議題</h2>
+<p class="body">首頁就是議題列表。用關鍵字或標籤搜尋，切換「進行中／已結案」，再依最新發布、最新活動或關注度排序。</p>
+<p class="lit">亮起來的是：搜尋欄</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p><p class="pill">登入</p></div>
+<div class="mock-hero">
+<span>公共議題審議平台</span><p class="ititle">選擇一個議題</p>
+<div class="row"><p class="ctrl">關於我們</p><p class="ctrl">訂閱 RSS</p><p class="btn-red">＋ 新增議題</p></div>
+</div>
+<div class="wbody">
+<div class="row"><div class="lifecycle"><p class="tab on">進行中</p><p class="tab">已結案</p></div><p class="input spot" data-cursor-target>搜尋議題關鍵字或標籤…</p><span class="meta">優先顯示：</span><p class="ctrl">最新發布 ▾</p></div>
+<div class="card-i"><p class="st">已發布</p><div class="row spread"><p class="ct">普發現金是否是一個好的政策？</p><p class="tg">#台灣 #普發現金</p></div></div>
+<div class="card-i"><p class="st">已發布</p><div class="row spread"><p class="ct">火舞社團需要政策與法規的開放</p><p class="tg">#火舞 #法規調適</p></div></div>
+</div>
+<div class="tip">
+<p class="tn">第 1 / 5 步 · 關注議題</p>
+<p class="tt">輸入關鍵字，或點卡片上的 #標籤，就能找到相關議題。看到在意的，點進去就好。</p>
+<div class="tb"><p class="skip">略過導覽</p><p class="next">下一步 →</p></div>
+</div>
+<div class="tcur" style="--travel-x:110px;--travel-y:65px;--travel-time:.75s"><svg viewBox="0 0 40 44" aria-label="公民的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#C0392B" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#C0392B">公民</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>首頁標題是「選擇一個議題」。上方可以搜尋關鍵字或標籤，排序有最新發布、最新活動、最多關注、最少關注四種。議題分成進行中和已結案；卡片上的狀態「已發布」代表已經有說明頁，「彙整中」代表還在等志願者整理。想追蹤新議題的話，首頁也能訂閱 RSS。</aside>
+</section>
+<section id="newissue" class="act2" data-transition="push">
+<p class="eye">第 4 幕 · 公民的五步</p>
+<div class="split">
+<div class="lead">
+<p class="num">1</p>
+<p class="lab">FOCUS · 自己開題</p>
+<h2>找不到？<br>自己建立一個</h2>
+<p class="body">登入後按「＋ 新增議題」。標題用一句話說清楚，簡介最多 300 字，可加標籤和討論截止日。</p>
+<p class="lit">發布後無法自行修改，送出前再讀一次</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p></div>
+<div class="mock-hero"><span class="ititle">選擇一個議題</span></div>
+<div class="wbody form-sketch">
+<p class="ititle">建立新議題</p>
+<p class="meta">草稿會自動暫存在這個瀏覽器。</p>
+<div class="fld"><p class="fl">議題標題</p><p class="fi">例：居住正義與囤房稅改革方向</p></div>
+<div class="fld"><p class="fl">議題簡介 · 最多 300 字</p><p class="fi tall"><span class="mini-link">編輯　預覽</span><br>說明議題的背景，以及為什麼值得關注…</p></div>
+<div class="fld"><p class="fl">標籤（選填）</p><p class="fi">例：居住正義, 稅制改革</p></div>
+<div class="fld"><p class="fl">討論截止日（選填）</p><p class="fi">年／月／日　·　以台灣時間為準</p></div>
+<p class="chk">□ 同意服務條款及隱私權政策</p>
+<p class="chk">□ 公開我的電子郵件（選填）</p>
+<div class="fbtns"><p class="btn-red spot" data-cursor-target>建立議題</p><p class="ctrl">取消</p><p class="ctrl">清除草稿</p></div>
+</div>
+<div class="tip">
+<p class="tn">第 1 / 5 步 · 自己開題</p>
+<p class="tt">簡介支援 Markdown，可以放活動說明或報名表的連結。草稿會自動暫存在這個瀏覽器。</p>
+<div class="tb"><p class="skip">略過導覽</p><p class="next">下一步 →</p></div>
+</div>
+<div class="tcur label-above" style="--travel-x:155px;--travel-y:-85px;--travel-time:1.05s"><svg viewBox="0 0 40 44" aria-label="議題發起人的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#6F42C1" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#6F42C1">發起人</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>建立議題需要登入，因為議題是所有素材和意見的容器。表單有四欄：議題標題、議題簡介（最多 300 字）、標籤（選填，用逗號分隔）、討論截止日（選填，以台灣時間為準，截止日當天仍可參與）。發布後就不能自己修改，所以按「建立議題」前要再確認一次。截止日過後，議題就不能再新增意見、投票或提交素材，但所有紀錄都會保留。</aside>
+</section>
+<section id="read" class="act2" data-transition="push">
+<p class="eye">第 4 幕 · 公民的五步</p>
+<div class="split">
+<div class="lead">
+<p class="num">2</p>
+<p class="lab">INFORM</p>
+<h2>先讀懂，<br>再說話</h2>
+<p class="body">議題頁上方是說明輪播，一張一張看：概覽、共識、爭點、立場地圖。這份說明頁由志願者依據素材整理，是大家討論的共同基礎。</p>
+<p class="lit">亮起來的是：說明頁的分頁列</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p><p class="pill">登入</p></div>
+<div class="wbody">
+<p class="ititle">普發現金是否是一個好的政策？</p>
+<p class="meta">建立於 2026/11/21 · 3 份素材</p>
+<div class="issue-actions"><span class="ctrl">訂閱本議題 RSS</span><span class="ctrl">嵌入本議題</span></div>
+<div class="tabs"><p class="tab on">概覽</p><p class="tab spot" data-cursor-target>共識</p><p class="tab">爭點</p><p class="tab">立場地圖</p><p class="tab">意見</p></div>
+<div class="box carousel-card">
+<span class="carousel-prev" aria-hidden="true">‹</span><span class="carousel-next" aria-hidden="true">›</span>
+<p class="bh">議題簡介</p><p class="bt">全民普發現金牽涉分配公平、財政負擔與政策效果。</p>
+<p class="bh">議題概覽</p><p class="bt">在說明卡中先了解議題背景，再切換到共識、爭點或立場地圖。</p>
+<span class="mini-link">複製 Markdown</span>
+</div>
+<p class="dots">● ○ ○ ○</p>
+</div>
+<div class="tip">
+<p class="tn">第 2 / 5 步 · 了解議題</p>
+<p class="tt">左右切換說明卡，看完最後一張，按「前往公民意見」就能開始討論。</p>
+<div class="tb"><p class="skip">略過導覽</p><p class="next">下一步 →</p></div>
+</div>
+<div class="tcur" style="--travel-x:120px;--travel-y:55px;--travel-time:.83s"><svg viewBox="0 0 40 44" aria-label="一般參與者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#2F6DB5" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#2F6DB5">一般參與者</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>第二步「建立客觀討論基礎」。對公民來說，就是先把說明頁讀完：概覽、共識、爭點、立場地圖四張卡片，看完最後一張可用右箭頭前往公民意見。FAQ 特別提到，背景資訊的客觀與完整會影響大家的判斷；如果覺得說明不夠完整，可以切換成志願者，幫這個議題補素材（後面會介紹）。</aside>
+</section>
+<section id="opinion" class="act2" data-transition="push">
+<p class="eye">第 4 幕 · 公民的五步</p>
+<div class="split">
+<div class="lead">
+<p class="num">3</p>
+<p class="lab">DISCUSS · 發表意見</p>
+<h2>請 AI 陪你<br>想清楚</h2>
+<p class="body">按「AI 幫幫忙」複製這個議題的 OPINION.md，貼給 Claude、ChatGPT 或 Gemini。AI 會用問答引導你，最後把整理好的意見貼回來送出。</p>
+<p class="lit">AI 只幫你整理，立場是你的</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p></div>
+<div class="wbody">
+<p class="ititle">普發現金是否是一個好的政策？</p>
+<div class="issue-actions"><span class="ctrl">訂閱本議題 RSS</span><span class="ctrl">嵌入本議題</span></div>
+<div class="tabs"><p class="tab">概覽</p><p class="tab">共識</p><p class="tab">爭點</p><p class="tab">立場地圖</p><p class="tab on">意見</p></div>
+<span class="mini-link">← 返回議題</span>
+<p class="ititle">你認為呢？</p>
+<p class="meta">提出你的想法，可以請 AI 幫忙梳理。也可以瀏覽別人的意見並投票。</p>
+<p class="big-btn bb-red">發表意見</p>
+<p class="big-btn bb-orange spot" data-cursor-target>AI 幫幫忙</p>
+<p class="big-btn bb-teal">瀏覽意見（4）</p>
+<span class="dots">返回議題</span>
+</div>
+<div class="tip">
+<p class="tn">第 3 / 5 步 · 發表意見</p>
+<p class="tt">已經想好了？直接按「發表意見」。還沒想清楚？按「AI 幫幫忙」，複製或下載 OPINION.md。</p>
+<div class="tb"><p class="skip">略過導覽</p><p class="next">下一步 →</p></div>
+</div>
+<div class="tcur" style="--travel-x:-135px;--travel-y:75px;--travel-time:.9s"><svg viewBox="0 0 40 44" aria-label="一般參與者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#2F6DB5" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#2F6DB5">一般參與者</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>議題頁的「意見」分頁有三個入口：發表意見、AI 幫幫忙、瀏覽意見。很多人覺得在公共議題上寫出完整的意見有點難，所以平台提供 OPINION.md 提示詞：複製（或下載）後貼到你慣用的對話式 AI，像 Claude、ChatGPT、Gemini、Ollama 都可以。AI 會從你的生活情境出發問問題，陪你把零碎的想法整理成意見，最後把摘要貼回平台送出。送出後，你的顯示名稱會公開附在意見上。</aside>
+</section>
+<section id="vote" class="act2" data-transition="push">
+<p class="eye">第 4 幕 · 公民的五步</p>
+<div class="split">
+<div class="lead">
+<p class="num">3</p>
+<p class="lab">DISCUSS · 投票</p>
+<h2>一則一則，<br>表個態</h2>
+<p class="body">「瀏覽意見」會一則一則出現。每則都可以按同意、不同意，或略過／不確定。你自己發表的意見，預設就是同意。</p>
+<p class="lit">沒有回覆按鈕：不同意就投不同意，再寫下你的意見</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p></div>
+<div class="wbody">
+<p class="ititle">普發現金是否是一個好的政策？</p>
+<div class="issue-actions"><span class="ctrl">訂閱本議題 RSS</span><span class="ctrl">嵌入本議題</span></div>
+<div class="tabs"><span class="tab">概覽</span><span class="tab">共識</span><span class="tab">爭點</span><span class="tab">立場地圖</span><span class="tab on">意見</span></div>
+<div class="row spread"><p class="ititle">你認為呢？</p><div class="row view-switch"><p class="ctrl" aria-current="true">逐則投票</p><p class="ctrl">列表</p><p class="ctrl">意見綜整</p></div></div>
+<div class="vote-deck">
+<p class="vprog">本次已檢閱 3／12 則</p><div class="vote-progress" aria-hidden="true"></div>
+<div class="vcard">
+<p class="meta">2026/12/05　示意作者　<span class="mini-link">專屬連結</span></p>
+<p class="vtext">［示意意見］與其每人發一樣的錢，我更希望把資源集中給真正需要的人。</p>
+<div class="vbtns"><p class="vb ag spot" data-cursor-target aria-label="同意">✓</p><p class="vb dg" aria-label="不同意">×</p><p class="vb ps" aria-label="略過／不確定">→</p></div>
+</div>
+</div>
+</div>
+<div class="tip">
+<p class="tn">第 3 / 5 步 · 投票</p>
+<p class="tt">由左到右是同意（✓）、不同意（×）、略過／不確定（→）。</p>
+<div class="tb"><p class="skip">略過導覽</p><p class="next">下一步 →</p></div>
+</div>
+<div class="tcur" style="--travel-x:92px;--travel-y:-92px;--travel-time:.68s"><svg viewBox="0 0 40 44" aria-label="公民的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#C0392B" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#C0392B">公民</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>按「瀏覽意見」後，預設是「逐則投票」，一次看一則：同意、不同意，或略過／不確定。也可以切換成「列表」一次看全部。FAQ 說明，Civic Talk 和 Polis 一樣沒有回覆按鈕，所以不會有留言洗版或假帳號帶風向的問題；不同意的話就投下不同意，再另外寫你自己的意見。卡片上的意見是示意文字。投票需要登入，累計票數是票數、不是人數。</aside>
+</section>
+<section id="share" class="act2" data-transition="push">
+<p class="eye">第 4 幕 · 公民的五步</p>
+<div class="split">
+<div class="lead">
+<p class="num">4</p>
+<p class="lab">SHARE</p>
+<h2>分享觀點</h2>
+<p class="body">每一則意見和素材都有自己的網址，可以直接傳給朋友或貼到社群。議題也能訂閱 RSS，或嵌入你的網站。</p>
+<p class="lit">亮起來的是：「專屬連結」</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p></div>
+<div class="wbody">
+<p class="ititle">普發現金是否是一個好的政策？</p>
+<div class="issue-actions"><p class="ctrl">訂閱本議題 RSS</p><p class="ctrl">嵌入本議題</p></div>
+<div class="tabs"><span class="tab">概覽</span><span class="tab">共識</span><span class="tab">爭點</span><span class="tab">立場地圖</span><span class="tab on">意見</span></div>
+<div class="row spread"><p class="ititle">你認為呢？</p><div class="row view-switch"><p class="ctrl">逐則投票</p><p class="ctrl" aria-current="true">列表</p><p class="ctrl">意見綜整</p></div></div>
+<p class="ititle">已收集的意見</p>
+<div class="row"><p class="input">關鍵字查詢</p><p class="ctrl">排序　最新 ▾</p></div>
+<div class="op">
+<div class="row"><span class="meta">2026/12/05　作者：示意作者</span><p class="link spot" data-cursor-target>🔗 專屬連結</p></div>
+<p class="ot">［示意意見］與其每人發一樣的錢，我更希望把資源集中給真正需要的人。</p>
+<div class="vote"><p class="v">同意</p><p class="v">不同意</p><p class="v">略過</p></div>
+<p class="resp" style="text-align:right">回應 12</p>
+</div>
+</div>
+<div class="tip">
+<p class="tn">第 4 / 5 步 · 分享觀點</p>
+<p class="tt">在意見卡片上方找到「專屬連結」，開啟後複製網址，就能分享這一則意見。</p>
+<div class="tb"><p class="skip">略過導覽</p><p class="next">下一步 →</p></div>
+</div>
+<div class="tcur label-left" style="--travel-x:-160px;--travel-y:70px;--travel-time:.94s"><svg viewBox="0 0 40 44" aria-label="公民的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#C0392B" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#C0392B">公民</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>第四步「分享觀點」。每則意見、每份素材都有專屬網址，複製就能分享。整個議題可以訂閱 RSS，收到新的素材和公民意見；也可以用「嵌入本議題」放到其他 HTTPS 網站，嵌入版是唯讀的。卡片上的「回應」是公開的總回應數，不是瀏覽次數。畫面上的意見是示意文字。</aside>
+</section>
+<section id="synth" class="act2" data-transition="fade">
+<p class="eye">第 4 幕 · 公民的五步</p>
+<div class="split">
+<div class="lead">
+<p class="num">5</p>
+<p class="lab">SYNTHESIZE</p>
+<h2>看見共識，<br>也看見分歧</h2>
+<p class="body">意見和投票累積夠多後，切到「意見綜整」：平台依投票模式分群，列出跨群組都同意的意見、群組間的分歧，再附上 AI 綜整報告。</p>
+<p class="lit">至少 4 位達標的參與者，才會開始分群</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill on">公民</p><p class="pill">志願者</p><p class="pill">繁體中文</p></div>
+<div class="wbody">
+<p class="ititle">普發現金是否是一個好的政策？</p>
+<div class="issue-actions"><span class="ctrl">訂閱本議題 RSS</span><span class="ctrl">嵌入本議題</span></div>
+<div class="tabs"><span class="tab">概覽</span><span class="tab">共識</span><span class="tab">爭點</span><span class="tab">立場地圖</span><span class="tab on">意見</span></div>
+<div class="row spread"><p class="ititle">你認為呢？</p><div class="row view-switch"><p class="ctrl">逐則投票</p><p class="ctrl">列表</p><p class="ctrl spot" aria-current="true">意見綜整</p></div></div>
+<div class="syn">
+<p class="ititle">意見綜整</p>
+<p class="meta">投票群組</p>
+<svg viewBox="0 38 420 240" aria-label="示意圖：兩個投票群組">
+<ellipse cx="130" cy="150" rx="105" ry="90" fill="#2F6DB5" fill-opacity="0.18"/>
+<ellipse cx="300" cy="150" rx="100" ry="85" fill="#C9741F" fill-opacity="0.22"/>
+<circle cx="95" cy="120" r="9" fill="#2F6DB5"/><circle cx="140" cy="105" r="9" fill="#2F6DB5"/><circle cx="120" cy="170" r="9" fill="#2F6DB5"/><circle cx="165" cy="150" r="9" fill="#2F6DB5"/><circle cx="85" cy="185" r="9" fill="#2F6DB5"/>
+<circle cx="280" cy="120" r="9" fill="#A85A12"/><circle cx="320" cy="160" r="9" fill="#A85A12"/><circle cx="290" cy="190" r="9" fill="#A85A12"/><circle cx="340" cy="120" r="9" fill="#A85A12"/>
+<text x="130" y="268" text-anchor="middle" font-size="24" font-weight="700" fill="#2F6DB5">群組 A</text>
+<text x="300" y="268" text-anchor="middle" font-size="24" font-weight="700" fill="#A85A12">群組 B</text>
+</svg>
+<div class="box"><p class="bh">投票統計</p><p class="bt">跨群組同意、群組間有分歧 · <span class="mini-link">查看原始意見</span></p></div>
+<div class="box"><p class="bh">AI 綜整報告</p><p class="bt">未經人工查證，不等同投票統計。請點引用，回去看原始意見。</p></div>
+</div>
+</div>
+<div class="tip">
+<p class="tn">第 5 / 5 步 · 意見綜整</p>
+<p class="tt">每人需回應至少 7 則意見才算達標；略過也算，但至少要實際投一票。</p>
+<div class="tb"><button class="skip" type="button" data-tour-back><span data-back-label>回到上一步</span></button><p class="next">完成 ✓</p></div>
+</div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>第五步「意見綜整」，做法受 Polis 啟發。在意見頁切到第三個檢視「意見綜整」。門檻是：每人回應至少 7 則（不到 7 則就全部回應完），至少 4 位參與者達標才會分群。圖上的色塊代表投票群組，小點是該群傾向同意的公開意見，不代表個人或票數，也不會公開個人座標或逐人的投票。AI 綜整報告未經人工查證，請對照它引用的原始意見。</aside>
+</section>
+<section id="materials" class="act2" data-transition="push">
+<p class="eye">第 5 幕 · 想多做一點：志願者</p>
+<div class="split">
+<div class="lead">
+<p class="num">V1</p>
+<p class="lab">VOLUNTEER · 素材庫</p>
+<h2>幫議題<br>補上素材</h2>
+<p class="body">切換成志願者，到議題的「素材庫」。複製「收集素材 Prompt」請你的 AI 幫忙找資料，找到後按「＋ 提交素材」貼上原文或摘要。</p>
+<p class="lit">授權不明時，只交摘要，不要全文複製</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill">公民</p><p class="pill on">志願者</p><p class="pill">繁體中文</p></div>
+<div class="wbody">
+<p class="ititle">普發現金是否是一個好的政策？</p>
+<div class="issue-actions"><span class="ctrl">訂閱本議題 RSS</span><span class="ctrl">嵌入本議題</span></div>
+<div class="tabs"><span class="tab">概覽</span><span class="tab">共識</span><span class="tab">爭點</span><span class="tab">立場地圖</span><span class="tab">行動</span><span class="tab">意見</span></div>
+<span class="mini-link">← 返回議題</span>
+<div class="row spread"><p class="ititle">素材庫</p><div class="row"><p class="ctrl bb-orange">複製收集素材Prompt</p><p class="btn-red spot" data-cursor-target>＋ 提交素材</p></div></div>
+<p class="warn">找到素材後，請依授權貼上原文或摘要；不確定授權時，只提交摘要。</p>
+<div class="op">
+<p class="resp">示意來源 · 反對 · <span class="mini-link">原始連結</span></p>
+<p class="ot">［示意素材］財經學者質疑普發現金的政策效益，主張把資源集中給需要的人。</p>
+<p class="resp">1 人貢獻　作者：示意作者　<span class="mini-link">🔗 專屬連結</span></p>
+</div>
+</div>
+<div class="tip">
+<p class="tn">志願者 · 1 / 2</p>
+<p class="tt">每份素材送出前，平台會先做 AI 事實查核和安全審查，再收進素材庫。</p>
+<div class="tb"><p class="skip">略過導覽</p><p class="next">下一步 →</p></div>
+</div>
+<div class="tcur" style="--travel-x:130px;--travel-y:86px;--travel-time:.87s"><svg viewBox="0 0 40 44" aria-label="素材志願者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#A85A12" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#A85A12">素材志願者</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>素材志願者不需要技術背景，只要會複製貼上。在議題的素材庫可以先複製「收集素材 Prompt」，貼給自己的 AI 幫忙找相關的新聞、法規、報告和正反說法；找到後按「＋ 提交素材」。授權方面，FAQ 提醒：授權不明時只提交摘要；有創用 CC 授權的素材，要依授權種類註明出處後才能全文貼上；而依《著作權法》第 9 條，憲法、法律、命令或公文不受著作權保護，可以放心全文複製。素材卡片是示意內容。</aside>
+</section>
+<section id="voltools" class="act2" data-transition="push">
+<p class="eye">第 5 幕 · 想多做一點：志願者</p>
+<div class="split">
+<div class="lead">
+<p class="num">V2</p>
+<p class="lab">VOLUNTEER · 志願者工具</p>
+<h2>用你的 AI，<br>做出說明頁</h2>
+<p class="body">平台幫你生成 Prompt，你貼到自己的 AI，再把結果貼回來。三個步驟，把素材變成大家看得懂的說明頁。</p>
+<p class="lit">生成 Prompt → 貼到你的 AI → 把結果貼回來</p>
+</div>
+<div class="win">
+<div class="nav"><p class="logo">vTaiwan</p><span class="nav-links">所有議題　關於我們　使用者回報　FAQ</span><p class="pill">公民</p><p class="pill on">志願者</p><p class="pill">繁體中文</p></div>
+<div class="wbody">
+<p class="ititle">普發現金是否是一個好的政策？</p>
+<div class="issue-actions"><span class="ctrl">訂閱本議題 RSS</span><span class="ctrl">嵌入本議題</span></div>
+<div class="tabs"><span class="tab">概覽</span><span class="tab">共識</span><span class="tab">爭點</span><span class="tab">立場地圖</span><span class="tab">行動</span><span class="tab">意見</span></div>
+<span class="mini-link">← 返回議題</span>
+<p class="ititle">志願者工具</p>
+<p class="meta">生成彙整 Prompt → 貼到你的 AI → 把結果貼回來</p>
+<div class="vstep"><p class="vt">Step 1｜彙整素材 → 生成共識／爭點／立場地圖</p><p class="btn-red spot" data-cursor-target>生成彙整 Prompt</p><p class="meta">貼回 AI 結果：共識、爭點、立場地圖</p></div>
+<div class="vstep"><p class="vt">Step 2｜生成一頁式說明頁</p><p class="btn-red">生成說明頁 Prompt</p></div>
+<div class="vstep"><p class="vt">Step 3｜再彙整（意見回饋後）</p><p class="btn-red">生成再彙整 Prompt</p></div>
+</div>
+<div class="tip">
+<p class="tn">志願者 · 2 / 2</p>
+<p class="tt">把 AI 輸出的共識、爭點、立場地圖分別貼回，再做 Step 2 的說明頁。送出後就會發布新版本。</p>
+<div class="tb"><button class="skip" type="button" data-tour-back><span data-back-label>回到上一步</span></button><p class="next">完成 ✓</p></div>
+</div>
+<div class="tcur" style="--travel-x:155px;--travel-y:-85px;--travel-time:1.1s"><svg viewBox="0 0 40 44" aria-label="彙整志願者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#1F7F74" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag" style="background:#1F7F74">彙整志願者</p></div>
+<p class="mock-note">畫面示意</p>
+</div>
+</div>
+<aside>彙整志願者用自己的 AI 帳號完成整理，平台把這些閒置的算力變成公共資源。志願者工具分三步：Step 1 生成彙整 Prompt，把 AI 輸出的共識、爭點、立場地圖分別貼回；Step 2 生成一頁式說明頁 Prompt，把說明頁全文貼回並發布；Step 3 在累積足夠意見後再彙整，更新三個區塊，之後建議重跑 Step 2。至少要有 2 份可用素材才能彙整；討論截止後就不能再提交。</aside>
+</section>
+<section id="help" class="act2 vcenter" data-transition="fade">
+<p class="eye">第 6 幕 · 卡住了怎麼辦</p>
+<h2 class="roles-h">卡住了？三個地方找答案</h2>
+<div class="rcols three">
+<div class="rcard faq">
+<h3>常見問答</h3>
+<p class="rd">什麼是廣聽、和 JOIN 平台有何不同、素材授權怎麼注意，都寫在這裡。</p>
+<p class="rp">導覽列 → FAQ</p>
+</div>
+<div class="rcard fb">
+<h3>使用者回報</h3>
+<p class="rd">遇到功能異常、流程不順，或想許願，免登入就能匿名回報給管理員。</p>
+<p class="rp">導覽列 → 使用者回報</p>
+</div>
+<div class="rcard">
+<h3>關於我們</h3>
+<p class="rd">五個步驟、四種參與方式，以及到 g0v Slack #vTaiwan 頻道找人。</p>
+<p class="rp">首頁 → 關於我們</p>
+</div>
+</div>
+<p class="map-s" style="margin:40px 0 0">介面支援繁中、英文、日文、德文、法文；投稿原文不翻譯。</p>
+<aside>最後是「卡住了怎麼辦」。FAQ 回答了平台定位、廣聽的意思、和國發會 JOIN 平台的差別，以及素材授權。使用者回報免登入、匿名，只有管理員看得到，可以選功能異常、流程不順暢，或其他改善建議與許願；記得不要填密碼或敏感資料。關於我們頁有完整的五步流程、四種參與角色，以及聯繫方式。網站介面有五種語言，但大家投稿的原文不會被翻譯。</aside>
+</section>
+<section id="collective" class="stage" data-transition="fade">
+<p class="eye">第 7 幕 · 致敬 #collective</p>
+<div class="paper">
+<div class="hd tl"></div><div class="hd tc"></div><div class="hd tr"></div>
+<div class="hd ml"></div><div class="hd mr"></div>
+<div class="hd bl"></div><div class="hd bc"></div><div class="hd br"></div>
+<div class="pbody">
+<div class="swap big">
+<p class="ptitle out fragment" data-fragment-index="1">有沒有問題？</p>
+<p class="ptitle in fragment tint" data-fragment-index="1">我們要怎麼一起決定？</p>
+</div>
+<div class="swap">
+<p class="psub out fragment" data-fragment-index="1">你想要什麼？</p>
+<p class="psub in fragment" data-fragment-index="1">我們想要什麼？</p>
+</div>
+</div>
+<div class="cur c-red d1" style="left:330px;top:170px"><svg viewBox="0 0 40 44" aria-label="公民的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#C0392B" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">公民</p></div>
+<div class="cur c-orange d2" style="left:760px;top:110px"><svg viewBox="0 0 40 44" aria-label="素材志願者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#A85A12" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">素材志願者</p></div>
+<div class="cur c-teal d3" style="left:1220px;top:200px"><svg viewBox="0 0 40 44" aria-label="彙整志願者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#1F7F74" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">彙整志願者</p></div>
+<div class="cur c-blue d4" style="left:240px;top:600px"><svg viewBox="0 0 40 44" aria-label="一般參與者的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#2F6DB5" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">一般參與者</p></div>
+<div class="cur c-purple d5" style="left:1180px;top:620px"><svg viewBox="0 0 40 44" aria-label="議題發起人的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#6F42C1" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">議題發起人</p></div>
+<div class="cur c-pink d6" style="left:730px;top:700px"><svg viewBox="0 0 40 44" aria-label="第一次來的你的游標"><path d="M4 2 L4 36 L13 27 L19 41 L25 38 L19 25 L32 25 Z" fill="#B23A76" stroke="#FBFBF8" stroke-width="3" stroke-linejoin="round"/></svg><p class="tag">第一次來的你</p></div>
+</div>
+<p class="ref">結構致敬 Audrey Tang《又是一張無聊的投影片》#collective 一幕</p>
+<aside>回到開場那張無聊的白紙。這一幕向 Audrey Tang《又是一張無聊的投影片》的 #collective 致敬：原作中，「你想要什麼？」被大家一起改寫成「我們想要什麼？」。這裡換成 Civic Talk 上會遇到的六種人。按一下，「有沒有問題？」變成「我們要怎麼一起決定？」。這就是整個網站想做的事。</aside>
+</section>
+<section id="closing" class="closing">
+<div class="sky"></div>
+<p class="sky-t">現在，<br>挑一個議題開始</p>
+<p class="sky-s">選角色、讀說明、寫一則意見，你就加入了這場對話。</p>
+<div class="bars"><div style="background:#5B8DEF"></div><div style="background:#14171C"></div><div style="background:#7CC36A"></div><div style="background:#2A2F9E"></div><div style="background:#9B5DE5"></div><div style="background:#E8924A"></div><div style="background:#F3EEE2"></div><div style="background:#7CC36A"></div><div style="background:#C9C2B3"></div><div style="background:#D9534F"></div><div style="background:#F2D45C"></div><div style="background:#5B8DEF"></div><div style="background:#14171C"></div><div style="background:#7CC36A"></div><div style="background:#2A2F9E"></div><div style="background:#9B5DE5"></div><div style="background:#E8924A"></div><div style="background:#F3EEE2"></div><div style="background:#7CC36A"></div><div style="background:#D9534F"></div></div>
+<p class="floor">civic.vtaiwan.tw<br>開源專案：github.com/g0v/civic-talk-hono · 歡迎提 Issue 和 PR</p>
+<aside>收尾向原作的轉場致敬：藍色天空，加一條彩色測試條。邀請大家打開 civic.vtaiwan.tw，挑一個在意的議題開始。Civic Talk 是開源專案，想一起改進的話，歡迎到 GitHub 提 Issue 和 PR，或到 g0v Slack 的 #vTaiwan 頻道。</aside>
+</section>
+</div>
+</div>
+<div id="notes" aria-live="polite"><b>講者備註</b><span id="notesText"></span></div>
+<nav id="hud" aria-label="簡報控制">
+  <button id="bPrev" type="button">‹ 上一拍</button>
+  <span id="cnt">1 / 1</span>
+  <button id="bNext" type="button">下一拍 ›</button>
+  <span class="sep"></span>
+  <button id="bAuto" type="button" aria-pressed="true">暫停自動播放</button>
+  <button id="bFull" type="button">全螢幕</button>
+  <button id="bNotes" type="button" aria-pressed="false">備註</button>
+  <a id="bLang" href="./Civic_Talk_Tutorial_en.html" lang="en" hreflang="en" aria-label="English version">en</a>
+  <button id="bEdit" type="button" aria-pressed="false">編輯文字</button>
+  <button id="bReset" type="button">還原原文</button>
+  <span id="tip">點虛線框裡的字就能修改；修改只存在這台電腦的這個瀏覽器</span>
+</nav>
+<script>
+
+(function(){
+"use strict";
+var DUR = {"cover": [5, 3.5, 4.5], "map": [12], "role": [11], "login": [10], "find": [11], "newissue": [12], "read": [12], "opinion": [12], "vote": [12], "share": [10], "synth": [13], "materials": [13], "voltools": [13], "help": [11], "collective": [5, 7], "closing": [10]};
+var HOLD_SCALE = 0.9;
+var $ = function(id){ return document.getElementById(id); };
+var deckEl = $("deck"), secs = [].slice.call(deckEl.querySelectorAll(":scope > section"));
+var RM = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+/* 每一拍 = 某張投影片的某個點擊步驟 */
+var BEATS = [];
+secs.forEach(function(s, si){
+  var idx = [];
+  s.querySelectorAll(".fragment").forEach(function(f, k){
+    var n = f.hasAttribute("data-fragment-index") ? +f.getAttribute("data-fragment-index") : 1000 + k;
+    if (idx.indexOf(n) < 0) idx.push(n);
+  });
+  idx.sort(function(a, b){ return a - b; });
+  var d = DUR[s.id] || [10];
+  for (var k = 0; k <= idx.length; k++){
+    BEATS.push({ s: si, step: k, upto: k ? idx[k-1] : -Infinity, id: k ? s.id + "-" + (k+1) : s.id, dur: (d[k] || d[d.length-1]) * HOLD_SCALE });
+  }
+});
+
+/* 可編輯的文字：每張投影片裡的標題與段落 */
+var KEY = "civic-talk-site-tour-text-v2:" + document.documentElement.lang, ov = {}, DEF = {};
+try { ov = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ ov = {}; }
+secs.forEach(function(s){
+  var n = 0;
+  s.querySelectorAll("p,h1,h2,h3,th,td,[data-back-label]").forEach(function(el){
+    if (el.closest("aside")) return;
+    var k = s.id + ":" + (n++); el.setAttribute("data-e", k); DEF[k] = el.innerHTML;
+    if (ov[k] != null) el.innerHTML = ov[k];
+  });
+});
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(ov)); } catch(e){} }
+document.addEventListener("input", function(ev){
+  var el = ev.target && ev.target.closest ? ev.target.closest("[data-e]") : null; if (!el) return;
+  ov[el.getAttribute("data-e")] = el.innerHTML; save();
+  positionCursor();
+});
+
+var beat = -1, auto = true, editing = false, tb = 0, last = 0;
+
+function positionCursor(){
+  var s = deckEl.querySelector("section.now");
+  var cursor = s && s.querySelector(".tcur"), target = s && s.querySelector("[data-cursor-target]");
+  if (!cursor || !target) return;
+  var win = cursor.parentElement, frame = win.getBoundingClientRect(), rect = target.getBoundingClientRect();
+  if (!frame.width) return;
+  /* 以示意畫面的未縮放座標定位，讓箭頭尖端落在控制項內。 */
+  var scale = frame.width / win.offsetWidth;
+  cursor.style.left = ((rect.left - frame.left) / scale + 12) + "px";
+  cursor.style.top = ((rect.top - frame.top + rect.height * 0.48) / scale - 2) + "px";
+  cursor.classList.add("aimed");
+}
+function fit(){
+  var w = window.innerWidth, h = window.innerHeight, sc = Math.min(w/1920, h/1080);
+  deckEl.style.transform = "translate(" + ((w - 1920*sc)/2) + "px," + ((h - 1080*sc)/2) + "px) scale(" + sc + ")";
+  positionCursor();
+}
+function setBeat(n, force){
+  n = Math.max(0, Math.min(BEATS.length - 1, n));
+  if (n === beat && !force) return;
+  var prev = beat >= 0 ? BEATS[beat] : null, b = BEATS[n], s = secs[b.s];
+  if (!prev || prev.s !== b.s){
+    secs.forEach(function(x){ x.classList.remove("now", "in-fade", "in-push"); });
+    var tr = prev ? (secs[prev.s].getAttribute("data-transition") || "fade") : "fade";
+    if (prev && b.s < prev.s) tr = "fade";
+    void s.offsetWidth; /* 讓進場動畫重新播放 */
+    s.classList.add("now", tr === "push" ? "in-push" : "in-fade");
+    positionCursor();
+  }
+  s.querySelectorAll(".fragment").forEach(function(f, k){
+    var i = f.hasAttribute("data-fragment-index") ? +f.getAttribute("data-fragment-index") : 1000 + k;
+    f.classList.toggle("visible", i <= b.upto);
+    f.classList.toggle("current-fragment", i === b.upto);
+  });
+  beat = n; tb = 0;
+  $("cnt").textContent = (n + 1) + " / " + BEATS.length;
+  var langLink = $("bLang");
+  langLink.setAttribute("href", langLink.getAttribute("href").split("#")[0] + "#" + b.id);
+  $("bPrev").disabled = false; $("bNext").disabled = false;
+  var note = s.querySelector("aside");
+  $("notesText").textContent = note ? note.textContent : "（這一頁沒有備註）";
+  try { if (location.hash !== "#" + b.id) history.replaceState(null, "", "#" + b.id); } catch(e){}
+}
+function next(){ setBeat(beat < BEATS.length - 1 ? beat + 1 : 0); } /* 最後一拍之後回到開頭，循環 */
+function prev(){ setBeat(beat > 0 ? beat - 1 : BEATS.length - 1); }
+function setAuto(v){ auto = v; $("bAuto").setAttribute("aria-pressed", v ? "true" : "false"); $("bAuto").textContent = v ? "暫停自動播放" : "自動循環播放"; document.body.classList.toggle("paused", !v); tb = 0; }
+function toggleFull(){
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else { var p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function(){}); }
+  } catch(e){}
+}
+function setEdit(v){
+  editing = v; document.body.classList.toggle("editing", v);
+  $("bEdit").setAttribute("aria-pressed", v ? "true" : "false");
+  document.querySelectorAll("[data-e]").forEach(function(el){
+    if (v){ try { el.contentEditable = "plaintext-only"; } catch(e){ el.contentEditable = "true"; } el.spellcheck = false; }
+    else el.removeAttribute("contenteditable");
+  });
+  if (v) setAuto(false); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+function setNotes(v){ document.body.classList.toggle("notes", v); $("bNotes").setAttribute("aria-pressed", v ? "true" : "false"); }
+
+function loop(now){
+  var dt = Math.min(0.1, (now - last)/1000 || 0); last = now;
+  if (auto && !editing && !document.hidden){ tb += dt; if (tb >= BEATS[beat].dur) next(); }
+  $("bar").style.width = (auto ? Math.min(100, tb / BEATS[beat].dur * 100) : 0) + "%";
+  requestAnimationFrame(loop);
+}
+
+$("bPrev").addEventListener("click", prev);
+$("bNext").addEventListener("click", next);
+$("bAuto").addEventListener("click", function(){ if (editing) setEdit(false); setAuto(!auto); });
+$("bFull").addEventListener("click", toggleFull);
+$("bNotes").addEventListener("click", function(){ setNotes(!document.body.classList.contains("notes")); });
+$("bEdit").addEventListener("click", function(){ setEdit(!editing); });
+$("bReset").addEventListener("click", function(){
+  ov = {}; save();
+  document.querySelectorAll("[data-e]").forEach(function(el){ el.innerHTML = DEF[el.getAttribute("data-e")]; });
+  positionCursor();
+});
+$("hud").addEventListener("click", function(ev){ ev.stopPropagation(); });
+$("notes").addEventListener("click", function(ev){ ev.stopPropagation(); });
+$("stage").addEventListener("click", function(ev){
+  if (editing) return;
+  if (ev.target.closest("[data-tour-back]")) prev();
+  else next();
+});
+document.addEventListener("keydown", function(ev){
+  wake();
+  if (ev.target && ev.target.isContentEditable){
+    if (ev.key === "Escape") setEdit(false);
+    else if (ev.key === "Enter" && !ev.shiftKey){ ev.preventDefault(); ev.target.blur(); }
+    return;
+  }
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  var k = ev.key, onControl = ev.target instanceof Element && ev.target.closest("button,a");
+  if (k === "ArrowRight" || k === "PageDown" || k === "ArrowDown" || (k === " " && !onControl)){ next(); ev.preventDefault(); }
+  else if (k === "ArrowLeft" || k === "PageUp" || k === "ArrowUp"){ prev(); ev.preventDefault(); }
+  else if (k === "Home") setBeat(0);
+  else if (k === "End") setBeat(BEATS.length - 1);
+  else if (k === "Escape"){ if (editing) setEdit(false); else setNotes(false); }
+  else if (k === "a" || k === "A") $("bAuto").click();
+  else if (k === "f" || k === "F") toggleFull();
+  else if (k === "e" || k === "E") setEdit(!editing);
+  else if (k === "n" || k === "N") $("bNotes").click();
+});
+var idleT = 0;
+function wake(){ document.body.classList.remove("idle"); clearTimeout(idleT); idleT = setTimeout(function(){ document.body.classList.add("idle"); }, 3000); }
+["mousemove","pointerdown","touchstart"].forEach(function(n){ document.addEventListener(n, wake, {passive:true}); });
+function fromHash(){ var h = (location.hash || "").slice(1); for (var k = 0; k < BEATS.length; k++) if (BEATS[k].id === h) return k; return -1; }
+window.addEventListener("hashchange", function(){ var k = fromHash(); if (k >= 0 && k !== beat) setBeat(k); });
+window.addEventListener("resize", fit);
+
+fit(); wake(); setAuto(true);
+var start = fromHash(); setBeat(start > 0 ? start : 0, true);
+if (document.fonts) document.fonts.ready.then(positionCursor);
+requestAnimationFrame(function(t){ last = t; requestAnimationFrame(loop); });
+})();
+
+</script>
+</body>
+</html>
