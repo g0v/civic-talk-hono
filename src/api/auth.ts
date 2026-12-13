@@ -1,3 +1,4 @@
+// 轉接登入與個人帳號 API，封鎖公開的管理端點。
 import type { Context } from 'hono'
 import { createAuth } from '../auth/createAuth'
 import { getAuthContext, hasDuplicateDisplayName } from '../auth/authorization'
@@ -89,7 +90,7 @@ async function enforceNameChangeCooldown(c: Context<AppEnv>): Promise<Response |
 }
 
 export function registerAuthRoutes(app: App): void {
-  // 🚫 /api/auth/admin/* 一律 404——整段封鎖，不維護黑名單（不變量 5）。
+  // 🚫 /api/auth/admin/* 一律 404——整段封鎖，不維護黑名單。
   //
   // admin plugin 的停權操作走 server 端 createAuth(c.env).api.banUser()，
   // 那是程式呼叫，不經 Hono 路由，整段 404 擋不到它，停權照常運作。

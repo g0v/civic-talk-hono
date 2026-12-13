@@ -1,3 +1,4 @@
+// 定義證據流程所需的環境設定與來源資料庫範圍。
 import type { AuthBindings } from '../api/types'
 
 /** SOURCE_DB 僅由 source repository 讀取。 */

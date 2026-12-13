@@ -1,3 +1,4 @@
+// 驗證一般本機開發的登入停用與受保護寫入。
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import app from '../index'
 import type { AppBindings } from '../api/types'

@@ -1,3 +1,4 @@
+// 驗證常見問題內容及其在地化契約。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'

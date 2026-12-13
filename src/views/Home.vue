@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
-import AppFooter from '../components/AppFooter.vue'
-import IssueCard from '../components/IssueCard.vue'
-import IssuePreviewCard from '../components/IssuePreviewCard.vue'
-import IssueDeadlineInput from '../components/IssueDeadlineInput.vue'
-import SignInButtons from '../components/SignInButtons.vue'
-import Toast from '../components/Toast.vue'
-import ModerationAppealNotice from '../components/ModerationAppealNotice.vue'
-import MarkdownEditor from '../components/MarkdownEditor.vue'
-import HomeGrowthIllustration from '../components/HomeGrowthIllustration.vue'
-import HomeNatureBackdrop from '../components/HomeNatureBackdrop.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import HomeIssueCard from '../components/home/HomeIssueCard.vue'
+import HomeIssuePreviewCard from '../components/home/HomeIssuePreviewCard.vue'
+import UiIssueDeadlineInput from '../components/ui/UiIssueDeadlineInput.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
+import UiToast from '../components/ui/UiToast.vue'
+import UiModerationAppealNotice from '../components/ui/UiModerationAppealNotice.vue'
+import UiMarkdownEditor from '../components/ui/UiMarkdownEditor.vue'
+import HomeGrowthIllustration from '../components/home/HomeGrowthIllustration.vue'
+import AppNatureBackdrop from '../components/layout/AppNatureBackdrop.vue'
 import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { emptyIssueDraft, hasIssueDraft, saveIssueDraft } from '../client/issueDraft'
@@ -43,10 +43,9 @@ const issues = ref<IssueListItem[]>(props.initialIssues ?? [])
 const loading = ref(!props.initialIssues)
 let issuesRequest = 0
 const issueTitle = ref<HTMLInputElement | null>(null)
-const deadlineInput = ref<InstanceType<typeof IssueDeadlineInput> | null>(null)
+const deadlineInput = ref<InstanceType<typeof UiIssueDeadlineInput> | null>(null)
 const submitting = ref(false)
 const issueTosAgreed = ref(false)
-// Email 公開選項（#27）
 const issueShowEmail = ref(false)
 const toast = ref<{ show: (msg: string) => void } | null>(null)
 const homeTitle = ref<HTMLHeadingElement | null>(null)
@@ -80,7 +79,7 @@ const selectedIssueId = ref<number | null>(props.initialPreviewIssueId ?? null)
 const lifecycleTab = ref<HomeLifecycleTab>(props.initialLifecycleTab ?? 'open')
 const openLifecycleTab = ref<HTMLButtonElement | null>(null)
 const closedLifecycleTab = ref<HTMLButtonElement | null>(null)
-// 全站檢視角色（#77、#90、#99）：navbar 切換後，首頁清單立即依角色更新。
+// 全站檢視角色：navbar 切換後，首頁清單立即依角色更新。
 const { viewerRole, preferredViewerRole, initViewerRole, setViewerRole } = useViewerRole()
 
 // 首頁歡迎提示：角色偏好與「不再顯示」是兩個互相獨立的 localStorage 設定。
@@ -121,7 +120,7 @@ function skipWelcomePrompt(): void {
   showWelcomePrompt.value = false
 }
 
-// 建立議題表單：標題相近的既有議題提示（僅供參考，不擋送出、不做審核判斷，見 #36）
+// 建立議題表單：標題相近的既有議題提示（僅供參考，不擋送出、不做審核判斷）
 const similarIssues = computed(() => {
   const q = draft.value.title.trim().toLowerCase()
   if (q.length < 2) return []
@@ -316,7 +315,7 @@ async function copyRssUrl() {
         tabindex="-1"
         class="relative isolate my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl overflow-hidden rounded-xl border border-vt-border bg-vt-bg-1 shadow-xl outline-none max-sm:flex max-sm:flex-col sm:max-h-[calc(100vh-2rem)] sm:overflow-y-auto sm:p-7"
       >
-        <HomeNatureBackdrop placement="welcome" />
+        <AppNatureBackdrop placement="welcome" />
         <button
           type="button"
           class="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full text-2xl leading-none text-vt-fg-2 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vt-democratic-red max-sm:z-10 max-sm:bg-vt-bg-1 dark:hover:bg-white/10"
@@ -422,9 +421,9 @@ async function copyRssUrl() {
     </div>
 
     <main class="relative isolate pt-0 pb-4 sm:pt-2 sm:pb-4">
-      <HomeNatureBackdrop placement="issues" />
+      <AppNatureBackdrop placement="issues" />
       <div class="page-container">
-        <IssuePreviewCard v-if="selectedIssue" :issue="selectedIssue" :today="discussionToday" />
+        <HomeIssuePreviewCard v-if="selectedIssue" :issue="selectedIssue" :today="discussionToday" />
 
         <template v-else>
           <div v-if="showForm" class="card mb-6">
@@ -436,7 +435,7 @@ async function copyRssUrl() {
             <!-- 未登入：建立議題需登入，表單不出現（守門在伺服器端） -->
             <template v-else-if="authState === 'anonymous'">
               <p class="mb-4 text-muted">{{ t('idx_login_desc') }}</p>
-              <SignInButtons callback-url="/" />
+              <UiSignInButtons callback-url="/" />
               <p class="mt-4 mb-4 text-sm text-muted">{{ t('login_shared_account_hint') }}</p>
               <button type="button" class="btn btn-secondary" @click="showForm = false">
                 {{ t('cancel') }}
@@ -447,9 +446,9 @@ async function copyRssUrl() {
               <!-- 填表期間 session 過期：表單留著，只補一列重新登入 -->
               <div v-if="sessionExpired" class="alert alert-warn mb-5">
                 <p class="mt-0 mb-3">{{ t('login_expired_hint') }}</p>
-                <SignInButtons callback-url="/" />
+                <UiSignInButtons callback-url="/" />
               </div>
-              <ModerationAppealNotice
+              <UiModerationAppealNotice
                 v-if="moderationNotice"
                 :appeal-type="moderationNotice.appealType"
                 :report-id="moderationNotice.reportId"
@@ -477,7 +476,7 @@ async function copyRssUrl() {
                   <span>{{ t('idx_label_desc') }}</span>
                   <span class="label-hint">{{ t('idx_hint_desc') }}</span>
                 </label>
-                <MarkdownEditor
+                <UiMarkdownEditor
                   id="issue-description"
                   v-model="draft.description"
                   :label="t('idx_label_desc')"
@@ -494,7 +493,7 @@ async function copyRssUrl() {
                 </label>
                 <input id="issue-tags" v-model="draft.tags" type="text" :placeholder="t('issue_tags_placeholder')" :readonly="submitting" />
               </div>
-              <IssueDeadlineInput id="issue-deadline" ref="deadlineInput" v-model="draft.discussionEndDate" :today="discussionToday" :disabled="submitting" />
+              <UiIssueDeadlineInput id="issue-deadline" ref="deadlineInput" v-model="draft.discussionEndDate" :today="discussionToday" :disabled="submitting" />
               <div class="form-group">
                 <label class="flex items-start gap-2 font-normal">
                   <input v-model="issueTosAgreed" type="checkbox" class="mt-1 w-auto" />
@@ -609,7 +608,7 @@ async function copyRssUrl() {
               {{ t('idx_search_no_result', { keyword: searchQuery.trim() }) }}
             </div>
             <div v-else>
-              <IssueCard v-for="issue in filteredAndSortedIssues" :key="issue.id" :issue="issue" :today="discussionToday" @select="showIssuePreview" />
+              <HomeIssueCard v-for="issue in filteredAndSortedIssues" :key="issue.id" :issue="issue" :today="discussionToday" @select="showIssuePreview" />
               <div class="flex justify-center">
                 <button
                   type="button"
@@ -629,6 +628,6 @@ async function copyRssUrl() {
     </main>
 
     <AppFooter />
-    <Toast ref="toast" />
+    <UiToast ref="toast" />
   </div>
 </template>

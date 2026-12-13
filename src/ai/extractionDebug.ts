@@ -1,3 +1,4 @@
+// 整理提取階段可供授權檢視的診斷資訊。
 import { MODEL_SELECTORS } from './models'
 import type { Artifact, InputManifest } from './store'
 

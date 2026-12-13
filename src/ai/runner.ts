@@ -1,3 +1,4 @@
+// 協調證據的提取、比對與生成步驟及其工件。
 import type { WorkflowStep } from 'cloudflare:workers'
 import type { EvidenceBindings } from './env'
 import { analyzeComparisons, createEvidencePairs, type ComparisonAnalysis, type ComparisonFailure, type DirectComparison } from './comparison'

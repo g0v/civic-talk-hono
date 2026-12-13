@@ -1,3 +1,4 @@
+// 驗證公開嵌入頁只接收可公開的議題資料。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'

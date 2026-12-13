@@ -1,3 +1,4 @@
+// 驗證證據摘要德語 migration 的相容與清除行為。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vite-plus/test'

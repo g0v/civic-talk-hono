@@ -1,3 +1,4 @@
+// 驗證圖解 FAQ 的圖例、公開路由及五語解答與文字版一致。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
@@ -5,12 +6,12 @@ import app from '../index'
 import { provideI18n, supportedLocales } from '../l10n'
 import FaqView from '../views/Faq.vue'
 import FaqIllustratedView from '../views/FaqIllustrated.vue'
-import FaqIllustration from '../components/FaqIllustration.vue'
+import FaqIllustratedDiagram from '../components/faq/FaqIllustratedDiagram.vue'
 import { faqIllustrations } from '../data/faq'
 
 describe('圖解 FAQ 的公開入口', () => {
   it('第二題圖例以紅色表示公民討論、深色表示政策管道，與圖形一致', async () => {
-    const vueApp = createSSRApp(FaqIllustration, faqIllustrations[1])
+    const vueApp = createSSRApp(FaqIllustratedDiagram, faqIllustrations[1])
     provideI18n(vueApp, 'zh-TW')
     const html = await renderToString(vueApp)
     const legend = html.match(/<ul\b[\s\S]*?<\/ul>/)?.[0] ?? ''
@@ -19,7 +20,7 @@ describe('圖解 FAQ 的公開入口', () => {
   })
 
   it('第三題輸出紅色截止日直線，並保留同色圖例', async () => {
-    const vueApp = createSSRApp(FaqIllustration, faqIllustrations[2])
+    const vueApp = createSSRApp(FaqIllustratedDiagram, faqIllustrations[2])
     provideI18n(vueApp, 'zh-TW')
     const html = await renderToString(vueApp)
     const accent = html.match(/<g class="faq-diagram-accent"[^>]*>([\s\S]*?)<\/g>/)?.[1] ?? ''

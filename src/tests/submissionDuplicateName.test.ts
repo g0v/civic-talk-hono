@@ -1,3 +1,4 @@
+// 驗證同名投稿者的電子郵件選擇與明確同意。
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 

@@ -1,3 +1,4 @@
+// 驗證投稿者公開識別碼、投稿列表及隱私邊界。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { Hono } from 'hono'

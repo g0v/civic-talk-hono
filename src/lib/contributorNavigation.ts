@@ -1,3 +1,4 @@
+// 處理投稿者頁的內容跳轉與連結定位。
 import type { Contribution, ContributionKind } from './contributors'
 
 export type ContributorView = 'timeline' | 'list'

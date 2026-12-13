@@ -1,3 +1,4 @@
+// 建立 Clairic 提取請求並解析其證據輸出。
 import { extractClairicClaimAnchors, type ClairicEvidenceInput, type EvidenceExtraction, type ValidatedRawAnchor } from './evidence'
 import { buildEvidenceCandidates, type EvidenceCandidateSnapshot } from './evidenceCandidates'
 import { parseClairicResponse } from './models'

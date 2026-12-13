@@ -1,3 +1,4 @@
+// 建立本站的 Better Auth 設定與帳號生命週期處理。
 import { betterAuth } from 'better-auth'
 import { admin } from 'better-auth/plugins'
 import { adminAc, userAc } from 'better-auth/plugins/admin/access'
@@ -35,7 +36,7 @@ export function limitOAuthProfileSyncToAvatar(data: Record<string, unknown>, pat
 /**
  * 每請求新建一個 Better Auth 實例（Workers 不能跨請求共用可變狀態）。
  *
- * admin plugin 開放 ban/unban 供濫用回報審核使用（#21，AGENTS.md 不變量 5／11）。
+ * admin plugin 開放 ban/unban 供濫用回報審核使用。
  * 危險端點（set-role、remove-user、impersonate）在 src/api/auth.ts 以路由前攔截。
  */
 export function createAuth(env: AuthBindings) {
@@ -46,7 +47,7 @@ export function createAuth(env: AuthBindings) {
     secret: env.BETTER_AUTH_SECRET,
     user: {
       additionalFields: {
-        // input: false —— 不接受任何請求端直接寫入；寫入走 admin plugin API（不變量 11）。
+        // input: false —— 不接受任何請求端直接寫入；寫入走 admin plugin API。
         role: { type: 'string', required: false, input: false },
         banned: { type: 'boolean', required: false, input: false },
         banReason: { type: 'string', required: false, input: false },

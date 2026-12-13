@@ -1,3 +1,4 @@
+// 送出受保護的投稿並處理工作階段失效。
 import { isDuplicateNameEmailRequiredPayload } from '../lib/profile-name'
 
 /**

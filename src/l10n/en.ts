@@ -1,3 +1,4 @@
+// 提供英文介面文案及其模板插值。
 export const messages = {
   nav_faq: 'FAQ',
   faq_title: 'Frequently asked questions',
@@ -222,7 +223,7 @@ After the deadline, the issue description can no longer be changed, and particip
   profile_moderation_rationale: 'Decision rationale: ',
   profile_moderation_snapshot: 'Content snapshot',
   profile_moderation_time: 'Time: ',
-  // 登入相關的共用文案（/admin 與 /contribute 都用得到，見 components/SignInButtons.vue）
+  // 登入相關的共用文案（/admin 與 /contribute 都用得到，見 components/ui/UiSignInButtons.vue）
   login_google: 'Sign in with Google',
   login_github: 'Sign in with GitHub',
   login_err: 'Sign-in failed. Please try again.',
@@ -830,39 +831,39 @@ Check the source’s license or terms of use before deciding whether to reproduc
   nf_title: 'Page Not Found',
   nf_desc: 'This page may have moved, the link might be mistyped, or the content may have been removed.',
   nf_home_btn: 'Back to Home',
-  // Submitter display (#27)
+  // Submitter display
   author_system: 'Display name unavailable',
   mat_author_label: 'Submitted by',
   op_author_label: 'Submitted by',
   issue_author_label: 'Created by',
-  // Terms and Privacy checkbox (#27)
+  // Terms and Privacy checkbox
   tos_agree_prefix: 'I have read and agree to the ',
   tos_agree_mid: ' and ',
   tos_agree_suffix: ', and understand that creating issues, submitting materials, and posting opinions are attributed actions.',
   tos_terms_link: 'Terms of Service',
   tos_privacy_link: 'Privacy Policy',
   tos_required_toast: 'Please read and agree to the Terms of Service and Privacy Policy',
-  // Footer links (#27)
+  // Footer links
   footer_terms: 'Terms',
   footer_privacy: 'Privacy',
   footer_feedback: 'Feedback',
-  // Privacy policy and Terms of Service pages (#27)
+  // Privacy policy and Terms of Service pages
   privacy_page_title: 'Privacy Policy',
   terms_page_title: 'Terms of Service',
   policy_back_home: 'Back to Home',
-  // Email disclosure option (#27)
+  // Email disclosure option
   show_email_label: 'Make my email public: {email}',
   show_email_hint: '(optional; an email snapshot is stored and only published when checked)',
   duplicate_name_email_required: 'Another account currently uses the same public display name. Under platform policy, this submission will publish your email: {email}',
   duplicate_name_submission_confirm:
     'A final check found another active account using the same display name. To distinguish the attribution, this submission must publish your email: {email}. Publish it and continue?',
   author_email_link_title: 'Email {name}',
-  // RSS subscription (#45)
+  // RSS subscription
   rss_subscribe_btn: '📡 Subscribe via RSS',
   rss_copy_ok: 'RSS link copied to clipboard! Paste it into your RSS reader to subscribe.',
   rss_copy_fail: 'Could not copy link. Please open manually: {url}',
   issue_rss_subscribe: '📡 Subscribe to this issue via RSS (materials and public opinions)',
-  // Terms of Service page content (#46)
+  // Terms of Service page content
   terms_s1_h: 'Introduction',
   terms_s1_p:
     'Welcome to Civic Talk, a public deliberation platform. These Terms of Service govern your use of the platform. The platform is maintained by the vTaiwan civic tech community with the goal of lowering the barrier to public participation in civic issues. By using the platform you agree to these terms.',
@@ -913,7 +914,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   terms_s11_github_label: 'GitHub:',
   terms_s12_h: 'Effective Date',
   terms_s12_p: 'These Terms of Service are effective from the date of publication. Version: ',
-  // Privacy Policy page content (#46)
+  // Privacy Policy page content
   privacy_s1_h: 'Introduction',
   privacy_s1_p:
     'Civic Talk (hereinafter "the Platform") is committed to protecting user privacy. This Privacy Policy explains how the Platform collects, uses, stores, and protects your personal data. The Platform is maintained by the vTaiwan civic tech community as an open-source public deliberation tool.',
@@ -973,7 +974,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   privacy_s9_h: 'Policy Updates',
   privacy_s9_p: 'We may update this Privacy Policy from time to time. Significant changes will be announced on the Platform.',
   privacy_s9_date: 'Last updated: November 19, 2026',
-  // Abuse reports (#21)
+  // Abuse reports
   report_btn: '⚑ Report Abuse',
   report_modal_title: 'Report Abusive Content',
   report_reason_label: 'Reason',
@@ -989,7 +990,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   report_toast_ok: 'Thank you for your report. We will review it shortly.',
   report_toast_fail: 'Failed to submit report. Please try again.',
   report_toast_no_login: 'You must be signed in to report abuse',
-  // broken link reports (#22)
+  // broken link reports
   report_broken_btn: '🔗 Report Broken Link',
   report_broken_toast_ok: 'Thank you for reporting. We will verify the link.',
   report_reason_broken_link: 'Broken link',
@@ -997,7 +998,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   flagged_expand_btn: 'Show content',
   flagged_collapse_btn: 'Collapse',
   flagged_confirmed: '🚫 This content has been confirmed as abusive by an admin and is not shown',
-  // long material collapsing (#65): show the character count only, never a truncated excerpt
+  // long material collapsing: show the character count only, never a truncated excerpt
   long_text_char_count: '{count} characters in full',
   long_text_expand_btn: 'Show full text',
   long_text_collapse_btn: 'Collapse full text',
@@ -1039,7 +1040,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   adm_live_user_label: 'Current: ',
   adm_live_user_not_found: '(Account deleted or not found)',
   adm_live_user_banned: '⛔ Banned: ',
-  // AI moderation and appeals (#29)
+  // AI moderation and appeals
   adm_tab_moderation: 'AI Moderation & Appeals',
   adm_mod_title: 'AI Moderation & Appeals',
   adm_mod_appeals_title: 'Appeals',
@@ -1066,7 +1067,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   adm_mod_toast_fail: 'AI moderation action failed. Please try again.',
   adm_mod_rationale: 'Model rationale: ',
   adm_mod_source_ai: 'AI automatic review',
-  // Submission safety review and appeals (#29)
+  // Submission safety review and appeals
   moderation_hidden_title: 'Submission saved but temporarily hidden for automated review',
   moderation_hidden_body: 'Your submission was saved and is waiting for an admin review. If you believe this was a mistake, keep your content and submit an appeal.',
   moderation_hidden_notice_body: 'Your submission was saved and temporarily hidden. Go to Abuse & Appeals to review the content and submit an appeal.',

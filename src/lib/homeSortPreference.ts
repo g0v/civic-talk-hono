@@ -1,8 +1,9 @@
+// 驗證首頁排序偏好並處理其 SSR 與瀏覽器預設。
 import type { SortOrder } from './homeSorting'
 
 const STORAGE_KEY = 'civic_home_sort_order'
 
-/** SSR 固定最新發布；hydration 後恢復合法偏好，舊 newest 回到新預設（#186）。 */
+/** SSR 固定最新發布；hydration 後恢復合法偏好，舊 newest 回到新預設。 */
 export function readHomeSortPreference(): SortOrder {
   if (typeof window === 'undefined') return 'published'
   try {

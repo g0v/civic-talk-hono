@@ -1,3 +1,4 @@
+// 驗證簡介各分區轉成可複製 Markdown 的內容。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'

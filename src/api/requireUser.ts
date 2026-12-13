@@ -1,3 +1,4 @@
+// 要求有效且未停權的使用者，供受保護端點共用。
 import type { Context } from 'hono'
 import { tryGetAuthContext, type AuthContext } from '../auth/authorization'
 

@@ -1,3 +1,4 @@
+// 執行公民意見綜整的背景 Workflow。
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers'
 import type { AppBindings } from '../api/types'
 import { runOpinionSynthesisJob, type OpinionSynthesisJob } from './synthesis'

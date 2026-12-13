@@ -1,3 +1,4 @@
+// 計算公民投票分群、群體立場與代表性意見。
 type Opinion = { readonly id: number; readonly body: string; readonly authorId: string | null }
 type VoteValue = -1 | 0 | 1
 type Vote = { readonly opinionId: number; readonly voterId: string; readonly value: VoteValue }

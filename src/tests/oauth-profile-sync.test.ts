@@ -1,3 +1,4 @@
+// 驗證 OAuth 帳號頭像等資料的同步規則。
 import { describe, expect, it } from 'vite-plus/test'
 import { limitOAuthProfileSyncToAvatar, socialProviderProfileSync } from '../auth/createAuth'
 

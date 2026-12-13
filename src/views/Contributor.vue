@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
-import AppFooter from '../components/AppFooter.vue'
-import HomeNatureBackdrop from '../components/HomeNatureBackdrop.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import AppNatureBackdrop from '../components/layout/AppNatureBackdrop.vue'
 import { useI18n } from '../l10n'
 import type { Contribution, ContributorHistory } from '../lib/contributors'
 import { contributionHref, contributionKinds, parseContributorNavigation, writeContributorNavigation } from '../lib/contributorNavigation'
@@ -111,7 +111,7 @@ onUnmounted(() => {
     <AppHeader current="other" />
     <main class="relative isolate py-10">
       <div class="pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-50" aria-hidden="true">
-        <HomeNatureBackdrop placement="issues" />
+        <AppNatureBackdrop placement="issues" />
       </div>
       <div class="page-container">
         <div class="mx-auto max-w-prose">

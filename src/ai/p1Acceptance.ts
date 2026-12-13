@@ -1,3 +1,4 @@
+// 檢查第一階段證據提取的驗收條件與對照結果。
 import { mkdir, open } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildClairicCandidateRequest, CLAIRIC_CANDIDATE_PROMPT_VERSION } from './extractionCandidate'

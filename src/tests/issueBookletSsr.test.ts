@@ -1,3 +1,4 @@
+// 驗證公開議題小冊的 SSR 與列印資料。
 import { describe, expect, it } from 'vite-plus/test'
 import type { Briefing, Issue } from '../db/queries'
 import { createI18n } from '../l10n'

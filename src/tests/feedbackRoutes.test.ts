@@ -1,3 +1,4 @@
+// 驗證匿名意見回饋的輸入、儲存與管理端隱私。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { Hono } from 'hono'

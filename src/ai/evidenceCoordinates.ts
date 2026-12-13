@@ -1,3 +1,4 @@
+// 處理證據文字座標、範圍與原文定位。
 import type { OffsetUnit, Span } from './evidence'
 
 export const units: readonly OffsetUnit[] = ['utf16', 'unicode', 'utf8']

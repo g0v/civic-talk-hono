@@ -1,3 +1,4 @@
+// 提供投稿者公開頁面的資料查詢路由。
 import { getContributorPublicId, getContributorUserId, listContributions, registerContributor } from '../db/queries'
 import type { ContributorHistory } from '../lib/contributors'
 import type { App, AppBindings } from './types'

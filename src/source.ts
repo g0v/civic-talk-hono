@@ -1,3 +1,4 @@
+// 提供建置來源版本、原始碼連結與授權資訊。
 export interface SourceMetadata {
   repositoryUrl: string | null
   commit: string | null

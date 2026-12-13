@@ -1,3 +1,4 @@
+// 驗證意見投票資料、作者預設票與隱私投影。
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vite-plus/test'
 import { deleteIssueCascade, deleteOpinion, listOpinionsForViewer, upsertOpinionVote } from '../db/queries'

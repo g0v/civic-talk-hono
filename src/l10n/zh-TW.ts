@@ -1,3 +1,4 @@
+// 定義正體中文介面文案及各語系共用的文案鍵。
 export const messages = {
   abt_faq_prefix: '想了解更多廣泛傾聽以及 Civic Talk 平台的理念與操作方式嗎？請看我們的',
   abt_faq_link: 'FAQ',
@@ -146,7 +147,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   ai_overview_no_findings: '本次未整理出經驗證的「{section}」項目。這是本次處理狀態，不代表相關觀點不存在。',
   ai_overview_failed: '「{section}」分項生成或驗證失敗，尚無可用的內容概述。這是處理狀態，不是素材結論。',
   ai_overview_not_started: '「{section}」分項尚未啟動，尚無可用的內容概述。這是處理狀態，不是素材結論。',
-  // 送出鈕在請求進行中的共用文案（#97）
+  // 送出鈕在請求進行中的共用文案
   submitting_pending: '資料處理中，請稍候…',
   cancel: '取消',
   save: '儲存',
@@ -205,7 +206,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   profile_moderation_rationale: '判定理由：',
   profile_moderation_snapshot: '內容快照',
   profile_moderation_time: '時間：',
-  // 登入相關的共用文案（/admin 與 /contribute 都用得到，見 components/SignInButtons.vue）
+  // 登入相關的共用文案（/admin 與 /contribute 都用得到，見 components/ui/UiSignInButtons.vue）
   login_google: '使用 Google 登入',
   login_github: '使用 GitHub 登入',
   login_err: '登入失敗，請再試一次',
@@ -806,38 +807,38 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   nf_title: '找不到頁面',
   nf_desc: '這個網址可能已經移動、輸入錯誤，或內容已經被刪除。',
   nf_home_btn: '回首頁',
-  // 提交者顯示（#27）
+  // 提交者顯示
   author_system: '未提供顯示名稱',
   mat_author_label: '提交者',
   op_author_label: '提交者',
   issue_author_label: '建立者',
-  // 使用條款與隱私權政策同意 checkbox（#27）
+  // 使用條款與隱私權政策同意 checkbox
   tos_agree_prefix: '我已閱讀並同意 ',
   tos_agree_mid: ' 與 ',
   tos_agree_suffix: '，並了解建立議題、提交素材與意見均為具名行為，以示負責。',
   tos_terms_link: '使用條款',
   tos_privacy_link: '隱私權政策',
   tos_required_toast: '請先閱讀並同意使用條款與隱私權政策',
-  // Footer 連結（#27）
+  // Footer 連結
   footer_terms: '使用條款',
   footer_privacy: '隱私權政策',
   footer_feedback: '網站意見回報',
-  // 隱私權政策頁與使用條款頁（#27）
+  // 隱私權政策頁與使用條款頁
   privacy_page_title: '隱私權政策',
   terms_page_title: '使用條款',
   policy_back_home: '回首頁',
-  // Email 公開選項（#27）
+  // Email 公開選項
   show_email_label: '公開我的 email：{email}',
   show_email_hint: '（選填；email 快照會保存，勾選後才會公開）',
   duplicate_name_email_required: '目前有其他帳號使用相同的公開顯示名稱。依平台規則，這次提交將公開 email：{email}',
   duplicate_name_submission_confirm: '送出前重新檢查時發現已有其他有效帳號使用相同名稱。為了區分署名，本次投稿必須公開 email：{email}。確定公開並繼續送出嗎？',
   author_email_link_title: '寄信給 {name}',
-  // RSS 訂閱（#45）
+  // RSS 訂閱
   rss_subscribe_btn: '📡 訂閱 RSS',
   rss_copy_ok: 'RSS 連結已複製到剪貼簿！貼入你的 RSS 閱讀器即可訂閱。',
   rss_copy_fail: '無法複製連結，請手動開啟：{url}',
   issue_rss_subscribe: '📡 訂閱本議題 RSS（素材與公民意見）',
-  // 使用條款頁內文（#46）
+  // 使用條款頁內文
   terms_s1_h: '引言',
   terms_s1_p: '歡迎使用 Civic Talk 公民審議平台。本使用條款規範您對本平台服務的使用。本平台由 vTaiwan 公民科技社群維護，目的是降低公眾參與公共議題的門檻。使用本平台即表示您同意遵守本條款。',
   terms_s2_h: '接受條款',
@@ -880,7 +881,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   terms_s11_github_label: 'GitHub：',
   terms_s12_h: '生效日期',
   terms_s12_p: '本使用條款自公佈之日起生效。版本：',
-  // 隱私權政策頁內文（#46）
+  // 隱私權政策頁內文
   privacy_s1_h: '引言',
   privacy_s1_p: 'Civic Talk（以下簡稱「平台」）致力於保護使用者的隱私。本隱私權政策說明平台如何收集、使用、儲存及保護您的個人資料。平台由 vTaiwan 公民科技社群維護，作為開放原始碼的公共審議工具。',
   privacy_s2_h: '我們收集的資料',
@@ -931,7 +932,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   privacy_s9_h: '政策更新',
   privacy_s9_p: '我們可能不時更新本隱私權政策。重大變更將在平台上公告。',
   privacy_s9_date: '最後更新：2026 年 11 月 19 日',
-  // 濫用回報（#21）
+  // 濫用回報
   report_btn: '⚑ 回報濫用',
   report_modal_title: '回報濫用內容',
   report_reason_label: '回報原因',
@@ -947,7 +948,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   report_toast_ok: '感謝你的回報，我們將盡快審核',
   report_toast_fail: '回報失敗，請稍後再試',
   report_toast_no_login: '回報濫用需要先登入',
-  // 失效連結回報（#22）
+  // 失效連結回報
   report_broken_btn: '🔗 回報連結失效',
   report_broken_toast_ok: '感謝回報，我們將確認連結是否失效',
   report_reason_broken_link: '失效連結',
@@ -955,7 +956,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   flagged_expand_btn: '展開內容',
   flagged_collapse_btn: '收合',
   flagged_confirmed: '🚫 此內容已被管理員確認為違規，不予顯示',
-  // 長篇素材折疊（#65）：只顯示字數，不截短內容
+  // 長篇素材折疊：只顯示字數，不截短內容
   long_text_char_count: '全文共 {count} 字',
   long_text_expand_btn: '展開全文',
   long_text_collapse_btn: '收合全文',
@@ -997,7 +998,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   adm_live_user_label: '現值：',
   adm_live_user_not_found: '（帳號已刪除或不存在）',
   adm_live_user_banned: '⛔ 已停權：',
-  // AI 審查與申訴（#29）
+  // AI 審查與申訴
   adm_tab_moderation: 'AI 審查與申訴',
   adm_mod_title: 'AI 審查與申訴',
   adm_mod_appeals_title: '申訴',
@@ -1024,7 +1025,7 @@ Civic Talk：https://civic.vtaiwan.tw/`,
   adm_mod_source_ai: 'AI 自動審查',
   adm_mod_btn_uphold: '維持原處置',
   adm_mod_btn_overturn: '推翻並解除帳號停權',
-  // 投稿安全審查前端提示與申訴（#29）
+  // 投稿安全審查前端提示與申訴
   moderation_hidden_title: '投稿已送出，但因自動審查暫時隱藏',
   moderation_hidden_body: '投稿已成功保存，正在等待管理員複核。若你認為是誤判，可以保留目前內容並提出申訴。',
   moderation_hidden_notice_body: '投稿已成功保存並暫時隱藏。你可以前往「濫用與申訴」查看內容並提出申訴。',

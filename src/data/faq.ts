@@ -1,3 +1,4 @@
+// 提供常見問題的在地化內容結構。
 import type { MessageKey } from '../l10n/zh-TW'
 import type { FaqIllustrationKind, FaqIllustrationTone } from '../lib/faqIllustrations'
 

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import AppFooter from '../components/AppFooter.vue'
-import AppHeader from '../components/AppHeader.vue'
-import ModerationAppealForm from '../components/ModerationAppealForm.vue'
-import SignInButtons from '../components/SignInButtons.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppealsModerationAppealForm from '../components/appeals/AppealsModerationAppealForm.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
 import { useAuth } from '../composables/useAuth'
 import type { MyModerationReport } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
@@ -114,7 +114,7 @@ onMounted(async () => {
 
         <section v-else-if="authState === 'anonymous'" class="card">
           <p class="mt-0 mb-4 text-muted">{{ t('appeals_login_required') }}</p>
-          <SignInButtons callback-url="/appeals" />
+          <UiSignInButtons callback-url="/appeals" />
         </section>
 
         <section v-else>
@@ -132,7 +132,7 @@ onMounted(async () => {
               <p class="section-label">{{ t('appeals_type_account_ban') }}</p>
               <h2 class="mt-0 mb-2 font-serif text-xl">{{ t('appeals_account_ban_item_title') }}</h2>
               <p class="mb-0 text-muted">{{ t('appeals_account_ban_item_body') }}</p>
-              <ModerationAppealForm appeal-type="account_ban" />
+              <AppealsModerationAppealForm appeal-type="account_ban" />
             </article>
 
             <article
@@ -156,7 +156,7 @@ onMounted(async () => {
                   </div>
                 </dl>
               </div>
-              <ModerationAppealForm appeal-type="rejected_submission" :report-id="report.id" :policy-code="report.policy_code" :rationale="report.description ?? undefined" />
+              <AppealsModerationAppealForm appeal-type="rejected_submission" :report-id="report.id" :policy-code="report.policy_code" :rationale="report.description ?? undefined" />
             </article>
           </div>
         </section>

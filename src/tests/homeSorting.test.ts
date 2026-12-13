@@ -1,10 +1,10 @@
+// 驗證首頁議題排序、角色過濾及最新活動時間。
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vite-plus/test'
 import { createBriefing, createMaterial, createOpinion, listIssues, updateLatestBriefing, type IssueListItem, type IssueStatus } from '../db/queries'
 import { filterHomeIssuesByLifecycle } from '../lib/homeLifecycle'
 import { filterAndSortHomeIssues, filterByRole, sortByOrder } from '../lib/homeSorting'
 
-// ── listIssues 的 last_activity_at（#77）───────────────────────────────────
 // 用 node:sqlite 跑 listIssues 產生的真實 SQL，驗證欄位版語意：
 // ct_issues.last_activity_at 為 NULL（尚無子內容活動）時 fallback 到 created_at。
 
@@ -96,7 +96,6 @@ describe('listIssues 的 last_activity_at（#77）', () => {
   })
 })
 
-// ── 寫入路徑同步維護 ct_issues.last_activity_at（#77）──────────────────────
 
 describe('寫入路徑更新 last_activity_at（#77）', () => {
   const AUTHOR = { author_id: 'user-1', author_name: 'User', author_email: 'user@example.com', show_email: false } as const
@@ -196,7 +195,6 @@ describe('寫入路徑更新 last_activity_at（#77）', () => {
   })
 })
 
-// ── Home 過濾／排序純函式（src/lib/homeSorting.ts，#77）──────────────────
 
 function item(id: number, overrides: Partial<IssueListItem> = {}): IssueListItem {
   return {

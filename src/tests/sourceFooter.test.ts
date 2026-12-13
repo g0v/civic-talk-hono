@@ -1,9 +1,10 @@
+// 驗證頁尾的建置來源、原始碼與授權連結。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { provideI18n } from '../l10n'
 import { sourceMetadata } from '../source'
-import AppFooter from '../components/AppFooter.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
 
 vi.mock('../source', () => ({
   sourceMetadata: {

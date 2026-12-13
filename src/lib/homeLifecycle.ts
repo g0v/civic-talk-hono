@@ -1,3 +1,4 @@
+// 依結案與內容狀態整理首頁的議題分類。
 import type { IssueListItem } from '../db/queries'
 
 export type HomeLifecycleTab = 'open' | 'closed'

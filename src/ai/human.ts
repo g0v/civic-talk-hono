@@ -1,3 +1,4 @@
+// 驗證人改草稿與引用，建立可比較的人工修訂資料。
 import { sourceFor, type GenerationData } from './generation'
 import type { MaterialSource } from './source'
 
@@ -13,7 +14,7 @@ function opinion(value: unknown): boolean {
   return exactObject(value, ['Title', 'description']) && nonempty(value.Title) && nonempty(value.description)
 }
 
-/** 人改只接受 #181 data，且不得冒充來源；所有人改文字仍是 human_unverified。 */
+/** 人改只接受 可交付的摘要 data，且不得冒充來源；所有人改文字仍是 human_unverified。 */
 export function validateHumanData(value: unknown, materials: MaterialSource[]): value is GenerationData {
   const annotations = (['introduction', 'manual_review_guide'] as const).filter(key =>
     value !== null && typeof value === 'object' && Object.hasOwn(value, key)

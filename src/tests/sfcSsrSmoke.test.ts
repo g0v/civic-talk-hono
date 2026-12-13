@@ -1,18 +1,19 @@
+// 驗證共用及頁面元件的 SSR 輸出與代表性行為。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, type Component } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
-import AppFooter from '../components/AppFooter.vue'
-import AppHeader from '../components/AppHeader.vue'
-import IssueCard from '../components/IssueCard.vue'
-import IssuePreviewCard from '../components/IssuePreviewCard.vue'
-import LongTextContent from '../components/LongTextContent.vue'
-import MarkdownEditor from '../components/MarkdownEditor.vue'
-import ModerationAppealForm from '../components/ModerationAppealForm.vue'
-import ModerationAppealNotice from '../components/ModerationAppealNotice.vue'
-import SignInButtons from '../components/SignInButtons.vue'
-import StatusBadge from '../components/StatusBadge.vue'
-import Toast from '../components/Toast.vue'
-import ViewerRoleSwitch from '../components/ViewerRoleSwitch.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import HomeIssueCard from '../components/home/HomeIssueCard.vue'
+import HomeIssuePreviewCard from '../components/home/HomeIssuePreviewCard.vue'
+import IssueLongTextContent from '../components/issue/IssueLongTextContent.vue'
+import UiMarkdownEditor from '../components/ui/UiMarkdownEditor.vue'
+import AppealsModerationAppealForm from '../components/appeals/AppealsModerationAppealForm.vue'
+import UiModerationAppealNotice from '../components/ui/UiModerationAppealNotice.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
+import UiStatusBadge from '../components/ui/UiStatusBadge.vue'
+import UiToast from '../components/ui/UiToast.vue'
+import AppViewerRoleSwitch from '../components/layout/AppViewerRoleSwitch.vue'
 import { provideI18n } from '../l10n'
 import { messages } from '../l10n/zh-TW'
 import AboutView from '../views/About.vue'
@@ -108,14 +109,14 @@ describe('author email disclosure (#60)', () => {
   const optedIn = { ...issue, material_count: 1, opinion_count: 1, author_name: '投稿者', author_email: 'contributor@example.com' }
 
   it('renders the opted-in email as a mailto link, not as visible text', async () => {
-    const html = await render(IssuePreviewCard, { issue: optedIn })
+    const html = await render(HomeIssuePreviewCard, { issue: optedIn })
     expect(html).toContain('mailto:contributor@example.com')
     // 明碼只能出現在 href 裡，不能成為可見文字
     expect(html.replace(/mailto:contributor@example\.com/g, '')).not.toContain('contributor@example.com')
   })
 
   it('never nests an anchor inside the issue card link', async () => {
-    const html = await render(IssueCard, { issue: optedIn })
+    const html = await render(HomeIssueCard, { issue: optedIn })
     // 先去掉註解，避免註解文字裡的標籤字樣被誤判
     const anchors = html.replace(/<!--[\s\S]*?-->/g, '').match(/<a\b|<\/a>/g) ?? []
     let depth = 0
@@ -127,7 +128,7 @@ describe('author email disclosure (#60)', () => {
   })
 
   it('escapes issue tag text in server-rendered cards', async () => {
-    const html = await render(IssueCard, {
+    const html = await render(HomeIssueCard, {
       issue: { ...optedIn, tags: ['<script>alert(1)</script>'] },
     })
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
@@ -153,26 +154,26 @@ describe('author email disclosure (#60)', () => {
   })
 
   it('renders nothing when the author did not opt in', async () => {
-    const html = await render(IssuePreviewCard, { issue: { ...issue, material_count: 0, opinion_count: 0 } })
+    const html = await render(HomeIssuePreviewCard, { issue: { ...issue, material_count: 0, opinion_count: 0 } })
     expect(html).not.toContain('mailto:')
   })
 })
 
 describe('home issue card counters', () => {
   it('keeps tags but omits both counters when there are no opinions or votes', async () => {
-    const html = await render(IssueCard, { issue: { ...issue, material_count: 0, opinion_count: 0, vote_count: 0, tags: ['能源'] } })
+    const html = await render(HomeIssueCard, { issue: { ...issue, material_count: 0, opinion_count: 0, vote_count: 0, tags: ['能源'] } })
     expect(html).toContain('#能源')
     expect(html).not.toContain('role="img"')
   })
 
   it('shows the opinion count even when there are no tags', async () => {
-    const html = await render(IssueCard, { issue: { ...issue, material_count: 0, opinion_count: 2, vote_count: 0 } })
+    const html = await render(HomeIssueCard, { issue: { ...issue, material_count: 0, opinion_count: 2, vote_count: 0 } })
     const indicator = html.match(/<span role="img"[\s\S]*?<\/span>/)?.[0]
     expect(indicator?.replace(/<[^>]*>/g, '').trim()).toBe('2')
   })
 
   it('shows cached cumulative votes even when the live opinion count is zero', async () => {
-    const html = await render(IssueCard, { issue: { ...issue, material_count: 0, opinion_count: 0, vote_count: 3 } })
+    const html = await render(HomeIssueCard, { issue: { ...issue, material_count: 0, opinion_count: 0, vote_count: 3 } })
     const indicators = [...html.matchAll(/<span role="img"[\s\S]*?<\/span>/g)].map(match => match[0].replace(/<[^>]*>/g, '').trim())
     expect(indicators).toEqual(['3'])
   })
@@ -182,7 +183,7 @@ describe('home issue preview', () => {
   const previewIssue = { ...issue, material_count: 3, opinion_count: 5, vote_count: 7, author_name: '建立者', author_email: null }
 
   it('renders title, description, metadata, and the enter link', async () => {
-    const html = await render(IssuePreviewCard, {
+    const html = await render(HomeIssuePreviewCard, {
       issue: { ...previewIssue, description: '**議題說明**\n[參考資料](https://example.com)\n<span hidden>原始標籤</span>\n[不安全連結](javascript:noop)' },
     })
     expect(html).toContain('測試議題')
@@ -309,15 +310,15 @@ describe('shared component SSR smoke tests', () => {
   const cases: Array<{ name: string; component: Component; props?: Record<string, unknown> }> = [
     { name: 'app footer', component: AppFooter },
     { name: 'app header', component: AppHeader },
-    { name: 'issue card', component: IssueCard, props: { issue: { ...issue, material_count: 1, opinion_count: 1 } } },
-    { name: 'issue preview card', component: IssuePreviewCard, props: { issue: { ...issue, material_count: 1, opinion_count: 1 } } },
-    { name: 'long text content', component: LongTextContent, props: { text: '短素材' } },
-    { name: 'moderation appeal form', component: ModerationAppealForm, props: { appealType: 'rejected_submission', reportId: 1, policyCode: 'spam', rationale: '測試' } },
-    { name: 'moderation appeal notice', component: ModerationAppealNotice, props: { appealType: 'rejected_submission', reportId: 1, policyCode: 'spam', rationale: '測試' } },
-    { name: 'sign-in buttons', component: SignInButtons, props: { callbackUrl: '/' } },
-    { name: 'status badge', component: StatusBadge, props: { status: 'collecting' } },
-    { name: 'toast', component: Toast },
-    { name: 'viewer role switch', component: ViewerRoleSwitch },
+    { name: 'issue card', component: HomeIssueCard, props: { issue: { ...issue, material_count: 1, opinion_count: 1 } } },
+    { name: 'issue preview card', component: HomeIssuePreviewCard, props: { issue: { ...issue, material_count: 1, opinion_count: 1 } } },
+    { name: 'long text content', component: IssueLongTextContent, props: { text: '短素材' } },
+    { name: 'moderation appeal form', component: AppealsModerationAppealForm, props: { appealType: 'rejected_submission', reportId: 1, policyCode: 'spam', rationale: '測試' } },
+    { name: 'moderation appeal notice', component: UiModerationAppealNotice, props: { appealType: 'rejected_submission', reportId: 1, policyCode: 'spam', rationale: '測試' } },
+    { name: 'sign-in buttons', component: UiSignInButtons, props: { callbackUrl: '/' } },
+    { name: 'status badge', component: UiStatusBadge, props: { status: 'collecting' } },
+    { name: 'toast', component: UiToast },
+    { name: 'viewer role switch', component: AppViewerRoleSwitch },
   ]
 
   for (const testCase of cases) {
@@ -350,18 +351,18 @@ describe('long text collapsing (#65)', () => {
   const longText = '長'.repeat(1200)
 
   it('renders short content inline without a toggle', async () => {
-    const html = await render(LongTextContent, { text: '短素材內容' })
+    const html = await render(IssueLongTextContent, { text: '短素材內容' })
     expect(html).toContain('短素材內容')
     expect(html).not.toContain('展開全文')
   })
 
   it('renders content of exactly the threshold length inline', async () => {
-    const html = await render(LongTextContent, { text: '字'.repeat(1000) })
+    const html = await render(IssueLongTextContent, { text: '字'.repeat(1000) })
     expect(html).not.toContain('展開全文')
   })
 
   it('shows the character count and a toggle instead of long content, never a truncated excerpt', async () => {
-    const html = await render(LongTextContent, { text: longText })
+    const html = await render(IssueLongTextContent, { text: longText })
     expect(html).toContain('全文共 1200 字')
     expect(html).toContain('展開全文')
     // 折疊時完全不輸出原文（不截短，符合 CC BY-NC-ND 的禁止改作）
@@ -369,7 +370,7 @@ describe('long text collapsing (#65)', () => {
   })
 
   it('counts astral characters as single characters', async () => {
-    const html = await render(LongTextContent, { text: '😀'.repeat(1001) })
+    const html = await render(IssueLongTextContent, { text: '😀'.repeat(1001) })
     expect(html).toContain('全文共 1001 字')
   })
 })
@@ -378,8 +379,8 @@ describe('shared Markdown editor soft character limit', () => {
   it('counts emoji as code points and keeps content beyond the suggested limit', async () => {
     const atLimit = '😀'.repeat(100)
     const overLimit = '😀'.repeat(101)
-    const atLimitHtml = await render(MarkdownEditor, { modelValue: atLimit, id: 'editor', label: '內容', maxChars: 100 })
-    const overLimitHtml = await render(MarkdownEditor, { modelValue: overLimit, id: 'editor', label: '內容', maxChars: 100 })
+    const atLimitHtml = await render(UiMarkdownEditor, { modelValue: atLimit, id: 'editor', label: '內容', maxChars: 100 })
+    const overLimitHtml = await render(UiMarkdownEditor, { modelValue: overLimit, id: 'editor', label: '內容', maxChars: 100 })
 
     expect(atLimitHtml).toContain('100/100')
     expect(overLimitHtml).toContain('101/100')

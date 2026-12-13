@@ -1,3 +1,4 @@
+// 驗證證據來源選取、可見性及快照變更處理。
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { inspectSource, MAX_MATERIAL_BYTES, readSourceInput, sha256, SourceInputError } from '../ai/source'

@@ -1,3 +1,4 @@
+// 驗證提取候選的選取、拒收與診斷。
 import { expect, it } from 'vite-plus/test'
 import { buildClairicCandidateRequest, CLAIRIC_CANDIDATE_INSTRUCTIONS } from '../ai/extractionCandidate'
 import { MODEL_SELECTORS } from '../ai/models'

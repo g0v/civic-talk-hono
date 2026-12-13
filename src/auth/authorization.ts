@@ -1,3 +1,4 @@
+// 解析認證工作階段、角色、停權與公開投稿所需的同名狀態。
 import { createAuth } from './createAuth'
 import { isLocalAuthDisabled } from './environment'
 import type { AuthBindings } from '../api/types'
@@ -39,7 +40,7 @@ export function resolveRole(role: string | null | undefined): AppRole {
  * 管理員判定（admin 或 super-admin）——/admin 路由守衛與所有管理端點的單一來源。
  *
  * 本站刻意不區分 admin 與 super-admin：兩者差異在 vTaiwan-hono 是「能不能管成員」，
- * 而本站不做成員管理（不變量 11），所以只有「是不是管理員」這一個問題。
+ * 而本站不做成員管理，所以只有「是不是管理員」這一個問題。
  */
 export function isAdminRole(role: AppRole): boolean {
   return role === 'admin' || role === 'super-admin'
@@ -51,7 +52,7 @@ type DuplicateNameRow = {
 
 /**
  * 以共用 auth DB 的當下狀態判斷同名；永久停權及尚未到期的暫時停權不占用名稱，
- * 已到期但 Better Auth 尚未清理的暫時停權則重新占位（issue #81 方案 4）。
+ * 已到期但 Better Auth 尚未清理的暫時停權則重新占位。
  */
 export async function hasDuplicateDisplayName(db: D1Database, userId: string, name: string): Promise<boolean> {
   const normalizedName = name.trim()
@@ -78,8 +79,7 @@ export async function hasDuplicateDisplayName(db: D1Database, userId: string, na
 /**
  * 讀出目前登入者。未登入回 null。
  *
- * ✅ 這是伺服器端行為（從請求的 Cookie 標頭解析），**SSR 期間可以用**，
- * 不受「SSR 不得碰瀏覽器 API」限制——不變量 3 禁的是 localStorage／document／window。
+ * SSR 可用：從請求的 Cookie 標頭解析，不讀取 localStorage／document／window。
  */
 export async function getAuthContext(env: AuthBindings, headers: Headers): Promise<AuthContext | null> {
   // 本機空 auth 庫不初始化 Better Auth；忽略 cookie，所有需登入操作仍由守衛拒絕。

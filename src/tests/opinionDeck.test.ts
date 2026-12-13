@@ -1,3 +1,4 @@
+// 驗證公民意見牌組的切換、位置與拖曳規則。
 import { effectScope, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useOpinionDeck } from '../composables/useOpinionDeck'

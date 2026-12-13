@@ -1,3 +1,4 @@
+// 驗證 Clef 校準資料與比對輸出的契約。
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

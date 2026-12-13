@@ -1,3 +1,4 @@
+// 驗證 Markdown 渲染的允許格式及安全過濾。
 import { describe, expect, it } from 'vite-plus/test'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 

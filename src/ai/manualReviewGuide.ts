@@ -1,3 +1,4 @@
+// 依分區與來源診斷生成部分草稿的人工校對指南。
 import type { IncompletePair } from './comparison'
 import type { EvidenceRejection } from './evidence'
 import type { GenerationLanguage, GenerationSection, GenerationSectionState } from './generation'

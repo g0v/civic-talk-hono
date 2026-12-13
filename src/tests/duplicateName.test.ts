@@ -1,3 +1,4 @@
+// 驗證同名判定與投稿時公開電子郵件的規則。
 import { DatabaseSync } from 'node:sqlite'
 import { Hono } from 'hono'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'

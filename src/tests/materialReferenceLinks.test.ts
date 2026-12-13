@@ -1,3 +1,4 @@
+// 驗證素材參考連結的顯示與安全屬性。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'

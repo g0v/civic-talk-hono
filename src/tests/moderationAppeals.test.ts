@@ -1,3 +1,4 @@
+// 驗證投稿及帳號停權申訴的權限和處置流程。
 import { describe, expect, it } from 'vite-plus/test'
 import { createModerationAppeal, listAppealableAiModerationReportsForUser, resolveModerationAppeal } from '../db/queries'
 

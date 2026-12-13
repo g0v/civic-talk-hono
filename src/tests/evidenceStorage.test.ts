@@ -1,3 +1,4 @@
+// 驗證證據工作儲存、工件、費用及生命週期狀態。
 import { readFileSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'

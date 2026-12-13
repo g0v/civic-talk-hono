@@ -1,3 +1,4 @@
+// 驗證認證路由與管理授權的整合行為。
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { makeSignature } from 'better-auth/crypto'

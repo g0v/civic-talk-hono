@@ -1,3 +1,4 @@
+// 驗證首頁排序偏好的儲存、相容與預設。
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { readHomeSortPreference, saveHomeSortPreference } from '../lib/homeSortPreference'
 

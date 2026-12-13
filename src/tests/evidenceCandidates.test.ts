@@ -1,3 +1,4 @@
+// 驗證候選證據的邊界、分段及原文範圍。
 import { describe, expect, it } from 'vite-plus/test'
 import { buildEvidenceCandidates, type ValidatedCandidateAnchor } from '../ai/evidenceCandidates'
 import { sliceEvidenceSpan } from '../ai/evidence'

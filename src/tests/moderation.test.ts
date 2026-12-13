@@ -1,3 +1,4 @@
+// 驗證投稿模型審查的結果、隱私及故障處理。
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { moderateSubmission } from '../moderation/service'
 

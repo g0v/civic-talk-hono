@@ -1,3 +1,4 @@
+// 驗證議題草稿在瀏覽器的保存、回復及清除。
 import { webcrypto } from 'node:crypto'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 import { effectScope } from 'vue'

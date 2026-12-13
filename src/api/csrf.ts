@@ -1,3 +1,4 @@
+// 在 API 寫入前檢查請求來源並阻擋跨站提交。
 import type { MiddlewareHandler } from 'hono'
 import { csrf } from 'hono/csrf'
 import { HTTPException } from 'hono/http-exception'

@@ -1,3 +1,4 @@
+// 每次請求建立 Vue SSR 應用並渲染完整 HTML 殼。
 import { createSSRApp, type Component } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import { provideI18n, type Locale } from '../l10n'

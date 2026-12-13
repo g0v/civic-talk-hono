@@ -1,3 +1,4 @@
+// 驗證 API 的同源寫入、跨站拒絕與公開讀取標頭。
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import app from '../index'
 

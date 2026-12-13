@@ -1,3 +1,4 @@
+// 管理公民與志願者的檢視角色及瀏覽器偏好。
 import { readonly, ref } from 'vue'
 
 /** 使用者瀏覽 Civic Talk 時選擇的介面角色；與登入帳號的權限角色無關。 */

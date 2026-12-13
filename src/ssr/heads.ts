@@ -1,3 +1,4 @@
+// 依頁面資料建立 SSR 標題、社群分享與其他頭部資訊。
 export type MetaEntry = { name: string; content: string } | { property: string; content: string }
 export interface LinkEntry {
   rel: string

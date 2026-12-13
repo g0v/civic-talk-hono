@@ -1,3 +1,4 @@
+// 驗證證據指紋、文字座標與管線演算法。
 import { describe, expect, it } from 'vite-plus/test'
 import { expandSentence, expandSentenceCandidate, extractClairicEvidence, sliceEvidenceSpan, type Evidence, type OffsetUnit } from '../ai/evidence'
 import { analyzeComparisons, createEvidencePairs, pairKey, type DirectComparison, type Relation } from '../ai/comparison'

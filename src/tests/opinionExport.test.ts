@@ -1,3 +1,4 @@
+// 驗證公民意見 CSV 的 pol.is 格式與匿名資料投影。
 import { describe, expect, it } from 'vite-plus/test'
 import { formatCommentsCsv, polisDatetime, toCommentsCsvRows } from '../opinions/export'
 

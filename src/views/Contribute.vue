@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
-import AppFooter from '../components/AppFooter.vue'
-import SignInButtons from '../components/SignInButtons.vue'
-import Toast from '../components/Toast.vue'
-import ModerationAppealNotice from '../components/ModerationAppealNotice.vue'
-import MarkdownEditor from '../components/MarkdownEditor.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
+import UiToast from '../components/ui/UiToast.vue'
+import UiModerationAppealNotice from '../components/ui/UiModerationAppealNotice.vue'
+import UiMarkdownEditor from '../components/ui/UiMarkdownEditor.vue'
 import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
@@ -42,9 +42,7 @@ const content = ref('')
 const contentLength = computed(() => materialContentLength(content.value))
 const contentTooLong = computed(() => contentLength.value > MATERIAL_CONTENT_MAX_CHARS)
 const licenseOk = ref(false)
-// ToS 同意 checkbox（#27）
 const tosAgreed = ref(false)
-// Email 公開選項（#27）
 const showEmail = ref(false)
 const submitting = ref(false)
 const factChecking = ref(false)
@@ -361,12 +359,12 @@ async function submitMaterial() {
           <p class="m-0 text-muted">{{ t('loading') }}</p>
         </div>
 
-        <!-- 未登入：#9 起素材必須登入才能提交，表單一律不出現（守門在伺服器端） -->
+        <!-- 未登入時顯示登入提示，不顯示表單；提交由伺服器守門。 -->
         <div v-else-if="authState === 'anonymous'" class="card">
           <template v-if="!discussionEnded">
             <h2 class="mt-0 mb-2 font-serif text-xl">{{ t('contrib_login_title') }}</h2>
             <p class="mb-4 text-muted">{{ t('contrib_login_desc') }}</p>
-            <SignInButtons :callback-url="loginCallbackUrl" />
+            <UiSignInButtons :callback-url="loginCallbackUrl" />
             <p v-if="authFailed" class="mt-3 mb-0 text-sm text-red">{{ t('login_err') }}</p>
             <p class="mt-4 mb-0 text-sm text-muted">{{ t('contrib_login_hint') }}</p>
           </template>
@@ -379,9 +377,9 @@ async function submitMaterial() {
           <!-- 填表期間 session 過期：表單留著（內容不能丟），只在上面補一列重新登入 -->
           <div v-if="sessionExpired && !discussionEnded" class="alert alert-warn mb-5">
             <p class="mt-0 mb-3">{{ t('login_expired_hint') }}</p>
-            <SignInButtons :callback-url="loginCallbackUrl" />
+            <UiSignInButtons :callback-url="loginCallbackUrl" />
           </div>
-          <ModerationAppealNotice
+          <UiModerationAppealNotice
             v-if="moderationNotice"
             :appeal-type="moderationNotice.appealType"
             :report-id="moderationNotice.reportId"
@@ -429,7 +427,7 @@ async function submitMaterial() {
           </div>
           <div class="form-group">
             <label for="material-content">{{ t('contrib_label_content') }}</label>
-            <MarkdownEditor
+            <UiMarkdownEditor
               ref="contentInput"
               v-model="content"
               id="material-content"
@@ -545,6 +543,6 @@ async function submitMaterial() {
     </dialog>
 
     <AppFooter />
-    <Toast ref="toast" />
+    <UiToast ref="toast" />
   </div>
 </template>

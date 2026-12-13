@@ -1,3 +1,4 @@
+// 驗證公民投票分群、公開門檻與群體立場計算。
 import { describe, expect, it } from 'vite-plus/test'
 import { analyzeOpinionVotes } from '../opinions/synthesisMath'
 

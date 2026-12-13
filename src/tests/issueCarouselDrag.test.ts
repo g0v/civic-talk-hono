@@ -1,3 +1,4 @@
+// 驗證議題輪播拖曳期間不誤觸操作控制。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { describe, expect, it, vi } from 'vite-plus/test'

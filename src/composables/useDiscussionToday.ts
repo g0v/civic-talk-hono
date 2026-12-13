@@ -1,3 +1,4 @@
+// 提供會在瀏覽器更新的台北日期。
 import { onMounted, onUnmounted, ref } from 'vue'
 import { taipeiDate } from '../lib/discussionDeadline'
 

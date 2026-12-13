@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import AppFooter from '../components/AppFooter.vue'
-import AppHeader from '../components/AppHeader.vue'
-import SignInButtons from '../components/SignInButtons.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
 import { updateProfileName } from '../client/auth-session'
 import { useAuth } from '../composables/useAuth'
 import { DISPLAY_NAME_MAX_LENGTH, isDuplicateDisplayNamePayload, isNameChangeCooldownPayload, NAME_CHANGE_COOLDOWN_DAYS, normalizeDisplayName } from '../lib/profile-name'
@@ -114,7 +114,7 @@ async function saveName() {
           <p class="section-label">{{ t('profile_eyebrow') }}</p>
           <h1 class="page-title">{{ t('profile_title') }}</h1>
           <p class="page-subtitle">{{ t('profile_login_required') }}</p>
-          <SignInButtons callback-url="/profile" />
+          <UiSignInButtons callback-url="/profile" />
         </section>
 
         <section v-else class="card">

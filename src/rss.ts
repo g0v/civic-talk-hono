@@ -1,3 +1,4 @@
+// 建立全站與單一議題的 RSS XML 內容。
 /**
  * RSS 2.0 產生器與 Cloudflare Cache API 快取層
  *

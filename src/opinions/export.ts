@@ -1,3 +1,4 @@
+// 將公開公民意見與投票轉成 pol.is 相容 CSV。
 export const POLIS_COMMENTS_HEADER = 'timestamp,datetime,comment-id,author-id,agrees,disagrees,moderated,comment-body'
 
 export interface OpinionExportInput {

@@ -1,3 +1,4 @@
+// 驗證建置來源的 Git 版本、工作樹狀態與 metadata。
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

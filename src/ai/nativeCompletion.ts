@@ -1,3 +1,4 @@
+// 驗證原生模型完成訊息的角色、停止原因與內容。
 export class NativeCompletionError extends Error {
   constructor(readonly code: 'generation_invalid_completion' | 'generation_incomplete_completion' | 'generation_refusal_or_invalid_message' | 'generation_invalid_json' | 'generation_invalid_schema') {
     super(code)

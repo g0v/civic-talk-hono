@@ -1,3 +1,4 @@
+// 提供 Cloudflare Worker 的證據 Workflow 執行入口。
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers'
 import { hasEvidenceBindings, withEvidenceSource, type EvidenceRuntimeBindings } from './env'
 import { runEvidenceWorkflow } from './runner'

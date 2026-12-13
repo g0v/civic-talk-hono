@@ -1,3 +1,4 @@
+// 定義證據流程的模型政策與可用範圍。
 import { PRICING_VERSION } from './pricing'
 
 // Selector不是不可變權重版本；provider未回報revision時不得補造。

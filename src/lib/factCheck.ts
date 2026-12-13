@@ -1,3 +1,4 @@
+// 處理素材的事實查核輸入、回應與採信條件。
 import { normalizeMaterialContent } from './materialContent'
 
 export type FactCheckStatus = 'completed' | 'partial' | 'blocked'

@@ -1,3 +1,4 @@
+// 註冊可嵌入的議題閱讀與綜整路由。
 import type { App } from '../api/types'
 import { defaultEmbedQuery, loadEmbedIssue, parseEmbedQuery } from '../lib/issueEmbed'
 import type { EmbedIssueData, EmbedQuery } from '../lib/issueEmbed'

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
-import AppFooter from '../components/AppFooter.vue'
-import FaqIllustration from '../components/FaqIllustration.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import FaqIllustratedDiagram from '../components/faq/FaqIllustratedDiagram.vue'
 import { faqs, faqIllustrations } from '../data/faq'
 import { useI18n } from '../l10n'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
@@ -176,7 +176,7 @@ onUnmounted(() => {
               </button>
             </h2>
             <div :id="`illustrated-answer-${index + 1}`" :hidden="!expanded.has(index)" role="region" :aria-labelledby="`illustrated-question-${index + 1}`" class="px-4 pb-6 sm:px-6">
-              <FaqIllustration v-if="expanded.has(index)" v-bind="question.illustration" />
+              <FaqIllustratedDiagram v-if="expanded.has(index)" v-bind="question.illustration" />
               <div class="markdown-content max-w-prose text-vt-fg-2 dark:[&_a]:text-vt-fg-1" v-html="question.answerHtml" />
               <div class="mt-6 flex flex-wrap gap-3">
                 <button type="button" class="btn-ghost min-h-11" @click="toggle(index, true)">{{ t('faq_illustrated_close') }}</button>

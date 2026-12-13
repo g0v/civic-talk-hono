@@ -1,3 +1,4 @@
+// 對帳證據來源狀態並處理撤下或清除。
 import type { EvidenceBindings } from './env'
 import { inspectSource, SOURCE_NAMESPACE } from './source'
 import { EvidenceStore, type Snapshot } from './store'

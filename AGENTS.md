@@ -1,105 +1,95 @@
 # 專案知識庫
 
-**更新時間：** 2026-11-14（本輪依 reducer 摘要更新）
-**Commit：** `8fb2ebb`
-**Branch：** `feat/positions-disagreement-guard`
+- **更新日期：** 2026-12-13
+- **分支：** `refactor/275-maintainability`
+- **分析基準：** PR #276 head `07ba122d`，已整合 `main`（`f550e6a`）；此為本機程式分析，非部署證據。
 
 ## 概覽
-Civic Talk 使用 Hono、Vue 3 SSR/hydration、Tailwind 與 Cloudflare Workers；正式站 civic.vtaiwan.tw，Worker `civic-talk`。每頁 `renderPage`、單一 client entry，無 vue-router／vue-i18n；全站 router 改動須另確認。
-先讀本檔不變量；程式任務必讀子指引 [程式領域指引](./src/AGENTS.md)，承接 Auth／隱私、UI、業務狀態與證據領域驗收；`src/` 評分 13，屬獨立程式領域。歷史完成紀錄不是當前部署或驗收證據。修改 `src/components/` 另讀 [共用元件指引](./src/components/AGENTS.md)。
+Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers；正式站 `civic.vtaiwan.tw`、Worker `civic-talk`。程式任務先讀全站規則與應用指引，再讀所涉子領域指引。
 
 ## 結構
-- `src/index.ts`：SSR／API／舊網址／ASSETS fallback；`src/worker.ts` 匯出 EvidenceWorkflow，使可由 Node 匯入的 index 不直接依賴 cloudflare:workers。
-- `src/ssr/`、`src/client/`：HTML 殼、安全狀態注入、唯一 hydration 註冊表。
-- `src/views/`、`src/components/`、`src/composables/`：頁面、共用 UI、登入／導覽。
+- `src/index.ts`：Hono 入口，掛 `/api/*` CSRF，處理 SSR、API、公開嵌入、相容路由與 `ASSETS` fallback；Node 可直接匯入。
+- `src/worker.ts`：匯出 `EvidenceWorkflow` 與 `OpinionSynthesisWorkflow`，不讓 `src/index.ts` 直接依賴 `cloudflare:workers`。
+- `src/ssr/`、`src/client/`、`src/embed/`：安全狀態注入與單一 hydration 註冊表；專用公開嵌入 SSR 不做 hydration。
+- `src/views/`、`src/components/`、`src/composables/`：頁面、共用 UI、登入／導覽。元件依功能分到 `about/`、`admin/`、`appeals/`、`faq/`、`home/`、`issue/`；全站版面放 `layout/`（`App`），跨功能元件放 `ui/`（`Ui`）。
 - `src/api/`、`src/db/`、`migrations/`：業務契約、集中 SQL／型別、ct_* schema。
-- `src/auth/`、`src/moderation/`、`src/ai/`：認證、審查申訴、私有證據生命週期。
-- `src/l10n/`、`src/styles/app.css`：三語 key／插值、共用 Tailwind token。
+- `src/auth/`、`src/moderation/`、`src/ai/`、`src/opinions/`：認證、審查申訴、私有證據與獨立的公民意見綜整。
+- `src/l10n/`、`src/styles/app.css`：五語字典與偏好；共用 Tailwind token、Foundation／Components／Overrides。
 
 ## 導覽
 | 任務 | 來源 | 注意 |
 | --- | --- | --- |
-| 程式領域契約 | [src/AGENTS.md](./src/AGENTS.md) | Auth／隱私／CSRF、UI、業務狀態、八個證據 API |
-| SSR／head／hydration | `src/ssr/render.ts`、`src/ssr/heads.ts`、`src/client/civic-entry.ts` | PageName／pages 同步，不另開 entry |
-| API／授權／SQL | `src/api/routes.ts`、`src/api/auth.ts`、`src/api/requireUser.ts`、`src/db/queries.ts` | 成功契約只相容擴充 |
-| 條款／模型／費率 | `src/legal/terms.ts`、`src/ai/` | 精確版本讀來源 |
+| 應用與業務 | [應用程式指引](./src/AGENTS.md) | Auth、公開投影、CSRF／私有快取、公開 iframe 契約、條款／投票／截止 |
+| 私有證據 | [私有證據指引](./src/ai/AGENTS.md) | 八個 API、同意／授權、模型協定、帳務、遷移與來源清除 |
+| 共用介面 | [共用元件指引](./src/components/AGENTS.md) | CSS（不加 SFC style）、IME／ND、DEV 私有摘要 |
+| 語系與偏好 | [在地化指引](./src/l10n/AGENTS.md) | zh-TW／en／ja／de／fr；以 `zh-TW.ts` 為鍵型別來源 |
+| 回歸與驗收 | [測試與驗收指引](./src/tests/AGENTS.md) | 安全回歸、隔離測試、真人與瀏覽器驗收 |
+| SSR／head／hydration | `src/ssr/render.ts`、`src/ssr/heads.ts`、`src/client/civic-entry.ts` | `renderPage`／`PageName`／`pages` 同步，不另開 client entry |
+| 條款／模型／費率 | `src/legal/terms.ts`、`src/ai/` | 精確版本讀來源；綜整另見 `src/opinions/synthesis*.ts` |
 | 工具／binding | `package.json`、lockfile、`wrangler.jsonc`、Vite configs | 不猜版本或指令 |
 | 開發／發布 | [README](./README.md)、[部署說明](./deploy_notes.md) | push 非 deploy |
 | 證據操作／品質 | [證據 API 手冊](./docs/evidence-api-review.md)、`Insight.md` | 範例不構成付費／維護授權 |
 | 依賴／授權 | [依賴安全](./docs/dependency-security.md)、[授權檢閱](./docs/licensing-review.md) | 保留 attribution |
-| 待驗／交接 | [目前交接](./TODO_AFTER_MERGE-183.md)、GitHub issues | 不構成遠端授權 |
 
 ## 程式地圖
-摘要盤點 `src/` 工作樹（含未追蹤檔，排除生成／依賴目錄及非一般檔）：155 檔、154 程式檔、17 後代目錄，程式比例 99.3548%，非 tracked-only。
-TypeScript AST 僅解析 120 個 `.ts`，未解析 SFC：4306 個具名宣告節點（含區域變數）、411 個帶 export 修飾的宣告（非匯出名稱數）。下表符號已由摘要核實；引用中心性與引用數未測，不填推估值。
+`src/` 工作樹盤點：280 個 `.ts`／`.vue`／`.css` 程式檔、27 個後代目錄（排除指引、依賴與衍生目錄）。引用數與中心性未量測。
 | 符號 | 類型 | 位置 | 引用數 | 角色 |
 | --- | --- | --- | --- | --- |
-| renderPage | 函式 | `src/ssr/render.ts` | 未測 | 每請求安全 SSR |
-| pages | 區域常數／註冊表 | `src/client/civic-entry.ts` | 未測 | 唯一 hydration 入口，非匯出 |
-| registerAuthRoutes | 函式 | `src/api/auth.ts` | 未測 | Auth 轉交與 admin HTTP 封鎖 |
-| withEvidenceSource | 函式 | `src/ai/env.ts` | 未測 | 證據來源範圍 |
-| WORKFLOW_CONTROL_POLICY | 常數 | `src/ai/workflowPolicy.ts` | 未測 | 禁付費自動重試 |
+| `renderPage` | 函式 | `src/ssr/render.ts` | 未測 | 每請求安全 SSR |
+| `registerApiRoutes` | 函式 | `src/api/routes.ts` | 未測 | 業務 API 註冊 |
+| `registerEmbedRoutes` | 函式 | `src/embed/routes.ts` | 未測 | 專用公開嵌入路由 |
+| `DISCUSSION_OPEN` | 常數 | `src/db/queries.ts` | 未測 | 討論開放條件 |
+| `WORKFLOW_CONTROL_POLICY` | 常數 | `src/ai/workflowPolicy.ts` | 未測 | 私有證據工作流程控制 |
+| `registerOpinionSynthesisRoute` | 函式 | `src/opinions/synthesis.ts` | 未測 | 公民意見綜整路由 |
 
 ## 專案慣例與全域不變量
-- 現行程式決定實作，使用者最新裁示決定需求／授權；文件衝突或破壞契約先釐清，不憑 issue 勾選、分支名、commit 訊息推定完成。
+- 現行程式決定實作，使用者最新裁示決定需求與授權；文件衝突或破壞契約先釐清，不以分支、commit、合併或歷史驗收推定已部署或已獲授權。
 - 識別字／技術詞英文，註解／文件／commit／溝通繁中；先讀模式，大型架構／新工具鏈先確認，不加入無關功能。
-- 業務 DDL／SQL／型別一律 `ct_*`；DB → vtaiwan-civic-talks 屬共用命名空間，migration 後查 sqlite_master，禁裸 issues 等撞名表。
-- migration 預設 --local，僅 DB；遠端 migration／建刪庫／正式寫入先明確授權。DB_AUTH 缺 migrations_dir 仍會套本站 ./migrations，禁止對 vtaiwan-auth migrations apply。
-- DB_AUTH 只能由 Better Auth 寫；正常認證生命週期（含 OAuth image）外僅已授權 ban/unban（admin plugin API＋管理員 session headers）與登入者 update-user handler。可參數化 SELECT 作授權／同名／冷卻判斷；禁原始 SQL 寫入、auth DDL、本站 migrations/auth/。schema／改名 triggers 唯一來源 sibling；user.role 只讀，升降權／會員列表／日誌留 sibling。
-- API 路徑／方法／成功 JSON／語意只相容擴充，破壞先同意；既有例外僅管理密碼／token 改角色、四種投稿與志願者 prompt 改需登入。禁恢復 ADMIN_PASSWORD、X-Admin-Token、checkAdmin()、POST /api/admin/login。
-- 生成與審查分離：一般生成維持 BYO token／prompt，伺服器不代打。四種投稿 OpenRouter openai/gpt-oss-safeguard-20b 審查僅基礎設施故障 fail-open，結構化記錯不誤判濫用；私有證據須明確同意、登入／停權守門、owner／admin 讀，缺 binding fail-closed，不自動發布或改 briefing／status。
-- FACT_CHECK_CORE 經登入守門後 Service Binding 轉送私有核心，不是生成；禁前端 key／HMAC、轉送 session cookie。證據來源 SOURCE_DB ?? DB 僅讀，保存至業務 DB。
+- 業務 DDL／SQL／型別一律 `ct_*`；`DB` 指向共用命名空間 `vtaiwan-civic-talks`，禁裸 `issues` 等撞名表；migration 後查 `sqlite_master`。
+- migration 預設 `--local`，僅 `DB`；遠端 migration、建刪庫、正式寫入各須明確授權。`DB_AUTH` 缺 `migrations_dir` 仍會套本站 `./migrations`，禁止對 `vtaiwan-auth` 執行 `migrations apply`。
+- `DB_AUTH` 只能由 Better Auth 寫：正常認證生命週期（含 OAuth image）外，僅已授權的 ban/unban（admin plugin API＋管理員 session headers）與登入者的 update-user handler。只准參數化 `SELECT` 作授權／同名／冷卻判斷；禁原始 SQL 寫入、Auth DDL、本站 `migrations/auth/`。schema／改名 triggers 唯一來源為 `../vTaiwan-hono`，會員管理留在該站。
+- API 路徑、方法、成功 JSON 與語意只相容擴充，破壞性變更須先同意。歷史已核准的例外：管理密碼／token 改角色授權、四種投稿與志願者 prompt 改需登入；禁恢復 `ADMIN_PASSWORD`、`X-Admin-Token`、`checkAdmin()`、`POST /api/admin/login`。
+- 生成與審查分離：一般生成維持 BYO token／prompt，伺服器不代打；私有證據與公民意見綜整的 API、工作流程與遷移不可互換。
+- `FACT_CHECK_CORE` 經登入守門後以 Service Binding 轉送私有核心，不是生成；禁前端 key／HMAC 或轉送 session cookie。證據來源 `SOURCE_DB ?? DB` 僅讀，結果保存至業務 `DB`。
 - SSR setup／模組／工廠不得碰未守衛瀏覽器 API 或共享可變請求狀態；每請求新 app，瀏覽器操作 client-only／onMounted。從 Cookie 解析 session 合法。
-- 同資料同 View；role／tab／step／action query 雙向同步，重整／前進／返回還原。首頁 ?action=click_issue_card&issue=<id> 留 Home 預覽，按「進入」才去議題頁。
-- 憑證／機密／cookie／私人正文禁進 git／commit 訊息／log；.dev.vars 留本機，新設定同步 .dev.vars.example 假值。#210 授權瀏覽器 data 排查例外依子指引，不送伺服器 log／公開紀錄。
-- 不手改 dist/、public/js/*.js、public/styles.css、notices／manifest、worker-configuration.d.ts；改來源再生成。
-- 不擅自 commit／push／deploy；明確授權無人看管長程任務才可 feature branch 對已驗子步驟 checkpoint commit，仍不可直接 commit main／push／deploy。
-- 新貢獻 AGPL-3.0-only，非 or-later；保留 LICENSE-MIT、NOTICE、歷史 attribution、第三方各自授權，不造許可。v0.2.0 指合併後 merge commit，不推定 tag 已建，MIT baseline tag／SHA 不移。
+- 憑證／機密／cookie／私人正文禁進 Git、commit 訊息或 log；`.dev.vars` 留本機，新設定以假值同步 `.dev.vars.example`。獲授權的 DEV 私有瀏覽器排查不送伺服器 log／公開紀錄，也不是保存證明。
+- 不手改 `dist/`、`public/js/*.js`、`public/styles.css`、notices／manifest、`worker-configuration.d.ts`；改來源再生成。
+- commit、push、deploy 各自授權；僅明確授權無人看管的長程任務，才可在 feature branch 為已驗子步驟作 checkpoint commit，仍不得直接 commit `main`、push 或 deploy。
+- 新貢獻採 `AGPL-3.0-only`，不是 `or-later`；保留 `LICENSE-MIT`、`NOTICE`、歷史 attribution、第三方原授權與公開發布歷史。不得杜撰許可、移動 MIT baseline tag／SHA。歷史版本 `v0.2.0` 指合併後的 merge commit，不代表 tag 已建。
 
 ## 禁止模式與相容網址
-- ../civic-talk 僅作功能／內容相容來源；接口已在本站 Worker，不呼叫舊 Pages Functions，不搬舊部署腳本或大段 CSS。
-- Better Auth 必須對齊 ../vTaiwan-hono 現行 src/server/lib/createAuth.ts、authorization.ts、migrations/auth/；一般慣例僅參考，不引入 LemmaScript／Dafny、會員管理、step-up 工具鏈。
-- 舊網址只增不刪，維持 301／302：/index.html → /；/issue.html?id=<n> → /issues/<n>；/contribute.html?id=<n> → /contribute/<n>；/about.html → /about；/admin.html → /admin。
-- 子指引的 Auth HTTP 整段封鎖、公開 SQL 投影、全域 CSRF／私有快取、禁止 SFC style、IME／ND 素材、投票遮蔽、模型引用／費用／清除守門均須遵守，不能從 UI／文件／測試推定解除。
+- `../civic-talk` 僅作功能／內容相容來源；不呼叫舊 Pages Functions，不搬舊部署腳本或大段 CSS。
+- Better Auth 對齊 `../vTaiwan-hono` 的 `src/server/lib/createAuth.ts`、`src/server/lib/authorization.ts` 與 `migrations/auth/`；不引入 LemmaScript／Dafny、會員管理或 step-up 工具鏈。
+- 舊網址只增不刪，維持 301／302：`/index.html` → `/`；`/issue.html?id=<n>` → `/issues/<n>`；`/contribute.html?id=<n>` → `/contribute/<n>`；`/about.html` → `/about`；`/admin.html` → `/admin`。
 
 ## 特有行為
-- SSR／client 初始 zh-TW、citizen、Markdown 編輯分頁；偏好 hydration 後載入，三語 key／插值一致；URL／輪播／無障礙／Markdown 細節見子指引。
-- #210 整個一鍵彙整元件僅 import.meta.env.DEV 掛載（含 dev:remote）；production 不查狀態／輪詢／debug，不只 CSS 隱藏、不按 MODE 判斷；後端開關不變，舊 BYO 保留，報告排版屬 #166。
-- 有效證據建立／GET／修訂可對帳、恢復 queued，deleted 可清 payload；非純唯讀。正式登入呼叫、新付費、queued 恢復、有效 maintenance 須核對來源／帳號角色與個別授權；退場 profiles／CLI／cookie 匯出工具／fixtures 不恢復。
-- 不付費重跑成功實驗、不自動重試／修格式／fallback；無 TTL，unknown 預留不退款且跨日不釋放，不重建 quota。保留原始 0017 SQL／ledger、私有 .wrangler、核准公開結果；來源 fence／停權／去重／tombstone 不繞過，細節見子指引。
+- 無 vue-router／vue-i18n；全站 router 改動須先確認。同資料同 View；`role`／`tab`／`step`／`action` 與 query 雙向同步，重整／前進／返回還原。首頁 `?action=click_issue_card&issue=<id>` 留在 Home 預覽，按「進入」才去議題頁。
+- SSR／client 初始為 `zh-TW`、`citizen`、Markdown 編輯分頁，偏好在 hydration 後載入。正式版不掛 `src/components/issue/IssueEvidenceSummary.vue`，不能以 CSS 隱藏替代，也不能把 DEV 開關當作遠端操作授權。
+- 私有證據的建立、GET、修訂可能對帳或恢復 `queued`，`deleted` 可清 payload，不能當作純唯讀。正式登入呼叫、新付費、恢復 `queued`、有效維護各須核對來源／帳號角色並取得個別授權。不得付費重跑成功實驗，亦不得恢復退場的 profiles／CLI／cookie 匯出工具／fixtures；帳務與清除的守門規則見私有證據指引。
 
 ## 本機指令與驗證
-套件管理 npm、開發 Vite+ vp，不換 pnpm／yarn／bun；依 package.json devEngines／lockfile 安裝。
+套件管理用 npm、開發用 Vite+ `vp`；依 `package.json` 的 `devEngines` 與 lockfile 安裝，不換 pnpm／yarn／bun。
 | 指令 | 行為與界線 |
 | --- | --- |
-| vp run dev | 完整 build 後 HMR；本機業務 DB、Auth 停用，保護寫入仍需登入；不建 auth 表／假使用者 |
-| vp run dev:remote | 完整 build 後真實遠端 bindings／Auth／AI，可寫入付費，非 sandbox |
-| vp run css:watch | 另終端；一般 dev 不自動 watch CSS |
-| vp check --no-fmt --no-lint；vp test；vp run build | 型別、完整測試、CSS→client→server＋notices；程式交付須全綠 |
-| vp preview；vp exec wrangler types | 前者只預覽既有產物；binding 變更由後者生成型別 |
-| vp check；vp fmt | 依任務授權全檢查／格式化，不重排他人改動 |
-| vp run deploy | build＋實際產物／匿名公開來源查核＋部署，須另授權 |
-- lock 改動以 node scripts/licensing-dependencies.mjs 重產授權 TSV、加 --check 核對，同步檢閱統計／notices；遵循依賴安全文件，CI 不重產掩蓋差異。
-- 文件僅核指令／引用／契約；程式須 typecheck、完整測試、build 與行為驗收，未跑不稱通過、紅燈不 commit，驗證不越過當次遠端界線。
-- 新 bug 補可重現回歸；安全／隱私／狀態／排序／限制／併發補 src/tests/、import vite-plus/test；純樣式文案不鎖無關實作字串，三語翻譯仍人工核對。
-- API／DB 驗 CRUD、狀態、400/401/403/404、隱私／CSRF；路由驗新舊 URL；migration 先 local 查前綴。UI 真實瀏覽器驗三語、桌機／手機、淺／深色、互動／hover／focus／disabled、hydration、IME／trim／SSR／URL 回歸；未驗明說，不以編譯取代。
-- Auth 真人／遠端驗收先授權，再驗兩 OAuth、linking、登出、me、401/403、admin HTTP 404，唯讀查 auth sqlite_master 無新增表；不重跑已確認結果冒充本輪證據。
+| `vp run dev` | 完整 build 後 HMR；本機業務 DB、Auth 停用，受保護寫入仍需登入；不建 Auth 表或假使用者 |
+| `vp run dev:remote` | 完整 build 後使用真實遠端 bindings／Auth／AI，可寫入、可付費，非 sandbox |
+| `vp run css:watch` | 另開終端；一般 dev 不自動 watch CSS |
+| `vp check --no-fmt --no-lint`、`vp test`、`vp run build` | 型別、完整測試、CSS → client → server ＋ notices；程式交付須全綠 |
+| `vp preview`、`vp exec wrangler types` | 前者只預覽既有產物；binding 變更由後者生成型別 |
+| `vp check`、`vp fmt` | 依任務授權全檢查／格式化，不重排他人改動 |
+| `vp run deploy` | build、實際產物與匿名公開來源查核後部署，須另授權 |
+- lockfile 改動以 `node scripts/licensing-dependencies.mjs` 重產授權 TSV，再加 `--check` 核對，同步檢閱統計／notices；遵循依賴安全文件，CI 不重產以掩蓋差異。
+- 文件只核指令、引用與契約；程式另須行為驗收，新 bug 補可重現的回歸。UI 以真實瀏覽器驗五語、桌機／手機、淺／深色與受影響的互動；詳見測試指引。不以編譯取代行為驗收，不在檢查失敗時 commit，未驗明說。
+- 真人 Auth 或遠端驗收先獲授權；舊登入、匿名 smoke、migration 或本機／專用環境結果不能替代本輪的隱私、角色與正式站驗收證據。
 
 ## 發布與產物注意事項
-- footer 固定實際建置 commit；metadata 自動生成，不手填 SHA／連移動分支／沿用產物。commit／merge／squash／rebase 或文件 commit 改 HEAD 後皆從乾淨 checkout 重建。
-- 遠端先範圍授權、wrangler whoami 核帳號，明確 --config wrangler.jsonc 與 vtaiwan-civic-talks；不寫死 account_id、保留 nodejs_compat，不猜網域綁定或改 Worker 名稱。
-- wrangler d1 migrations list --remote 會初始化 ledger，非嚴格唯讀；先 SELECT sqlite_master 確認 d1_migrations，再 SELECT id/name/applied_at 比本機檔名；缺表停、不初始化。migration 先於依賴欄位部署，不從本機推定遠端已套。
-- 檢查完成且獲授權才 commit／push 公開 repo，Conventional Commits＋繁中；只用 vp run deploy，不直接 Wrangler 上傳，dry-run 僅預檢。dev/build 會改 redirected 目標，push 非 deploy。
-- scripts/source-metadata.mjs 產生固定 metadata；scripts/check-published-source.mjs 核 redirected config 實際 Worker／client／資產 metadata／hash，再匿名確認 SHA 屬指定公開 repo 發布分支歷史。
-- fork 用自有公開 origin，必要時 CIVIC_SOURCE_REPOSITORY／CIVIC_SOURCE_BRANCH；預設 main，必須精確 refs/heads/<branch> 可解析，禁 SHA／純十六進位名／tag／完整 ref／owner:ref。
-- 匿名固定 SHA compare 驗 base 與 identical／ahead，不用分頁 commits 猜 head／fork-network 可讀替代；限流／失敗停，不用 token 繞過。
-- dirty／無 Git 顯示未發布，不填舊 SHA；僅生成輸出可排除 dirty，實際 CSS／補充授權／來源仍須提交。保留公開發布歷史／release tags，不改建置產物。
-- notices 為啟動前 production build 快照，不隨 HMR 重算；imports／套件改後重啟，UTF-8／client／Worker／manifest hashes 一致；所有 Cloudflare environments 建完後才加 Worker notices 至實際 ASSETS，避免 fallback 蓋掉。
-- 部署後匿名查 footer archive／LICENSE 同 SHA、Worker/client 一致、兩份 notices 可讀；artifactSha256 是目錄摘要，算法見 scripts/build-artifacts.mjs，非單一 JS hash。
-
-## 待驗與授權界線
-- 已回報正式 Google／GitHub 登入、admin、同 email linking；#9 四種投稿作者快照／管理完整投影未逐項實證，登入成功不替代隱私驗收。
-- 投票／撤回／伺服器分布遮蔽／CSV 正式部署與 smoke 依部署文件及當次回報核對，舊 migration 紀錄非驗收。
-- 證據已有真實品質實驗、正式六匿名 401／跨站簡單 POST 403、me super-admin／未停權回報；consent:false 預期 400/invalid_request、登入建立／快取／輪詢／修訂／衝突、一般使用者／non-owner／non-admin、有效 reconcile／erase 均尚未正式驗。本機／專用環境清理不等於正式驗收。
-- #166 承接 UI／一般 API／費用，#201 承接維護／來源清除／unknown／tombstone，不再當已授權清理前置；新的真人／付費／維護操作各自同意。
-- 最近僅回報 push 上輪清理，未回報 deploy，HEAD 非正式版本證據；0018 migration 仍須遠端授權，不推定已套。最新看 TODO_AFTER_MERGE-183.md，不自行恢復 queued／重跑成功實驗／遠端 migration／commit／push／deploy。
+- 遠端操作先獲範圍授權，以 `wrangler whoami` 核帳號，明確指定 `--config wrangler.jsonc` 與業務 DB `vtaiwan-civic-talks`；不寫死 `account_id`，保留 `nodejs_compat`，不猜網域綁定或改 Worker 名稱。
+- `wrangler d1 migrations list --remote` 可能初始化 ledger，不當作唯讀。先查 `sqlite_master` 確認 `d1_migrations`，再查 `id`／`name`／`applied_at` 比對本機檔名；缺表即停、不初始化。先套 schema，再部署依賴它的程式；不從本機推定遠端已套。
+- 通過檢查且取得個別授權才 commit／push；採 Conventional Commits＋繁中。只用 `vp run deploy` 部署，不直接用 Wrangler 上傳；dry-run 僅預檢，dev/build 會改 redirected 目標，push 不等於 deploy。
+- footer 固定實際建置 commit；`scripts/source-metadata.mjs` 自動產生 metadata，不手填 SHA、不連移動分支。HEAD 變更（含文件 commit）後從乾淨 checkout 重建，不沿用產物。
+- dirty 或無 Git 時顯示未發布，不填舊 SHA；只有生成輸出可排除 dirty 判定，實際 CSS、補充授權與來源仍須提交。
+- `scripts/check-published-source.mjs` 依 redirected config 核對實際 Worker／client／資產 metadata 與 hashes，再匿名驗證固定 SHA 屬於指定公開發布分支的歷史。
+- fork 用自有公開 origin，必要時設 `CIVIC_SOURCE_REPOSITORY`／`CIVIC_SOURCE_BRANCH`；預設發布分支為 `main`，須能解析精確的 `refs/heads/<branch>`，不接受 SHA、純十六進位名、tag、完整 ref 或 `owner:ref`。
+- 匿名固定 SHA compare 驗 base 與 `identical`／`ahead`；不靠分頁 commits 猜 head，也不以 fork-network 可讀替代。限流或失敗即停，不用 token 繞過。
+- notices 是啟動前的 production build 快照，不隨 HMR 重算，imports／套件變更後須重啟。`scripts/bundle-notices.mjs` 管 bundle notices；`scripts/build.mjs` 等全數 Cloudflare environments 建完才補 Worker notices 至實際 `ASSETS`，避免被 fallback 蓋掉；保持 UTF-8 與 client／Worker／manifest hashes 一致。
+- 部署後匿名確認 footer 的 archive／LICENSE 指向同一 SHA、Worker／client 一致、兩份 notices 可讀。`artifactSha256` 是目錄摘要（見 `scripts/build-artifacts.mjs`），不是單一 JS hash。

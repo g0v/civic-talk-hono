@@ -1,3 +1,4 @@
+// 驗證私有摘要讀取權限及公開投影不洩漏摘要。
 import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'

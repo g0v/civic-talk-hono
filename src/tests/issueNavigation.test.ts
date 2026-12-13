@@ -1,3 +1,4 @@
+// 驗證議題分頁、瀏覽模式與網址狀態的往返。
 import { describe, expect, it } from 'vite-plus/test'
 import {
   parseIssueBriefingSlide,

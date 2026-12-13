@@ -1,3 +1,4 @@
+// 驗證投稿寫入、版本更新及資料狀態的競態處理。
 import { describe, expect, it } from 'vite-plus/test'
 import { createAbuseReport, createBriefing } from '../db/queries'
 

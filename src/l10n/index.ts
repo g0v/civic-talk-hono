@@ -1,3 +1,4 @@
+// 統一語系鍵、翻譯插值、語言選擇與偏好同步。
 import { inject, ref, type App, type InjectionKey, type Ref } from 'vue'
 import { messages as zhTW } from './zh-TW'
 import { messages as en } from './en'
@@ -64,7 +65,7 @@ export function persistLocale(locale: Locale): void {
   }
 }
 
-/** 與 src/ssr/render.ts 的 `<html lang="zh-Hant">` 對齊；只在瀏覽器端執行（不變量 3） */
+/** 與 src/ssr/render.ts 的 `<html lang="zh-Hant">` 對齊；只在瀏覽器端執行 */
 export function syncDocumentLang(locale: Locale): void {
   if (typeof window === 'undefined') return
   document.documentElement.lang = locale === 'zh-TW' ? 'zh-Hant' : locale

@@ -1,3 +1,4 @@
+// 執行投稿安全審查、驗證模型回應並區分基礎設施故障。
 import type { ModerationPolicyCode, ModerationSubmissionType } from '../db/queries'
 
 const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'

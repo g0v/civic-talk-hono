@@ -1,3 +1,4 @@
+// 驗證結案變更的權限、資料與競態處理。
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { Hono } from 'hono'

@@ -1,7 +1,8 @@
+// 驗證送出防重入及請求結束後的狀態復原。
 import { describe, it, expect } from 'vite-plus/test'
 import { useSubmitGuard } from '../composables/useSubmitGuard'
 
-// #97：送出鈕按下後到實際送出之間有時間差，重複點擊不得變成重複送出。
+// 送出鈕按下後到實際送出之間有時間差，重複點擊不得變成重複送出。
 // 這裡守住防重入的核心契約（按鈕的 disabled 與「資料處理中」文案只是第二層）。
 describe('useSubmitGuard', () => {
   it('請求進行中的重複呼叫只會送出一次', async () => {

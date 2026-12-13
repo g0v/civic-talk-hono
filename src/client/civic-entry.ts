@@ -1,3 +1,4 @@
+// 依 SSR 初始資料選取頁面並啟動 Vue hydration。
 import { createSSRApp, type Component } from 'vue'
 import { provideI18n } from '../l10n'
 import HomeView from '../views/Home.vue'

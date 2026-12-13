@@ -1,3 +1,4 @@
+// 在議題表單與瀏覽器草稿間同步資料。
 import { readonly, ref, watch } from 'vue'
 import { emptyIssueDraft, issueDraftKey, readIssueDraft, saveIssueDraft } from '../client/issueDraft'
 

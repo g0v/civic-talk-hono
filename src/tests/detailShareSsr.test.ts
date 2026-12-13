@@ -1,3 +1,4 @@
+// 驗證素材與意見詳情的 SSR 分享資訊。
 import { readFileSync } from 'node:fs'
 import { compileFunction } from 'node:vm'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'

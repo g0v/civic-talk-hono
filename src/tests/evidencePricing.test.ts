@@ -1,3 +1,4 @@
+// 驗證證據模型用量、成本預估與預留計算。
 import { describe, expect, it } from 'vite-plus/test'
 import { actualCallCost, estimateCall, requestProvenance } from '../ai/pricing'
 

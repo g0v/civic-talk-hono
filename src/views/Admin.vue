@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import AppHeader from '../components/AppHeader.vue'
-import AppFooter from '../components/AppFooter.vue'
-import SignInButtons from '../components/SignInButtons.vue'
-import StatusBadge from '../components/StatusBadge.vue'
-import IssueDeadlineInput from '../components/IssueDeadlineInput.vue'
-import Toast from '../components/Toast.vue'
-import { formatDate, useI18n } from '../l10n'
+import AdminFeedbackTab from '../components/admin/AdminFeedbackTab.vue'
+import AdminIssuesTab from '../components/admin/AdminIssuesTab.vue'
+import AdminMaterialsTab from '../components/admin/AdminMaterialsTab.vue'
+import AdminModerationTab from '../components/admin/AdminModerationTab.vue'
+import AdminOpinionsTab from '../components/admin/AdminOpinionsTab.vue'
+import AdminReportsTab from '../components/admin/AdminReportsTab.vue'
+import AppHeader from '../components/layout/AppHeader.vue'
+import AppFooter from '../components/layout/AppFooter.vue'
+import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
+import UiIssueDeadlineInput from '../components/ui/UiIssueDeadlineInput.vue'
+import UiToast from '../components/ui/UiToast.vue'
+import { useI18n } from '../l10n'
 import type { MessageKey } from '../l10n/zh-TW'
 import { useAuth } from '../composables/useAuth'
 import { useDiscussionToday } from '../composables/useDiscussionToday'
@@ -18,7 +23,7 @@ import type { AbuseReport, BriefingWithAuthor, Feedback, IssueListItemWithAuthor
 
 type AdminTab = 'issues' | 'materials' | 'opinions' | 'reports' | 'moderation' | 'feedback'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const discussionToday = useDiscussionToday()
 const toast = ref<{ show: (msg: string) => void } | null>(null)
 
@@ -36,10 +41,11 @@ const adminView = computed<'loading' | 'anonymous' | 'forbidden' | 'admin'>(() =
   if (authState.value === 'anonymous' || !session.value) return 'anonymous'
   return isAdminSession(session.value) ? 'admin' : 'forbidden'
 })
+const isSuperAdmin = computed(() => session.value?.role === 'super-admin')
 const duplicateNameRequiresEmail = computed(() => session.value?.hasDuplicateDisplayName === true)
 const activeTab = ref<AdminTab>('feedback')
 const stats = ref({ issues: 0, materials: 0, opinions: 0, briefings: 0 })
-// 管理端讀到的議題／素材／意見都含建立者或投稿者（#9）；一般讀取者拿到的是公開形狀
+// 管理端讀取完整作者快照；一般讀取者只取得公開投影。
 const issues = ref<IssueListItemWithAuthor[]>([])
 const materials = ref<MaterialWithAuthor[]>([])
 const opinions = ref<OpinionWithAuthor[]>([])
@@ -51,10 +57,8 @@ const feedbackError = ref(false)
 const feedbackLoaded = ref(false)
 const matIssueId = ref<number | ''>('')
 const opIssueId = ref<number | ''>('')
-const issueSearch = ref('')
 const materialSearch = ref('')
 const opinionSearch = ref('')
-const reportSearch = ref('')
 
 const modalEdit = ref(false)
 const modalNew = ref(false)
@@ -72,14 +76,14 @@ const formTitle = ref('')
 const formDesc = ref('')
 const formTags = ref('')
 const formDeadline = ref('')
-const newDeadlineInput = ref<InstanceType<typeof IssueDeadlineInput> | null>(null)
+const newDeadlineInput = ref<InstanceType<typeof UiIssueDeadlineInput> | null>(null)
 const creatingIssue = ref(false)
 const deadlineIssue = ref<IssueListItemWithAuthor | null>(null)
 const deadlineDate = ref('')
 const deadlinePending = ref(false)
 const deadlineError = ref('')
 const deadlineDialog = ref<HTMLDialogElement | null>(null)
-const deadlineInput = ref<InstanceType<typeof IssueDeadlineInput> | null>(null)
+const deadlineInput = ref<InstanceType<typeof UiIssueDeadlineInput> | null>(null)
 const formStatus = ref<IssueStatus>('collecting')
 const formTermsAgreed = ref(false)
 const formShowEmailConfirmed = ref(false)
@@ -206,12 +210,6 @@ async function fetchLiveUser(userId: string) {
   } else {
     liveUserCache.value = { ...liveUserCache.value, [userId]: 'not_found' }
   }
-}
-
-/** 從快取中取回已確認的 LiveUserEntry；若仍在 loading / not_found / 未查詢，回 null。 */
-function liveUser(userId: string): LiveUserEntry | null {
-  const v = liveUserCache.value[userId]
-  return v && typeof v === 'object' ? v : null
 }
 
 async function confirmModerationMutation(reportId: number | null, messages: { confirm: MessageKey; failed: MessageKey }): Promise<boolean> {
@@ -555,33 +553,6 @@ async function deleteOpinion(opinion: OpinionWithAuthor) {
   await loadStats()
 }
 
-const ABUSE_REASON_LABELS: Record<string, MessageKey> = {
-  spam: 'report_reason_spam',
-  hate_speech: 'report_reason_hate_speech',
-  defamation: 'report_reason_defamation',
-  misinformation: 'report_reason_misinformation',
-  other: 'report_reason_other',
-  broken_link: 'report_reason_broken_link',
-}
-const REVIEW_STATUS_LABELS: Record<string, MessageKey> = {
-  pending: 'adm_rpt_status_pending',
-  resolved_false: 'adm_rpt_status_resolved_false',
-  resolved_abuse: 'adm_rpt_status_resolved_abuse',
-  resolved_broken: 'adm_rpt_status_resolved_broken',
-}
-const MODERATION_POLICY_LABELS: Record<string, MessageKey> = {
-  spam: 'adm_mod_policy_spam',
-  sexual_content: 'adm_mod_policy_sexual_content',
-  hate_speech: 'adm_mod_policy_hate_speech',
-  defamation: 'adm_mod_policy_defamation',
-  misinformation: 'adm_mod_policy_misinformation',
-  illegal: 'adm_mod_policy_illegal',
-}
-const APPEAL_STATUS_LABELS: Record<string, MessageKey> = {
-  pending: 'adm_mod_appeal_pending',
-  upheld: 'adm_mod_appeal_upheld',
-  overturned: 'adm_mod_appeal_overturned',
-}
 const tabs = computed(() => [
   { id: 'feedback' as const, label: t('feedback_title') },
   { id: 'reports' as const, label: t('adm_tab_reports') },
@@ -618,86 +589,6 @@ async function onTabChange(id: AdminTab) {
   window.history.pushState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`)
   await activateTab(id)
 }
-
-const filteredIssues = computed(() => {
-  if (!issueSearch.value.trim()) return issues.value
-  const q = issueSearch.value.toLowerCase()
-  return issues.value.filter(i => (i.title?.toLowerCase().includes(q) ?? false) || (i.description?.toLowerCase().includes(q) ?? false) || (i.author_name?.toLowerCase().includes(q) ?? false))
-})
-
-const filteredMaterials = computed(() => {
-  if (!materialSearch.value.trim()) return materials.value
-  const q = materialSearch.value.toLowerCase()
-  return materials.value.filter(
-    m =>
-      (m.source_name?.toLowerCase().includes(q) ?? false) ||
-      (m.source_url?.toLowerCase().includes(q) ?? false) ||
-      (m.content?.toLowerCase().includes(q) ?? false) ||
-      (m.author_name?.toLowerCase().includes(q) ?? false)
-  )
-})
-
-const filteredOpinions = computed(() => {
-  if (!opinionSearch.value.trim()) return opinions.value
-  const q = opinionSearch.value.toLowerCase()
-  return opinions.value.filter(o => (o.summary?.toLowerCase().includes(q) ?? false) || (o.author_name?.toLowerCase().includes(q) ?? false))
-})
-
-const filteredReports = computed(() => {
-  if (!reportSearch.value.trim()) return abuseReports.value
-  const q = reportSearch.value.toLowerCase()
-  return abuseReports.value.filter(
-    r =>
-      (r.reporter_name?.toLowerCase().includes(q) ?? false) ||
-      r.reporter_email.toLowerCase().includes(q) ||
-      r.reason.toLowerCase().includes(q) ||
-      t(ABUSE_REASON_LABELS[r.reason] ?? 'report_reason_other')
-        .toLowerCase()
-        .includes(q) ||
-      (r.description?.toLowerCase().includes(q) ?? false)
-  )
-})
-
-/**
- * 這裡刻意使用「內容快照」，而不是回查並複製完整的 ct_* 業務資料：
- * AI 複核與申訴需要看到模型判定當下實際收到的投稿欄位，不能讓內容後續被編輯、
- * 解除隱藏或刪除後改變審核依據。快照也讓 issue／material／opinion／briefing
- * 共用同一種稽核格式，且不額外複製作者資料、同意紀錄與狀態等非審查必要資訊。
- * AI 審查快照是 JSON；舊資料或帳號停權申訴則不保證是 JSON。
- */
-function parseSnapshot(snapshotJSON: string): Record<string, unknown> | null {
-  try {
-    const parsed = JSON.parse(snapshotJSON) as unknown
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null
-  } catch {
-    return null
-  }
-}
-
-function snapshotSummary(snapshotJSON: string): string {
-  const summary = parseSnapshot(snapshotJSON)?.summary
-  return typeof summary === 'string' && summary.trim() ? summary : snapshotJSON
-}
-
-const FEEDBACK_CATEGORY_LABELS: Record<Feedback['category'], MessageKey> = {
-  bug: 'feedback_category_bug',
-  usability: 'feedback_category_usability',
-  suggestion: 'feedback_category_suggestion',
-}
-
-function isSafeFeedbackPagePath(pagePath: string): boolean {
-  if (typeof pagePath !== 'string' || !pagePath.startsWith('/') || pagePath.startsWith('//') || /[\\#]/.test(pagePath)) return false
-  for (const char of pagePath) {
-    const code = char.charCodeAt(0)
-    if (code <= 0x1f || code === 0x7f) return false
-  }
-  try {
-    const url = new URL(pagePath, 'https://civic-talk.invalid')
-    return url.origin === 'https://civic-talk.invalid' && !url.hash
-  } catch {
-    return false
-  }
-}
 </script>
 
 <template>
@@ -719,7 +610,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
           <div class="card">
             <h1 class="mt-0 mb-2 font-serif text-2xl">{{ t('adm_login_title') }}</h1>
             <p class="mb-4 text-muted">{{ t('adm_login_desc') }}</p>
-            <SignInButtons callback-url="/admin" />
+            <UiSignInButtons callback-url="/admin" />
             <p v-if="authFailed" class="mt-3 mb-0 text-sm text-red">{{ t('login_err') }}</p>
             <p class="mt-4 mb-0 text-sm text-muted">{{ t('adm_login_hint') }}</p>
           </div>
@@ -781,423 +672,46 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
             </button>
           </div>
 
-          <!-- AI moderation and appeals -->
-          <section v-show="activeTab === 'moderation'">
-            <h2 class="mt-0 mb-4 font-serif text-xl">{{ t('adm_mod_title') }}</h2>
-
-            <div>
-              <h3 class="mb-3 font-serif text-lg">{{ t('adm_mod_appeals_title') }}</h3>
-              <div v-if="!moderationAppeals.length" class="empty">{{ t('adm_mod_empty_appeals') }}</div>
-              <div v-else class="space-y-3">
-                <article v-for="appeal in moderationAppeals" :key="appeal.id" class="card">
-                  <div class="mb-2 flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <strong>{{ appeal.user_name || t('adm_author_unknown') }}</strong>
-                      <span class="ml-2 text-sm text-muted">{{ appeal.user_email }}</span>
-                    </div>
-                    <span class="text-sm" :class="appeal.status === 'pending' ? 'text-amber' : appeal.status === 'overturned' ? 'text-teal' : 'text-muted'">
-                      {{ t(APPEAL_STATUS_LABELS[appeal.status] ?? 'adm_mod_appeal_pending') }}
-                    </span>
-                  </div>
-                  <p class="mb-2 text-sm text-muted">
-                    {{ appeal.appeal_type === 'account_ban' ? t('adm_mod_type_account_ban') : t('adm_mod_type_rejected') }}
-                    · {{ formatDate(appeal.created_at, locale) }}
-                  </p>
-                  <div v-if="appeal.content_snapshot" class="mb-2">
-                    <strong class="text-sm">{{ t('adm_mod_th_content') }}</strong>
-                    <pre class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-xs">{{ snapshotSummary(appeal.content_snapshot) }}</pre>
-                  </div>
-                  <div class="mb-2">
-                    <strong class="text-sm">{{ t('adm_mod_th_message') }}</strong>
-                    <p class="mt-1 whitespace-pre-wrap text-sm">{{ appeal.message }}</p>
-                  </div>
-                  <div v-if="appeal.status === 'pending'" class="flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-ghost btn-sm" @click="resolveAppeal(appeal, 'uphold')">
-                      {{ t('adm_mod_btn_uphold') }}
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-sm text-teal"
-                      :disabled="appeal.appeal_type === 'account_ban' && session?.role !== 'super-admin'"
-                      :title="appeal.appeal_type === 'account_ban' && session?.role !== 'super-admin' ? t('adm_mod_need_super_admin') : undefined"
-                      @click="resolveAppeal(appeal, 'overturn')"
-                    >
-                      {{ t('adm_mod_btn_overturn') }}
-                    </button>
-                  </div>
-                </article>
-              </div>
-            </div>
-          </section>
-
-          <section v-show="activeTab === 'issues'">
-            <div class="mb-4 flex items-center justify-between">
-              <h2 class="m-0 font-serif text-xl">{{ t('adm_issues_title') }}</h2>
-              <button type="button" class="btn btn-primary btn-sm" @click="openNew">
-                {{ t('adm_new_issue_btn') }}
-              </button>
-            </div>
-            <div class="mb-3">
-              <input
-                v-model="issueSearch"
-                type="search"
-                class="w-full max-w-sm rounded border border-border px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-red"
-                :placeholder="t('adm_search_ph')"
-              />
-            </div>
-            <div class="overflow-x-auto rounded-lg border border-border">
-              <table class="w-full border-collapse text-sm">
-                <thead class="bg-gray-100 dark:bg-gray-800">
-                  <tr>
-                    <th class="px-3 py-2 text-left">{{ t('adm_th_id') }}</th>
-                    <th class="px-3 py-2 text-left">{{ t('adm_th_title') }}</th>
-                    <th class="px-3 py-2 text-left">{{ t('adm_th_status') }}</th>
-                    <th class="px-3 py-2 text-left">{{ t('deadline_label') }}</th>
-                    <th class="px-3 py-2 text-left">{{ t('adm_th_materials') }}</th>
-                    <th class="px-3 py-2 text-left">{{ t('adm_th_author') }}</th>
-                    <th class="px-3 py-2 text-left">{{ t('adm_th_created') }}</th>
-                    <th class="px-3 py-2 text-left">{{ t('adm_th_actions') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="issue in filteredIssues" :key="issue.id" class="border-t border-border" :class="{ 'bg-vt-wheat-yellow/15': deadlineEnded(issue) }">
-                    <td class="px-3 py-2">{{ issue.id }}</td>
-                    <td class="px-3 py-2">
-                      <a :href="`/issues/${issue.id}`">{{ issue.title }}</a>
-                      <div v-if="issue.tags.length" class="mt-1 flex flex-wrap gap-1" :aria-label="t('issue_tags_label')">
-                        <span v-for="tag in issue.tags" :key="tag" class="max-w-full wrap-break-word rounded bg-gray-100 px-2 py-1 text-xs text-ink dark:bg-gray-800">#{{ tag }}</span>
-                      </div>
-                    </td>
-                    <td class="px-3 py-2">
-                      <StatusBadge :status="issue.status" short />
-                      <span class="mt-1 block text-xs text-muted">{{ t(issue.is_closed === 1 ? 'idx_tab_closed' : 'idx_tab_open') }}</span>
-                    </td>
-                    <td class="px-3 py-2">
-                      <template v-if="issue.discussion_end_date">
-                        <time class="whitespace-nowrap tabular-nums" :datetime="issue.discussion_end_date">
-                          {{ new Date(`${issue.discussion_end_date}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC' }) }}
-                        </time>
-                        <span v-if="deadlineEnded(issue)" class="mt-1 block font-semibold text-vt-fg-1">{{ t('deadline_ended') }}</span>
-                      </template>
-                      <span v-else class="text-muted">{{ t('adm_deadline_none') }}</span>
-                    </td>
-                    <td class="px-3 py-2">{{ issue.material_count }}</td>
-                    <td class="px-3 py-2">
-                      <div>{{ issue.author_name || t('adm_author_unknown') }}</div>
-                      <div v-if="issue.author_id" class="text-xs text-muted">{{ t('adm_author_id') }}{{ issue.author_id }}</div>
-                      <div v-if="issue.author_email" class="text-xs text-muted">
-                        {{ t('adm_author_email') }}{{ issue.author_email }} · {{ issue.show_email === 1 ? t('adm_email_public') : t('adm_email_private') }}
-                      </div>
-                      <div v-if="issue.terms_version" class="text-xs text-muted">{{ t('adm_terms_record') }}{{ issue.terms_version }} · {{ issue.terms_accepted_at }}</div>
-                    </td>
-                    <td class="px-3 py-2">{{ formatDate(issue.created_at, locale) }}</td>
-                    <td class="px-3 py-2">
-                      <div class="flex flex-wrap gap-1">
-                        <button type="button" class="btn btn-ghost btn-sm" @click="openEdit(issue)">
-                          {{ t('adm_btn_edit') }}
-                        </button>
-                        <button type="button" class="btn btn-ghost btn-sm min-h-11" @click="openDeadline(issue)">
-                          {{ t('adm_deadline_edit') }}
-                        </button>
-                        <button type="button" class="btn btn-ghost btn-sm" @click="openBriefing(issue)">
-                          {{ t('adm_btn_briefing') }}
-                        </button>
-                        <button type="button" class="btn btn-ghost btn-sm" @click="openClosure(issue, $event)">
-                          {{ t(issue.is_closed === 1 ? 'adm_issue_reopen' : 'adm_issue_close') }}
-                        </button>
-                        <button type="button" class="btn btn-ghost btn-sm text-red" @click="deleteIssue(issue)">
-                          {{ t('adm_btn_delete') }}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                  <tr v-if="filteredIssues.length === 0">
-                    <td colspan="8" class="px-3 py-4 text-center text-sm text-muted">
-                      {{ issueSearch ? t('adm_search_no_result', { keyword: issueSearch }) : '' }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Materials -->
-          <section v-show="activeTab === 'materials'">
-            <h2 class="mt-0 mb-4 font-serif text-xl">{{ t('adm_mat_section_title') }}</h2>
-            <div class="form-group max-w-md">
-              <label>{{ t('adm_select_issue_label') }}</label>
-              <select v-model="matIssueId" @change="onMatIssueChange">
-                <option value="">{{ t('adm_select_placeholder') }}</option>
-                <option v-for="issue in issues" :key="issue.id" :value="issue.id">
-                  {{ issue.title }}
-                </option>
-              </select>
-            </div>
-            <div v-if="!matIssueId" class="empty">{{ t('adm_empty_select') }}</div>
-            <div v-else-if="!materials.length" class="empty">{{ t('adm_empty_materials') }}</div>
-            <template v-else>
-              <div class="mb-3 flex flex-wrap items-center gap-3">
-                <p class="m-0 text-sm text-muted">
-                  {{ t('adm_mat_count_prefix') }}{{ filteredMaterials.length }}{{ t('adm_mat_count_suffix') }}
-                  <span v-if="materialSearch && filteredMaterials.length !== materials.length" class="text-xs">{{ t('adm_search_total', { total: materials.length }) }}</span>
-                </p>
-                <input v-model="materialSearch" type="search" class="rounded border border-border px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-red" :placeholder="t('adm_search_ph')" />
-              </div>
-              <div v-for="m in filteredMaterials" :key="m.id" class="card mb-3">
-                <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <strong>{{ m.source_name || t('adm_mat_source_unknown') }}</strong>
-                  <button type="button" class="btn btn-ghost btn-sm text-red" @click="deleteMaterial(m)">
-                    {{ t('adm_btn_delete') }}
-                  </button>
-                </div>
-                <a v-if="m.source_url" :href="m.source_url" target="_blank" rel="noopener noreferrer" class="text-sm">{{ t('adm_mat_link') }}</a>
-                <div class="mt-2 whitespace-pre-wrap text-sm">{{ m.content }}</div>
-                <div class="mt-2 text-sm text-muted">
-                  <p class="m-0">{{ t('adm_author') }}{{ m.author_name || t('adm_author_unknown') }}</p>
-                  <p v-if="m.author_id" class="m-0 text-xs">{{ t('adm_author_id') }}{{ m.author_id }}</p>
-                  <p v-if="m.author_email" class="m-0 text-xs">{{ t('adm_author_email') }}{{ m.author_email }} · {{ m.show_email === 1 ? t('adm_email_public') : t('adm_email_private') }}</p>
-                  <p v-if="m.terms_version" class="m-0 text-xs">{{ t('adm_terms_record') }}{{ m.terms_version }} · {{ m.terms_accepted_at }}</p>
-                </div>
-              </div>
-              <div v-if="filteredMaterials.length === 0 && materialSearch" class="empty">
-                {{ t('adm_search_no_result', { keyword: materialSearch }) }}
-              </div>
-            </template>
-          </section>
-
-          <!-- Opinions -->
-          <section v-show="activeTab === 'opinions'">
-            <h2 class="mt-0 mb-4 font-serif text-xl">{{ t('adm_op_section_title') }}</h2>
-            <div class="form-group max-w-md">
-              <label>{{ t('adm_select_issue_label') }}</label>
-              <select v-model="opIssueId" @change="onOpIssueChange">
-                <option value="">{{ t('adm_select_placeholder') }}</option>
-                <option v-for="issue in issues" :key="issue.id" :value="issue.id">
-                  {{ issue.title }}
-                </option>
-              </select>
-            </div>
-            <div v-if="!opIssueId" class="empty">{{ t('adm_empty_select') }}</div>
-            <div v-else-if="!opinions.length" class="empty">{{ t('adm_empty_opinions') }}</div>
-            <template v-else>
-              <div class="mb-3 flex flex-wrap items-center gap-3">
-                <p class="m-0 text-sm text-muted">
-                  {{ t('adm_op_count_prefix') }}{{ filteredOpinions.length }}{{ t('adm_op_count_suffix') }}
-                  <span v-if="opinionSearch && filteredOpinions.length !== opinions.length" class="text-xs">{{ t('adm_search_total', { total: opinions.length }) }}</span>
-                </p>
-                <input v-model="opinionSearch" type="search" class="rounded border border-border px-3 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-red" :placeholder="t('adm_search_ph')" />
-              </div>
-              <div v-for="o in filteredOpinions" :key="o.id" class="card mb-3">
-                <div class="mb-2 flex items-center justify-between gap-2">
-                  <span class="text-sm text-muted">{{ formatDate(o.created_at, locale) }}</span>
-                  <button type="button" class="btn btn-ghost btn-sm text-red" @click="deleteOpinion(o)">
-                    {{ t('adm_btn_delete') }}
-                  </button>
-                </div>
-                <div class="whitespace-pre-wrap text-sm">{{ o.summary }}</div>
-                <div class="mt-2 text-sm text-muted">
-                  <p class="m-0">{{ t('adm_author') }}{{ o.author_name || t('adm_author_unknown') }}</p>
-                  <p v-if="o.author_id" class="m-0 text-xs">{{ t('adm_author_id') }}{{ o.author_id }}</p>
-                  <p v-if="o.author_email" class="m-0 text-xs">{{ t('adm_author_email') }}{{ o.author_email }} · {{ o.show_email === 1 ? t('adm_email_public') : t('adm_email_private') }}</p>
-                  <p v-if="o.terms_version" class="m-0 text-xs">{{ t('adm_terms_record') }}{{ o.terms_version }} · {{ o.terms_accepted_at }}</p>
-                </div>
-              </div>
-              <div v-if="filteredOpinions.length === 0 && opinionSearch" class="empty">
-                {{ t('adm_search_no_result', { keyword: opinionSearch }) }}
-              </div>
-            </template>
-          </section>
-
-          <!-- Abuse Reports -->
-          <section v-show="activeTab === 'reports'">
-            <h2 class="mt-0 mb-4 font-serif text-xl">{{ t('adm_rpt_title') }}</h2>
-            <div class="mb-3">
-              <input
-                v-model="reportSearch"
-                type="search"
-                class="w-full max-w-sm rounded border border-border px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-red"
-                :placeholder="t('adm_search_ph')"
-              />
-            </div>
-            <div v-if="!abuseReports.length" class="empty">
-              <div class="empty-icon">✅</div>
-              {{ t('adm_rpt_empty') }}
-            </div>
-            <div v-else class="overflow-x-auto rounded-lg border border-border">
-              <table class="admin-report-table w-full border-collapse text-sm">
-                <thead class="bg-gray-100 dark:bg-gray-800">
-                  <tr>
-                    <th class="w-1/12 px-3 py-2 text-left">{{ t('adm_rpt_th_id') }}</th>
-                    <th class="w-1/6 px-3 py-2 text-left">{{ t('adm_rpt_th_reporter') }}</th>
-                    <th class="w-1/12 px-3 py-2 text-left">{{ t('adm_rpt_th_target') }}</th>
-                    <th class="w-1/12 px-3 py-2 text-left">{{ t('adm_rpt_th_reason') }}</th>
-                    <th class="w-1/4 px-3 py-2 text-left">{{ t('adm_rpt_th_desc') }}</th>
-                    <th class="w-1/12 px-3 py-2 text-left">{{ t('adm_rpt_th_status') }}</th>
-                    <th class="w-1/12 px-3 py-2 text-left">{{ t('adm_rpt_th_created') }}</th>
-                    <th class="w-1/6 px-3 py-2 text-left">{{ t('adm_th_actions') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="r in filteredReports" :key="r.id" class="border-t border-border">
-                    <td class="px-3 py-2" :data-label="t('adm_rpt_th_id')">{{ r.id }}</td>
-                    <td class="px-3 py-2" :data-label="t('adm_rpt_th_reporter')">
-                      <div>{{ r.reporter_name || t('adm_author_unknown') }}</div>
-                      <div class="text-xs text-muted">{{ r.reporter_email }}</div>
-                      <!-- 現值查詢（snapshot 之外） -->
-                      <div class="mt-1">
-                        <button v-if="!liveUserCache[r.reporter_id]" type="button" class="text-xs text-muted hover:underline" @click="fetchLiveUser(r.reporter_id)">
-                          {{ t('adm_live_user_btn') }}
-                        </button>
-                        <span v-else-if="liveUserCache[r.reporter_id] === 'loading'" class="text-xs text-muted">{{ t('loading') }}</span>
-                        <div v-else-if="liveUserCache[r.reporter_id] === 'not_found'" class="text-xs text-muted">{{ t('adm_live_user_not_found') }}</div>
-                        <div v-else class="text-xs text-muted border-t border-border mt-1 pt-1">
-                          <div>{{ t('adm_live_user_label') }}{{ liveUser(r.reporter_id)?.name || t('author_system') }}</div>
-                          <div>{{ liveUser(r.reporter_id)?.email }}</div>
-                          <div v-if="liveUser(r.reporter_id)?.banned" class="text-red">{{ t('adm_live_user_banned') }}{{ liveUser(r.reporter_id)?.banReason }}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="px-3 py-2" :data-label="t('adm_rpt_th_target')">
-                      <template v-if="r.target_issue_id">
-                        <a v-if="r.material_id" :href="`/issues/${r.target_issue_id}/source/${r.material_id}`" class="underline" target="_blank" rel="noopener"
-                          >{{ t('adm_rpt_target_material') }}{{ r.material_id }}</a
-                        >
-                        <a v-else-if="r.opinion_id" :href="`/issues/${r.target_issue_id}/comment/${r.opinion_id}`" class="underline" target="_blank" rel="noopener"
-                          >{{ t('adm_rpt_target_opinion') }}{{ r.opinion_id }}</a
-                        >
-                        <a v-else-if="r.briefing_id" :href="`/issues/${r.target_issue_id}`" class="underline" target="_blank" rel="noopener"
-                          >{{ t('adm_rpt_target_briefing') }}{{ r.briefing_id }}{{ t('adm_rpt_target_issue_suffix', { id: r.target_issue_id }) }}</a
-                        >
-                      </template>
-                      <span v-else class="text-muted text-xs">{{ t('adm_rpt_target_deleted') }}</span>
-                      <!-- 被回報者現值查詢（有 target_author_id 時才顯示） -->
-                      <div v-if="r.target_author_id" class="mt-1">
-                        <button v-if="!liveUserCache[r.target_author_id]" type="button" class="text-xs text-muted hover:underline" @click="fetchLiveUser(r.target_author_id)">
-                          {{ t('adm_live_user_btn') }}
-                        </button>
-                        <span v-else-if="liveUserCache[r.target_author_id] === 'loading'" class="text-xs text-muted">{{ t('loading') }}</span>
-                        <div v-else-if="liveUserCache[r.target_author_id] === 'not_found'" class="text-xs text-muted">{{ t('adm_live_user_not_found') }}</div>
-                        <div v-else class="text-xs text-muted border-t border-border mt-1 pt-1">
-                          <div>{{ t('adm_live_user_label') }}{{ liveUser(r.target_author_id)?.name || t('author_system') }}</div>
-                          <div>{{ liveUser(r.target_author_id)?.email }}</div>
-                          <div v-if="liveUser(r.target_author_id)?.banned" class="text-red">{{ t('adm_live_user_banned') }}{{ liveUser(r.target_author_id)?.banReason }}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="px-3 py-2" :data-label="t('adm_rpt_th_reason')">
-                      <div>{{ t(ABUSE_REASON_LABELS[r.reason] ?? 'report_reason_other') }}</div>
-                      <div v-if="r.source === 'ai'" class="mt-1 text-xs text-red">{{ t('adm_rpt_source_ai') }} · {{ t(MODERATION_POLICY_LABELS[r.policy_code ?? ''] ?? 'report_reason_other') }}</div>
-                    </td>
-                    <td class="px-3 py-2 max-w-xs" :data-label="t('adm_rpt_th_desc')">
-                      <span v-if="r.description" class="whitespace-pre-wrap text-xs">{{ r.description }}</span>
-                      <span v-else class="text-muted">—</span>
-                      <div v-if="r.source === 'ai' && r.content_snapshot" class="mt-2">
-                        <strong class="text-xs">{{ t('adm_rpt_snapshot') }}</strong>
-                        <pre class="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-xs">{{ snapshotSummary(r.content_snapshot) }}</pre>
-                      </div>
-                    </td>
-                    <td class="px-3 py-2" :data-label="t('adm_rpt_th_status')">
-                      <span
-                        :class="
-                          r.review_status === 'pending' ? 'text-amber' : r.review_status === 'resolved_abuse' ? 'text-red' : r.review_status === 'resolved_broken' ? 'text-amber-600' : 'text-muted'
-                        "
-                      >
-                        {{ t(REVIEW_STATUS_LABELS[r.review_status] ?? 'adm_rpt_status_pending') }}
-                      </span>
-                    </td>
-                    <td class="px-3 py-2 text-xs text-muted" :data-label="t('adm_rpt_th_created')">{{ formatDate(r.created_at, locale) }}</td>
-                    <td class="px-3 py-2" :data-label="t('adm_th_actions')">
-                      <template v-if="r.review_status === 'pending'">
-                        <div class="flex flex-col gap-1">
-                          <!-- 誤報（broken_link 不 ban，其餘停權回報者 → super-admin only） -->
-                          <button
-                            @click="resolveReport(r, 'false_report', r.source !== 'ai' && r.reason !== 'broken_link')"
-                            class="btn btn-ghost btn-sm text-amber-700"
-                            :disabled="(r.source !== 'ai' && r.reason !== 'broken_link' && session?.role !== 'super-admin') || (r.source !== 'ai' && r.reporter_id === session?.user?.id)"
-                            :title="
-                              r.source !== 'ai' && r.reason !== 'broken_link' && session?.role !== 'super-admin'
-                                ? t('adm_rpt_need_super_admin')
-                                : r.source !== 'ai' && r.reporter_id === session?.user?.id
-                                  ? t('adm_rpt_cannot_ban_self')
-                                  : undefined
-                            "
-                          >
-                            {{ r.source === 'ai' || r.reason === 'broken_link' ? t('adm_rpt_btn_false_no_ban') : t('adm_rpt_btn_false') }}
-                          </button>
-                          <!-- 確認失效（藏住素材，不停權）→ 所有 admin 都可以；僅 broken_link 顯示 -->
-                          <button v-if="r.reason === 'broken_link'" type="button" class="btn btn-ghost btn-sm text-amber-600" @click="resolveReport(r, 'confirmed_broken')">
-                            {{ t('adm_rpt_btn_broken') }}
-                          </button>
-                          <!-- 確認濫用（停權張貼者）→ super-admin only；非 broken_link 才顯示 -->
-                          <button
-                            v-else
-                            type="button"
-                            class="btn btn-ghost btn-sm text-red"
-                            :disabled="session?.role !== 'super-admin' || r.target_author_id === session?.user?.id"
-                            :title="session?.role !== 'super-admin' ? t('adm_rpt_need_super_admin') : r.target_author_id === session?.user?.id ? t('adm_rpt_cannot_ban_self') : undefined"
-                            @click="resolveReport(r, 'confirmed_abuse')"
-                          >
-                            {{ t('adm_rpt_btn_abuse') }}
-                          </button>
-                          <!-- 不停權裁判只更新內容與回報，所有 admin 皆可使用。 -->
-                          <button v-if="r.source !== 'ai' && r.reason !== 'broken_link'" type="button" class="btn btn-ghost btn-sm text-amber-700" @click="resolveReport(r, 'false_report', false)">
-                            {{ t('adm_rpt_btn_false_no_ban') }}
-                          </button>
-                          <button v-if="r.reason !== 'broken_link'" type="button" class="btn btn-ghost btn-sm text-red" @click="resolveReport(r, 'confirmed_abuse', false)">
-                            {{ t('adm_rpt_btn_abuse_no_ban') }}
-                          </button>
-                          <span v-if="!r.target_author_id && r.review_status === 'pending' && r.reason !== 'broken_link'" class="text-xs text-muted">{{ t('adm_rpt_no_author') }}</span>
-                        </div>
-                      </template>
-                      <span v-else class="text-xs text-muted">—</span>
-                    </td>
-                  </tr>
-                  <tr v-if="filteredReports.length === 0">
-                    <td colspan="8" class="px-3 py-4 text-center text-sm text-muted">
-                      {{ reportSearch ? t('adm_search_no_result', { keyword: reportSearch }) : t('adm_rpt_empty') }}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-          <section v-show="activeTab === 'feedback'">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 class="m-0 font-serif text-xl">{{ t('feedback_title') }}</h2>
-              <a href="https://github.com/g0v/civic-talk-hono/issues" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
-                {{ t('feedback_github') }}
-              </a>
-            </div>
-            <div v-if="feedbackLoading" class="empty">{{ t('feedback_loading') }}</div>
-            <div v-else-if="feedbackError" class="empty">
-              <p>{{ t('feedback_load_error') }}</p>
-              <button type="button" class="btn btn-secondary btn-sm" @click="loadFeedback">
-                {{ t('feedback_retry') }}
-              </button>
-            </div>
-            <div v-else-if="!feedback.length" class="empty">{{ t('feedback_empty') }}</div>
-            <div v-else class="space-y-3">
-              <article v-for="item in feedback" :key="item.id" class="card min-w-0">
-                <div class="mb-2 flex flex-wrap items-start justify-between gap-2">
-                  <strong>{{ t(FEEDBACK_CATEGORY_LABELS[item.category]) }}</strong>
-                  <time class="text-sm text-muted" :datetime="item.created_at"> {{ t('feedback_created_at') }} · {{ formatDate(item.created_at, locale) }} </time>
-                </div>
-                <a
-                  v-if="isSafeFeedbackPagePath(item.page_path)"
-                  :href="item.page_path"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="mb-3 inline-block max-w-full wrap-break-word text-sm underline"
-                >
-                  {{ t('feedback_page') }}: {{ item.page_path }}
-                </a>
-                <div class="min-w-0">
-                  <strong class="text-sm">{{ t('feedback_description') }}</strong>
-                  <div class="mt-1 whitespace-pre-wrap wrap-break-word text-sm">{{ item.description }}</div>
-                </div>
-              </article>
-            </div>
-          </section>
+          <AdminModerationTab v-show="activeTab === 'moderation'" :moderation-appeals="moderationAppeals" :is-super-admin="isSuperAdmin" @resolve-appeal="resolveAppeal" />
+          <AdminIssuesTab
+            v-show="activeTab === 'issues'"
+            :issues="issues"
+            :deadline-ended="deadlineEnded"
+            @open-new="openNew"
+            @open-edit="openEdit"
+            @open-deadline="openDeadline"
+            @open-briefing="openBriefing"
+            @open-closure="openClosure"
+            @delete-issue="deleteIssue"
+          />
+          <AdminMaterialsTab
+            v-show="activeTab === 'materials'"
+            v-model:issue-id="matIssueId"
+            v-model:search="materialSearch"
+            :issues="issues"
+            :materials="materials"
+            @issue-change="onMatIssueChange"
+            @delete-material="deleteMaterial"
+          />
+          <AdminOpinionsTab
+            v-show="activeTab === 'opinions'"
+            v-model:issue-id="opIssueId"
+            v-model:search="opinionSearch"
+            :issues="issues"
+            :opinions="opinions"
+            @issue-change="onOpIssueChange"
+            @delete-opinion="deleteOpinion"
+          />
+          <AdminReportsTab
+            v-show="activeTab === 'reports'"
+            :abuse-reports="abuseReports"
+            :live-user-cache="liveUserCache"
+            :is-super-admin="isSuperAdmin"
+            :current-user-id="session?.user?.id"
+            @fetch-live-user="fetchLiveUser"
+            @resolve-report="resolveReport"
+          />
+          <AdminFeedbackTab v-show="activeTab === 'feedback'" :feedback="feedback" :feedback-loading="feedbackLoading" :feedback-error="feedbackError" @retry="loadFeedback" />
         </template>
       </div>
     </main>
@@ -1240,7 +754,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
       <form :aria-busy="deadlinePending" novalidate @submit.prevent="saveDeadline">
         <h2 id="admin-deadline-title" class="mt-0 mb-4 font-serif text-xl">{{ t('adm_deadline_edit') }}</h2>
         <p class="wrap-break-word font-medium">{{ deadlineIssue.title }}</p>
-        <IssueDeadlineInput id="admin-edit-deadline" ref="deadlineInput" v-model="deadlineDate" :today="discussionToday" :disabled="deadlinePending" />
+        <UiIssueDeadlineInput id="admin-edit-deadline" ref="deadlineInput" v-model="deadlineDate" :today="discussionToday" :disabled="deadlinePending" />
         <p class="text-sm text-vt-fg-1" role="alert">{{ deadlineError }}</p>
         <div class="flex flex-wrap gap-2">
           <button type="submit" class="btn btn-primary min-h-11" :disabled="deadlinePending || deadlineInput?.invalid || (deadlineDate || null) === deadlineIssue.discussion_end_date">
@@ -1267,7 +781,7 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
           <input id="admin-new-tags" v-model="formTags" type="text" :placeholder="t('issue_tags_placeholder')" aria-describedby="admin-new-tags-hint" />
           <p id="admin-new-tags-hint" class="mt-1 text-sm text-muted">{{ t('issue_tags_hint') }}</p>
         </div>
-        <IssueDeadlineInput id="admin-new-deadline" ref="newDeadlineInput" v-model="formDeadline" :today="discussionToday" :disabled="creatingIssue" />
+        <UiIssueDeadlineInput id="admin-new-deadline" ref="newDeadlineInput" v-model="formDeadline" :today="discussionToday" :disabled="creatingIssue" />
         <div class="form-group">
           <label class="flex items-start gap-2 font-normal">
             <input v-model="formTermsAgreed" type="checkbox" class="mt-1 w-auto" />
@@ -1353,6 +867,6 @@ function isSafeFeedbackPagePath(pagePath: string): boolean {
     </div>
 
     <AppFooter />
-    <Toast ref="toast" />
+    <UiToast ref="toast" />
   </div>
 </template>

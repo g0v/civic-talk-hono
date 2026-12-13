@@ -1,3 +1,4 @@
+// 組裝 Clef 比對批次，驗證證據對與關係輸出。
 import { MAX_EVIDENCE, type Evidence } from './evidence'
 
 export const COMPARISON_ALGORITHM_VERSION = 'comparison-2' as const

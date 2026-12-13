@@ -1,3 +1,4 @@
+// 依題目產生固定的 FAQ 圖解座標、連線與標籤。
 export type FaqIllustrationKind = 'listening' | 'bridge' | 'deadline' | 'background' | 'opinion' | 'votes' | 'permission' | 'licenses' | 'law'
 export type FaqIllustrationTone = 'ink' | 'red' | 'muted'
 type Dot = { readonly x: number; readonly y: number; readonly tone: FaqIllustrationTone; readonly radius: number }

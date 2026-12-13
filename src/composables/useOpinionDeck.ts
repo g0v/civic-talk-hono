@@ -1,3 +1,4 @@
+// 管理公民意見牌組的位置、切換與拖曳。
 import { computed, ref, watch, type Ref } from 'vue'
 import type { Opinion, OpinionVoteState } from '../db/queries'
 

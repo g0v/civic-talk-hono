@@ -1,3 +1,4 @@
+// 驗證建置產物所含第三方授權告知及其可讀性。
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
