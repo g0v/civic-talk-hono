@@ -47,9 +47,11 @@ function testApp() {
   return app
 }
 
+const coreFetch = vi.fn()
 const env = {
   DB: {} as D1Database,
   DB_AUTH: {} as D1Database,
+  FACT_CHECK_CORE: { fetch: coreFetch },
   OPEN_ROUTER_API_KEY: 'test-key',
   ASSETS: { fetch: vi.fn() },
   BETTER_AUTH_URL: 'http://localhost:8787',
@@ -90,6 +92,66 @@ describe('moderation submission routes', () => {
       expect(moderation.moderateSubmission).not.toHaveBeenCalled()
       expect(db.createMaterial).not.toHaveBeenCalled()
     }
+  })
+
+  it('素材以 trim 後的 Unicode 字數驗證，審查與寫入使用同一份正文（#272）', async () => {
+    const app = testApp()
+    const request = (content: string) =>
+      app.request(
+        '/api/issues/1/materials',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source_name: '來源標題', source_url: 'https://example.test/source', content, terms_accepted: true, show_email: false }),
+        },
+        env
+      )
+
+    const content = `${'漢😀𠮷"\\\u0001'.repeat(1666)}字 \n末`
+    const overLimit = await request(`${content}字`)
+    expect(overLimit.status).toBe(400)
+    expect(moderation.moderateSubmission).not.toHaveBeenCalled()
+    expect(db.createMaterial).not.toHaveBeenCalled()
+
+    expect((await request(` \n${content}\n　`)).status).toBe(201)
+    expect(moderation.moderateSubmission).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.anything(), expect.anything(), {
+      type: 'material', fields: expect.objectContaining({ content }),
+    })
+    expect(db.createMaterial).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1, expect.objectContaining({ content }), expect.anything())
+  })
+
+  it.each([true, false])('素材超過 request body 上限時在 JSON 解析前回 413（Content-Length: %s）', async withLength => {
+    const body = '漢'.repeat(85_334)
+    const bytes = new TextEncoder().encode(body).byteLength
+    const response = await testApp().request('/api/issues/1/materials', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(withLength ? { 'Content-Length': String(bytes) } : {}) },
+      body,
+    }, env)
+
+    expect(response.status).toBe(413)
+    await expect(response.json()).resolves.toEqual({ error: 'Payload Too Large' })
+    expect(db.getIssue).not.toHaveBeenCalled()
+    expect(db.createMaterial).not.toHaveBeenCalled()
+    expect(db.createAiModerationReport).not.toHaveBeenCalled()
+    expect(moderation.moderateSubmission).not.toHaveBeenCalled()
+    expect(coreFetch).not.toHaveBeenCalled()
+  })
+
+  it('素材接受完整欄位與最長 JSON escaping，請求本文可達 256,000 bytes', async () => {
+    const payload = JSON.stringify({
+      source_name: '漢字'.repeat(2000),
+      source_url: 'https://example.test/' + 'a'.repeat(2000),
+      stance: 'neutral',
+      content: '😀'.repeat(10_000),
+      terms_accepted: true,
+      show_email: false,
+    }).replaceAll('😀', '\\ud83d\\ude00')
+    const body = payload + ' '.repeat(256_000 - new TextEncoder().encode(payload).byteLength)
+    const response = await testApp().request('/api/issues/1/materials', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }, env)
+
+    expect(response.status).toBe(201)
+    expect(db.createMaterial).toHaveBeenCalledExactlyOnceWith(expect.anything(), 1, expect.objectContaining({ content: '😀'.repeat(10_000) }), expect.anything())
   })
 
   it('writes a violation as a hidden issue and returns the normal success shape plus moderation metadata', async () => {

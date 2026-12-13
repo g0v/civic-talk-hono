@@ -6,6 +6,7 @@ import AppFooter from '../components/AppFooter.vue'
 import AuthorEmailLink from '../components/AuthorEmailLink.vue'
 import AuthorName from '../components/AuthorName.vue'
 import IssueDeadlineBadge from '../components/IssueDeadlineBadge.vue'
+import IssueBooklet from '../components/IssueBooklet.vue'
 import IssueEmbedHelp from '../components/IssueEmbedHelp.vue'
 import IssueEmbedReading from '../components/IssueEmbedReading.vue'
 import LongTextContent from '../components/LongTextContent.vue'
@@ -29,6 +30,7 @@ import { useViewerRole } from '../composables/useViewerRole'
 import type { Briefing, Issue, Material, Opinion, OpinionVoteState } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
 import type { EmbedIssueData, EmbedQuery } from '../lib/issueEmbed'
+import { bookletBriefingSections } from '../lib/issueBooklet'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
 import {
   parseIssueBriefingSlide,
@@ -68,7 +70,7 @@ const props = defineProps<{
 const showEvidenceSummary = import.meta.env.DEV
 const { t, locale } = useI18n()
 const isJapanese = computed(() => locale.value === 'ja')
-const { viewerRole } = useViewerRole()
+const { viewerRole, setViewerRole } = useViewerRole()
 const toast = ref<{ show: (msg: string) => void } | null>(null)
 
 const issue = ref<Issue | null>(props.initialDetail?.issue ?? null)
@@ -80,6 +82,8 @@ const materials = ref<Material[]>(props.initialDetail?.materials ?? [])
 const eligibleMaterialCount = computed(() => materials.value.reduce((count, material) => count + Number(material.abuse_flagged === 0), 0))
 const canSummarize = computed(() => eligibleMaterialCount.value >= 2)
 const briefing = ref<Briefing | null>(props.initialDetail?.briefing ?? null)
+const bookletBriefing = computed(() => (issue.value?.abuse_flagged === 0 && briefing.value?.abuse_flagged === 0 ? briefing.value : null))
+const canPrintBooklet = computed(() => bookletBriefingSections.every(({ field }) => Boolean(bookletBriefing.value?.[field]?.trim())))
 const opinions = ref<Array<Opinion & Partial<OpinionVoteState>>>(props.initialDetail?.opinions ?? [])
 const opinionSort = ref<'recent' | 'responses'>('recent')
 const opinionsLoading = ref(false)
@@ -97,6 +101,8 @@ const lastBriefingSlideIndex = 3
 // SSR 固定公民角色；志願者的第五張在 hydration 後才還原。
 const carouselIndex = ref(Math.min(props.initialBriefingSlide ?? 0, lastBriefingSlideIndex))
 const briefingTabKeys = ['issue_tab_overview', 'issue_tab_consensus', 'issue_tab_disputes', 'issue_tab_positions'] as const
+const issueActionsSlide = 4
+const issueActionsTab = ref<HTMLButtonElement | null>(null)
 const currentNavigationUrl = ref<string | null>(null)
 const carouselI18n = computed(() => ({
   ariaGallery: t('issue_carousel_aria'),
@@ -318,6 +324,20 @@ function selectBriefingSlide(index: number) {
   setIssueStep(null)
 }
 
+async function returnToIssueActions() {
+  if (viewerRole.value !== 'volunteer') setViewerRole('volunteer')
+  selectBriefingSlide(issueActionsSlide)
+  await nextTick()
+  issueActionsTab.value?.focus()
+}
+
+async function openIssueBooklet() {
+  if (!canPrintBooklet.value) return
+  setIssueStep('booklet')
+  await nextTick()
+  document.getElementById('issue-booklet-heading')?.focus()
+}
+
 function setIssueCommentAction(action: IssueCommentAction, replace = false) {
   if (discussionEnded.value && (action === 'commit' || action === 'ai_help')) return
   commentAction.value = action
@@ -409,7 +429,7 @@ function handlePopState() {
   // 舊登入 callback 的錨點沒有 view，繼續回到原列表中的同一則。
   if (pendingOpinionId.value !== null && !new URLSearchParams(search).has('view')) selectedCommentView.value = 'list'
   if (!nextStep) dragThresholdReached.value = false
-  carouselIndex.value = Math.min(parseIssueBriefingSlide(search), viewerRole.value === 'volunteer' ? 4 : lastBriefingSlideIndex)
+  carouselIndex.value = Math.min(parseIssueBriefingSlide(search), viewerRole.value === 'volunteer' ? issueActionsSlide : lastBriefingSlideIndex)
 }
 
 function stanceLabel(s: string) {
@@ -515,7 +535,7 @@ watch(
 watch(carouselIndex, index => {
   if (typeof window === 'undefined' || activeStep.value) return
   const current = parseIssueBriefingSlide(window.location.search)
-  if (current === index || (current === 4 && viewerRole.value === 'citizen' && index === lastBriefingSlideIndex)) return
+  if (current === index || (current === issueActionsSlide && viewerRole.value === 'citizen' && index === lastBriefingSlideIndex)) return
   updateNavigationUrl(writeIssueBriefingSlide(window.location.href, index))
 })
 
@@ -526,8 +546,8 @@ watch(viewerRole, role => {
   }
   if (role === 'volunteer') {
     void nextTick(() => {
-      if (typeof window !== 'undefined' && viewerRole.value === 'volunteer' && !activeStep.value && parseIssueBriefingSlide(window.location.search) === 4) {
-        carouselIndex.value = 4
+      if (typeof window !== 'undefined' && viewerRole.value === 'volunteer' && !activeStep.value && parseIssueBriefingSlide(window.location.search) === issueActionsSlide) {
+        carouselIndex.value = issueActionsSlide
       }
     })
   }
@@ -834,10 +854,18 @@ async function submitOpinion() {
       </div>
     </footer>
   </div>
-  <div v-else :class="{ 'issue-carousel-page': !activeStep }">
+  <div v-else :class="{ 'issue-carousel-page': !activeStep, 'issue-booklet-page': activeStep === 'booklet' }">
     <AppHeader current="issue" :callback-url="loginCallbackUrl" />
 
-    <main class="py-2" :class="{ 'issue-main-carousel': !activeStep }">
+    <IssueBooklet
+      v-if="activeStep === 'booklet' && issue"
+      :issue="issue"
+      :briefing="bookletBriefing"
+      :can-print="canPrintBooklet"
+      :report-enabled="opinionSynthesisEnabled"
+      @back="returnToIssueActions"
+    />
+    <main v-else class="py-2" :class="{ 'issue-main-carousel': !activeStep }">
       <div class="page-container" :class="{ 'issue-container-carousel': !activeStep }">
         <div v-if="loading && !issue" class="empty">
           <div class="empty-icon">⏳</div>
@@ -887,7 +915,14 @@ async function submitOpinion() {
             >
               {{ t(key) }}
             </button>
-            <button v-if="viewerRole === 'volunteer'" type="button" class="issue-briefing-tab" :aria-current="!activeStep && carouselIndex === 4 ? 'page' : undefined" @click="selectBriefingSlide(4)">
+            <button
+              v-if="viewerRole === 'volunteer'"
+              ref="issueActionsTab"
+              type="button"
+              class="issue-briefing-tab"
+              :aria-current="!activeStep && carouselIndex === issueActionsSlide ? 'page' : undefined"
+              @click="selectBriefingSlide(issueActionsSlide)"
+            >
               {{ t('issue_tab_actions') }}
             </button>
             <button type="button" class="issue-briefing-tab" :aria-current="activeStep === 'comments' ? 'page' : undefined" @click="setIssueStep('comments')">
@@ -1028,13 +1063,27 @@ async function submitOpinion() {
                   </template>
                 </article>
               </Slide>
-              <Slide v-if="viewerRole === 'volunteer'" :index="4">
+              <Slide v-if="viewerRole === 'volunteer'" :index="issueActionsSlide">
                 <article class="issue-briefing-card card w-full">
                   <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('tab_volunteer') }}</h2>
                   <div class="flex flex-col gap-3">
                     <button type="button" class="btn btn-primary" @click="setIssueStep('comments')">{{ t('tab_opinions') }}</button>
                     <button type="button" class="btn btn-secondary" @click="setIssueStep('materials')">{{ t('tab_materials') }}</button>
-                    <button type="button" class="btn btn-secondary" @click="setIssueStep('volunteer')">{{ t('tab_volunteer') }}</button>
+                    <button type="button" class="btn btn-secondary min-h-11 border-vt-border-strong whitespace-normal" @click="setIssueStep('volunteer')">{{ t('tab_volunteer') }}</button>
+                    <button
+                      type="button"
+                      class="btn btn-secondary min-h-11 border-vt-border-strong whitespace-normal"
+                      :disabled="!canPrintBooklet"
+                      :title="canPrintBooklet ? undefined : t('issue_booklet_requires_briefing')"
+                      :aria-describedby="canPrintBooklet ? undefined : 'issue-booklet-action-hint'"
+                      @click="openIssueBooklet"
+                    >
+                      <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6zM17 12h1" />
+                      </svg>
+                      {{ t('issue_booklet_title') }}
+                    </button>
+                    <p v-if="!canPrintBooklet" id="issue-booklet-action-hint" class="m-0 text-sm text-muted">{{ t('issue_booklet_requires_briefing') }}</p>
                   </div>
                 </article>
               </Slide>

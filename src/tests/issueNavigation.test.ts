@@ -58,6 +58,14 @@ describe('issue step URL navigation', () => {
     expect(writeIssueStep('/issues/7?sort=recent&step=materials#opinions', null)).toBe('/issues/7?sort=recent#opinions')
   })
 
+  it('round-trips the booklet without losing the Actions tab or unrelated URL state', () => {
+    const actions = '/issues/7?tab=actions&ref=agenda#handout'
+    const booklet = writeIssueStep(actions, 'booklet')
+
+    expect(parseIssueStep(new URL(booklet, 'https://civic-talk.invalid').search)).toBe('booklet')
+    expect(writeIssueStep(booklet, null)).toBe(actions)
+  })
+
   it('restores briefing slides and ignores unknown tabs', () => {
     expect(parseIssueBriefingSlide('?tab=consensus')).toBe(1)
     expect(parseIssueBriefingSlide('?tab=disputes')).toBe(2)

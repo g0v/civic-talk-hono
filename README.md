@@ -50,7 +50,7 @@ vp run dev
 
 ## 主要流程
 
-1. **投稿**：建立議題、素材、意見、說明頁與志願者 prompt 需未停權的登入者。素材先呼叫同源 `/api/fact-check`，由 Service Binding 轉送非公開 `fact-check-core`；投稿仍須通過條款與 OpenRouter 安全審查。
+1. **投稿**：建立議題、素材、意見、說明頁與志願者 prompt 需未停權的登入者。素材先呼叫同源 `/api/fact-check`，由 Service Binding 轉送非公開 `fact-check-core`；投稿仍須通過條款與 OpenRouter 安全審查。素材正文去除首尾空白後以 Unicode code point 計數，上限 10,000 字。表單在超限時停用事實查核與提交，兩支 API 都會拒絕超限文字。
    議題簡介最多 300 字（Unicode code points）；超過時停用送出按鈕，縮短至 300 字內即恢復。編輯器保留全文、不截斷；`POST /api/issues` 同樣在模型審查與寫入前攔截超長簡介，回 `400 {error:"description must be at most 300 code points"}`，省略或空白簡介仍可建立。
    素材查核的支持度（`factuality`）< 0.5、信心（`confidence`）≤ 0.5，且判斷為 `refuted`／`mostly_refuted` 時，三語提示改為「AI以常識判斷此內容不實」，避免低信心仍使用確信語氣；不改投稿門檻或查核回傳內容（#226）。
 2. **志願者彙整**：取 prompt → 自己的 AI 工具生成 → 送回彙整／說明頁。彙整與再彙整至少須有兩份同議題、`abuse_flagged=0` 的可用素材；不足時 UI 停用生成／複製／送出並提示數量，仍保留可編輯草稿。`GET /api/issues/:id/prompt?type=summarize|synthesis` 與含非空共識／爭點／立場欄位的 `POST /api/issues/:id/briefing` 都會在審查與寫入前回 `422 {error:"insufficient_materials",minimum:2,count}`。待審、隱藏及其他議題素材不計入；單獨更新說明頁與管理員編輯既有內容不新增此限制。公民意見引導不得把未獲認可的 AI 建議當成參與者立場，也不強造共識。
@@ -76,7 +76,7 @@ vp run dev
 | 頁面                                                               | 用途                                                                        |
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `/`                                                                | 議題列表、搜尋、預覽與新增議題                                              |
-| `/issues/:id`                                                      | 說明輪播；`?step=comments\|materials\|volunteer` 切換意見、素材、志願者工具 |
+| `/issues/:id`                                                      | 說明輪播；`?step=comments\|materials\|volunteer\|booklet` 切換意見、素材、志願者工具、可列印手冊 |
 | `/embed/issues/:id`                                                | 供 HTTPS 網站嵌入的匿名唯讀議題；見[嵌入與驗收說明](./docs/embed-mode.md) |
 | `/issues/:id/source/:materialId`、`/issues/:id/comment/:opinionId` | 可分享的素材／意見詳情                                                      |
 | `/contribute/:id`                                                  | 素材投稿                                                                    |
@@ -87,10 +87,12 @@ vp run dev
 
 一般 API 入口為 `src/api/`，完整相容守則見 [`AGENTS.md`](./AGENTS.md)：
 
+- **議題手冊**：從志願者的「行動」開啟，也可直接分享 `/issues/:id?step=booklet`，不需登入。公開說明、共識、爭點及立場地圖齊備後，可用瀏覽器列印或另存 PDF。列印時議題標題與簡介同在第一頁，不印「印製議題手冊」字樣，其餘章節保留換頁。意見綜整包含群組圖、公開意見的小點分布、統計及目前語言的已完成報告，不包含個別投票者的位置；一般綜整介面的 AI 隱私告知不另印入手冊。預設在封面右下角印出可掃描的 QR code；可取消勾選，網址一律指向正式站 `https://civic.vtaiwan.tw/issues/<議題 ID>`。手冊中的每個「查看意見」連結一律使用正式站網址，旁邊固定附上對應 QR code，不受封面核取框影響；一般綜整介面不顯示這些 QR code。`GET /api/issues/:id/opinions/synthesis/report?language=…` 只讀取已完成公開報告；加上 `include=statistics` 一併讀取匿名群組與統計。兩者皆不排程或生成報告。
 - `/api/auth/*`、`GET /api/me`：登入與身分；本站不開 Auth 成員管理端點。
 - `GET/POST /api/issues`、`PUT /api/issues/:id`：列表／新增／管理員編輯。`tags: string[]` 在新增時省略為空；編輯時省略保留、`[]` 清除。列表仍包含進行中及已結案議題。
 - `PATCH /api/issues/:id/closure`：管理員送 `{ "closed": true, "reason": "公開理由" }`；trim 後理由 1–1,000 code points，衝突 409，不自動反轉或重送。
-- `POST /api/fact-check`：登入後素材查核，不向瀏覽器提供服務 token。
+- `POST /api/fact-check`：登入後素材查核，不向瀏覽器提供服務 token。請求本文上限為 128,000 bytes。
+- `POST /api/issues/:id/materials`：登入後提交素材。請求本文上限為 256,000 bytes，超過時回 HTTP 413 與 `{ "error": "Payload Too Large" }`。
 - `POST /api/feedback`：免登入，送 `{ "category": "bug", "description": "問題說明", "page_path": "/about" }`，分類可為 `bug|usability|suggestion`。只保存內容／頁面路徑／時間，不收回報者帳號或額外 IP／瀏覽器資料；`GET /api/admin/feedback` 僅管理員可讀，沒有公開查詢端點。
 
 ## 一鍵彙整：八個證據端點

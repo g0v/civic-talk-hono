@@ -252,6 +252,42 @@ export function scheduleOpinionSynthesisAfterVote(c: Context<{ Bindings: AppBind
 }
 
 export function registerOpinionSynthesisRoute(app: App): void {
+  app.get('/api/issues/:id/opinions/synthesis/report', async c => {
+    c.header('Cache-Control', 'private, no-store')
+    c.header('X-Content-Type-Options', 'nosniff')
+    const rawId = c.req.param('id')
+    const issueId = Number(rawId)
+    const language = c.req.query('language')
+    const include = c.req.query('include')
+    if (
+      !/^[1-9]\d*$/.test(rawId) ||
+      !Number.isSafeInteger(issueId) ||
+      !isLanguage(language) ||
+      Object.keys(c.req.queries()).some(key => key !== 'language' && key !== 'include') ||
+      c.req.queries('language')?.length !== 1 ||
+      (include !== undefined && (include !== 'statistics' || c.req.queries('include')?.length !== 1))
+    )
+      return c.json({ error: 'invalid_request' }, 400)
+    // 議題手冊只讀匿名統計與現成報告，不因同源讀取而排程。
+    try {
+      if (include === 'statistics') {
+        if (!opinionSynthesisEnabled(c.env)) return c.json(null)
+        const analysis = analyzeSnapshot(await getEmbedSynthesisSnapshot(c.env.DB, issueId, MAX_OPINIONS, MAX_VOTES), null)
+        if (!analysis) return c.json(null)
+        const { evidence, sourceVersion, ...projection } = analysis
+        const result = await reportFor({ mode: 'read', env: c.env }, issueId, language, evidence, sourceVersion)
+        // 即使沒有 AI 報告，統計仍須在交付前重驗；比較完整分析避免漏掉未送模型的證據或群組變動。
+        const current = analyzeSnapshot(await getEmbedSynthesisSnapshot(c.env.DB, issueId, MAX_OPINIONS, MAX_VOTES), null)
+        if (!current || JSON.stringify(current) !== JSON.stringify(analysis)) return c.json(null)
+        return c.json({ ...projection, statistics: evidence.slice(0, 16), ...result })
+      }
+      const result = await readEmbedOpinionSynthesis(c.env, issueId, language)
+      return c.json(result.status === 'ready' ? result : null)
+    } catch {
+      return c.json({ error: 'service_unavailable' }, 503)
+    }
+  })
+
   app.get('/api/issues/:id/opinions/synthesis', async c => {
     c.header('Cache-Control', 'private, no-store')
     c.header('Vary', 'Cookie')

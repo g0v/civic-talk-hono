@@ -1,5 +1,18 @@
 # 依賴安全修補
 
+## 2026-12-11：Vite+／WebSocket 安全修補
+
+安裝警告涉及 **5 個 high 受影響套件**：`vite-plus`、`ws`，以及受 `ws` 間接影響的 `@cloudflare/vite-plugin`、`miniflare`、`wrangler`。根因是下列 3 份公告，不是 5 個獨立漏洞。
+
+| 依賴 | 公告 | 修補方式 |
+| --- | --- | --- |
+| Vite+ | [GHSA-p79r-mf8q-r78h](https://github.com/advisories/GHSA-p79r-mf8q-r78h)：registry 版本字串可注入 shell 指令；[GHSA-5qr3-w62x-jmwx](https://github.com/advisories/GHSA-5qr3-w62x-jmwx)：下載內部套件管理器未驗證完整性 | `vite-plus`、`vite` alias 與對應 override 同步固定為首個修補版 `1.5.1`，使用該版內建的 Vitest 家族，不另行覆寫。 |
+| ws | [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)：惡意端點持續送 Ping 且停止讀取，可使自動 Pong 緩衝耗盡記憶體 | 現有消費端皆使用 8.x，以 `overrides.ws: "8.23.0"` 統一為首個修補版，涵蓋 Cloudflare 與 Vitest browser 的依賴鏈。 |
+
+保留既有 Wrangler／Miniflare／Cloudflare Vite plugin 版本及 Undici／workerd 修補，不使用 `audit fix --force`、停用自動 Pong 或修改應用程式的認證／CSRF 防護。上游不再固定受影響版本，且安裝、audit 與本機連線驗收通過後，才移除 `ws` override。全域 `vp` 與專案套件分開安裝；全域 CLI 亦須至少 `1.5.1`，只更新專案依賴不會代為升級全域 CLI。
+
+以下為歷史修補紀錄，版本與驗收結果不代表本輪或正式站狀態。
+
 2026-10-11（Asia/Taipei）安裝後的 npm audit 列出 13 個受影響套件（4 moderate、6 high、3 critical，包含間接影響），當時採同系列修補版本，保留 Vite+／Vite core 0.2.4 與既有應用架構。下表是當時的修補紀錄；2026-10-25 已遷移至 Vite+ 1.4.0，Vitest override 的移除見下節。
 
 | 依賴                            | 修補方式                                      | 原因                                                                                                                                                                            |
