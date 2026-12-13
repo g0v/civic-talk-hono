@@ -4,8 +4,6 @@ import type {
   Briefing,
   BriefingWithAuthor,
   Issue,
-  IssueListItem,
-  IssueListItemWithAuthor,
   IssueStatus,
   Material,
   MaterialWithAuthor,
@@ -251,8 +249,14 @@ export function registerApiRoutes(app: App): void {
   // 一般讀取只拿公開作者投影；管理員另拿完整快照與條款同意記錄。
   app.get('/api/issues', async c => {
     const context = await tryGetAuthContext(c.env, c.req.raw.headers)
-    const issues: IssueListItem[] | IssueListItemWithAuthor[] = canReadAdminSnapshots(context) ? await db.listIssuesWithAuthor(c.env.DB, c.req.url) : await db.listIssues(c.env.DB, c.req.url)
-    return publicJson(c, issues)
+    if (canReadAdminSnapshots(context)) {
+      return c.json(await db.listIssuesWithAuthor(c.env.DB, c.req.url), 200, {
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+        Vary: 'Cookie',
+      })
+    }
+    return publicJson(c, await db.listIssues(c.env.DB, c.req.url))
   })
 
   // 建立議題須登入，避免匿名建立素材與意見的共同容器。
@@ -358,6 +362,7 @@ export function registerApiRoutes(app: App): void {
       status?: IssueStatus
       polis_id?: string | null
       tags?: unknown
+      tutorial?: unknown
     }
     try {
       body = await c.req.json()
@@ -366,6 +371,7 @@ export function registerApiRoutes(app: App): void {
     }
     if (!body.title?.trim()) return error(c, 'title is required')
     if (body.tags !== undefined && !isStringArray(body.tags)) return error(c, 'tags must be an array of strings')
+    if (body.tutorial !== undefined && body.tutorial !== 0 && body.tutorial !== 1) return error(c, 'tutorial must be 0 or 1')
     const tags = body.tags === undefined ? undefined : normalizeIssueTags(body.tags)
     await db.updateIssue(c.env.DB, id, {
       title: body.title.trim(),
@@ -373,6 +379,7 @@ export function registerApiRoutes(app: App): void {
       status: body.status ?? 'collecting',
       polis_id: body.polis_id ?? null,
       tags,
+      tutorial: body.tutorial,
     })
     return c.json({ ok: true })
   })

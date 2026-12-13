@@ -1,4 +1,5 @@
 // 驗證首頁議題累計票數的公開計算與快取。
+import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { listIssues, listIssuesWithAuthor, type IssueListItem } from '../db/queries'
@@ -41,6 +42,7 @@ function dataset() {
       (1, 'viewer', 1), (1, 'other', -1), (1, 'passer', 0), (2, 'viewer', 0),
       (4, 'viewer', 1), (5, 'viewer', 1);
   `)
+  sqlite.exec(readFileSync(new URL('../../migrations/0027_issue_tutorial.sql', import.meta.url), 'utf8'))
   let reads = 0
   const db = {
     prepare(sql: string) {

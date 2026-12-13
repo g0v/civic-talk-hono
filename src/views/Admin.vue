@@ -85,6 +85,8 @@ const deadlineError = ref('')
 const deadlineDialog = ref<HTMLDialogElement | null>(null)
 const deadlineInput = ref<InstanceType<typeof UiIssueDeadlineInput> | null>(null)
 const formStatus = ref<IssueStatus>('collecting')
+const formTutorial = ref(false)
+const savingIssue = ref(false)
 const formTermsAgreed = ref(false)
 const formShowEmailConfirmed = ref(false)
 const briefConsensus = ref('')
@@ -306,6 +308,7 @@ function openEdit(issue: IssueListItemWithAuthor) {
   formDesc.value = issue.description ?? ''
   formTags.value = issue.tags.join(', ')
   formStatus.value = issue.status
+  formTutorial.value = issue.tutorial === 1
   modalEdit.value = true
 }
 
@@ -363,23 +366,38 @@ async function createIssue() {
 }
 
 async function saveIssue() {
+  if (savingIssue.value) return
   if (!editId.value || !formTitle.value.trim()) {
     toast.value?.show(t('adm_toast_title_required'))
     return
   }
   if (!confirmIssueMutation(editId.value)) return
-  const res = await fetch(`/api/issues/${editId.value}`, {
-    method: 'PUT',
-    headers: authHeaders(),
-    body: JSON.stringify({
-      title: formTitle.value.trim(),
-      description: formDesc.value,
-      tags: parseIssueTagsInput(formTags.value),
-      status: formStatus.value,
-      polis_id: issues.value.find(issue => issue.id === editId.value)?.polis_id ?? null,
-    }),
-  })
-  if (!res.ok) return
+  const issue = issues.value.find(issue => issue.id === editId.value)
+  const tutorialChanged = formTutorial.value !== (issue?.tutorial === 1)
+  savingIssue.value = true
+  try {
+    const res = await fetch(`/api/issues/${editId.value}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        title: formTitle.value.trim(),
+        description: formDesc.value,
+        tags: parseIssueTagsInput(formTags.value),
+        status: formStatus.value,
+        polis_id: issue?.polis_id ?? null,
+        tutorial: tutorialChanged ? (formTutorial.value ? 1 : 0) : undefined,
+      }),
+    })
+    if (!res.ok) {
+      toast.value?.show(t('adm_toast_save_failed'))
+      return
+    }
+  } catch {
+    toast.value?.show(t('adm_toast_save_failed'))
+    return
+  } finally {
+    savingIssue.value = false
+  }
   toast.value?.show(t('adm_toast_save'))
   modalEdit.value = false
   await bootstrap()
@@ -802,33 +820,37 @@ async function onTabChange(id: AdminTab) {
       </div>
     </div>
 
-    <div v-if="modalEdit" class="modal-overlay" @click.self="modalEdit = false">
+    <div v-if="modalEdit" class="modal-overlay" @click.self="!savingIssue && (modalEdit = false)">
       <div class="modal">
         <h2 class="mt-0 mb-4 font-serif text-xl">{{ t('adm_modal_edit_title') }}</h2>
         <div class="form-group">
           <label>{{ t('adm_label_title') }}</label>
-          <input v-model="formTitle" type="text" />
+          <input v-model="formTitle" type="text" :disabled="savingIssue" />
         </div>
         <div class="form-group">
           <label>{{ t('adm_label_desc') }}</label>
-          <textarea v-model="formDesc" rows="3" />
+          <textarea v-model="formDesc" rows="3" :disabled="savingIssue" />
         </div>
         <div class="form-group">
           <label for="admin-edit-tags">{{ t('issue_tags_label') }}</label>
-          <input id="admin-edit-tags" v-model="formTags" type="text" :placeholder="t('issue_tags_placeholder')" aria-describedby="admin-edit-tags-hint" />
+          <input id="admin-edit-tags" v-model="formTags" type="text" :placeholder="t('issue_tags_placeholder')" aria-describedby="admin-edit-tags-hint" :disabled="savingIssue" />
           <p id="admin-edit-tags-hint" class="mt-1 text-sm text-muted">{{ t('issue_tags_hint') }}</p>
         </div>
         <div class="form-group">
           <label>{{ t('adm_label_status') }}</label>
-          <select v-model="formStatus">
+          <select v-model="formStatus" :disabled="savingIssue">
             <option value="collecting">{{ t('status_collecting') }}</option>
             <option value="summarizing">{{ t('status_summarizing') }}</option>
             <option value="published">{{ t('status_published') }}</option>
           </select>
         </div>
+        <label class="mb-3 flex min-h-8 items-center gap-2">
+          <input v-model="formTutorial" type="checkbox" class="w-auto shrink-0" :disabled="savingIssue" />
+          <span>{{ t('adm_label_tutorial') }}</span>
+        </label>
         <div class="flex gap-2">
-          <button type="button" class="btn btn-primary" @click="saveIssue">{{ t('adm_btn_save') }}</button>
-          <button type="button" class="btn btn-secondary" @click="modalEdit = false">{{ t('adm_btn_cancel') }}</button>
+          <button type="button" class="btn btn-primary" :disabled="savingIssue" @click="saveIssue">{{ t('adm_btn_save') }}</button>
+          <button type="button" class="btn btn-secondary" :disabled="savingIssue" @click="modalEdit = false">{{ t('adm_btn_cancel') }}</button>
         </div>
       </div>
     </div>

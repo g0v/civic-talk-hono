@@ -35,7 +35,7 @@ const PRIVATE_AUTHOR_COLUMNS = 'author_id, author_name, author_email, show_email
 const SUBMISSION_CONSENT_COLUMNS = 'terms_version, terms_accepted_at'
 const ISSUE_BASE_COLUMNS = 'id, title, description, status, polis_id, created_at, tags, discussion_end_date'
 const ISSUE_PUBLIC_COLUMNS = `${ISSUE_BASE_COLUMNS.replace('title', 'CASE WHEN abuse_flagged = 3 THEN NULL ELSE title END AS title').replace('description', 'CASE WHEN abuse_flagged = 3 THEN NULL ELSE description END AS description').replace('tags', "CASE WHEN abuse_flagged = 3 THEN '[]' ELSE COALESCE(tags, '[]') END AS tags")}, is_closed, CASE WHEN abuse_flagged = 3 THEN NULL ELSE closure_reason END AS closure_reason, closure_changed_at, abuse_flagged, ${PUBLIC_AUTHOR_COLUMNS}${contributorColumn('ct_issues')}`
-const ISSUE_ADMIN_COLUMNS = `${ISSUE_BASE_COLUMNS}, is_closed, closure_reason, closure_changed_at, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}, abuse_flagged${contributorColumn('ct_issues')}`
+const ISSUE_ADMIN_COLUMNS = `${ISSUE_BASE_COLUMNS}, tutorial, is_closed, closure_reason, closure_changed_at, ${PRIVATE_AUTHOR_COLUMNS}, ${SUBMISSION_CONSENT_COLUMNS}, abuse_flagged${contributorColumn('ct_issues')}`
 const ISSUE_COUNT_SUBQUERIES = `
   (SELECT COUNT(*) FROM ct_materials WHERE issue_id = ct_issues.id AND abuse_flagged IN (0, 1)) AS material_count,
   (SELECT COUNT(*) FROM ct_opinions  WHERE issue_id = ct_issues.id AND abuse_flagged IN (0, 1)) AS opinion_count`
@@ -155,19 +155,20 @@ export async function updateIssue(
     status?: IssueStatus
     polis_id?: string | null
     tags?: string[]
+    tutorial?: 0 | 1
   }
 ): Promise<void> {
-  if (input.tags === undefined) {
-    await db
-      .prepare('UPDATE ct_issues SET title = ?, description = ?, status = ?, polis_id = ? WHERE id = ?')
-      .bind(input.title, input.description ?? '', input.status ?? 'collecting', input.polis_id ?? null, id)
-      .run()
-    return
-  }
-
   await db
-    .prepare('UPDATE ct_issues SET title = ?, description = ?, status = ?, polis_id = ?, tags = ? WHERE id = ?')
-    .bind(input.title, input.description ?? '', input.status ?? 'collecting', input.polis_id ?? null, JSON.stringify(normalizeIssueTags(input.tags)), id)
+    .prepare('UPDATE ct_issues SET title = ?, description = ?, status = ?, polis_id = ?, tags = COALESCE(?, tags), tutorial = COALESCE(?, tutorial) WHERE id = ?')
+    .bind(
+      input.title,
+      input.description ?? '',
+      input.status ?? 'collecting',
+      input.polis_id ?? null,
+      input.tags === undefined ? null : JSON.stringify(normalizeIssueTags(input.tags)),
+      input.tutorial ?? null,
+      id
+    )
     .run()
 }
 
