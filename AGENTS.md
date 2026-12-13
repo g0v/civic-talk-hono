@@ -2,7 +2,7 @@
 
 - **更新日期：** 2026-12-13
 - **分支：** `refactor/275-maintainability`
-- **分析基準：** 本分支與 `main`（`f550e6a`）的整合版本，非部署證據。
+- **分析基準：** PR #276 head `07ba122d`，已整合 `main`（`f550e6a`）；此為本機程式分析，非部署證據。
 
 ## 概覽
 Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers；正式站 `civic.vtaiwan.tw`、Worker `civic-talk`。程式任務先讀全站規則與應用指引，再讀所涉子領域指引。
@@ -11,7 +11,7 @@ Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers
 - `src/index.ts`：Hono 入口，掛 `/api/*` CSRF，處理 SSR、API、公開嵌入、相容路由與 `ASSETS` fallback；Node 可直接匯入。
 - `src/worker.ts`：匯出 `EvidenceWorkflow` 與 `OpinionSynthesisWorkflow`，不讓 `src/index.ts` 直接依賴 `cloudflare:workers`。
 - `src/ssr/`、`src/client/`、`src/embed/`：安全狀態注入與單一 hydration 註冊表；專用公開嵌入 SSR 不做 hydration。
-- `src/views/`、`src/components/`、`src/composables/`：頁面、共用 UI、登入／導覽。
+- `src/views/`、`src/components/`、`src/composables/`：頁面、共用 UI、登入／導覽。元件依功能分到 `about/`、`admin/`、`appeals/`、`faq/`、`home/`、`issue/`；全站版面放 `layout/`（`App`），跨功能元件放 `ui/`（`Ui`）。
 - `src/api/`、`src/db/`、`migrations/`：業務契約、集中 SQL／型別、ct_* schema。
 - `src/auth/`、`src/moderation/`、`src/ai/`、`src/opinions/`：認證、審查申訴、私有證據與獨立的公民意見綜整。
 - `src/l10n/`、`src/styles/app.css`：五語字典與偏好；共用 Tailwind token、Foundation／Components／Overrides。
@@ -32,7 +32,7 @@ Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers
 | 依賴／授權 | [依賴安全](./docs/dependency-security.md)、[授權檢閱](./docs/licensing-review.md) | 保留 attribution |
 
 ## 程式地圖
-`src/` 工作樹盤點：280 個 `.ts`／`.vue`／`.css` 程式檔、19 個後代目錄（排除指引、依賴與衍生目錄）。引用數與中心性未量測。
+`src/` 工作樹盤點：280 個 `.ts`／`.vue`／`.css` 程式檔、27 個後代目錄（排除指引、依賴與衍生目錄）。引用數與中心性未量測。
 | 符號 | 類型 | 位置 | 引用數 | 角色 |
 | --- | --- | --- | --- | --- |
 | `renderPage` | 函式 | `src/ssr/render.ts` | 未測 | 每請求安全 SSR |
@@ -64,7 +64,7 @@ Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers
 
 ## 特有行為
 - 無 vue-router／vue-i18n；全站 router 改動須先確認。同資料同 View；`role`／`tab`／`step`／`action` 與 query 雙向同步，重整／前進／返回還原。首頁 `?action=click_issue_card&issue=<id>` 留在 Home 預覽，按「進入」才去議題頁。
-- SSR／client 初始為 `zh-TW`、`citizen`、Markdown 編輯分頁，偏好在 hydration 後載入。正式版不掛 `IssueEvidenceSummary.vue`，不能以 CSS 隱藏替代，也不能把 DEV 開關當作遠端操作授權。
+- SSR／client 初始為 `zh-TW`、`citizen`、Markdown 編輯分頁，偏好在 hydration 後載入。正式版不掛 `src/components/issue/IssueEvidenceSummary.vue`，不能以 CSS 隱藏替代，也不能把 DEV 開關當作遠端操作授權。
 - 私有證據的建立、GET、修訂可能對帳或恢復 `queued`，`deleted` 可清 payload，不能當作純唯讀。正式登入呼叫、新付費、恢復 `queued`、有效維護各須核對來源／帳號角色並取得個別授權。不得付費重跑成功實驗，亦不得恢復退場的 profiles／CLI／cookie 匯出工具／fixtures；帳務與清除的守門規則見私有證據指引。
 
 ## 本機指令與驗證

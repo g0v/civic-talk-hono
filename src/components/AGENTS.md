@@ -7,16 +7,17 @@
 | 工作 | 來源 |
 |---|---|
 | 導覽／登入／偏好 | `layout/AppHeader.vue`、`ui/UiSignInButtons.vue`、`layout/AppViewerRoleSwitch.vue`、`layout/AppLanguageSwitcher.vue` |
-| 圖解 FAQ | `faq/FaqIllustratedDiagram.vue`、`../lib/faqIllustrations.ts`：SVG 座標固定，畫面外暫停，尊重減少動態效果 |
+| 關於／圖解 FAQ | `about/AboutFlowIllustration.vue`、`faq/FaqIllustratedDiagram.vue`、`../lib/faqIllustrations.ts`：SVG 座標固定，畫面外暫停，尊重減少動態效果 |
 | 來源與 notices | `layout/AppFooter.vue`、`ui/UiSourceLicenseLinks.vue` |
 | 編輯／長文 | `ui/UiMarkdownEditor.vue`、`issue/IssueLongTextContent.vue` |
 | 作者／卡片 | `ui/UiAuthorEmailLink.vue`、`home/HomeIssueCard.vue`、`home/HomeIssuePreviewCard.vue` |
+| 首頁插圖 | `home/HomeGrowthIllustration.vue` |
 | 意見投票 | `ui/UiOpinionVote.vue` |
 | 議題閱讀／志願者 | `issue/IssueBriefingCarousel.vue`、`issue/IssueMaterials.vue`、`issue/IssueVolunteerTools.vue` |
 | 討論截止 | `ui/UiIssueDeadlineInput.vue`、`ui/UiIssueDeadlineBadge.vue` |
 | 意見流與綜整 | `issue/IssueOpinionBrowser.vue`、`issue/IssueOpinionDeck.vue`、`issue/IssueOpinionSynthesis.vue` |
 | 嵌入／列印 | `issue/IssueEmbedPage.vue`、`issue/IssueEmbedReading.vue`、`issue/IssueReadingMarkdown.vue`、`issue/IssueEmbedHelp.vue`、`issue/IssueBooklet.vue` |
-| 管理／申訴 | `admin/AdminIssuesTab.vue`、`admin/AdminModerationTab.vue`、`admin/AdminModerationSnapshot.vue`、`appeals/AppealsModerationAppealForm.vue` |
+| 管理／申訴 | `admin/AdminIssuesTab.vue`、`admin/AdminMaterialsTab.vue`、`admin/AdminOpinionsTab.vue`、`admin/AdminReportsTab.vue`、`admin/AdminFeedbackTab.vue`、`admin/AdminModerationTab.vue`、`admin/AdminModerationSnapshot.vue`、`appeals/AppealsModerationAppealForm.vue` |
 | 私有摘要 UI | `issue/IssueEvidenceSummary.vue`、`../client/evidenceSummary.ts`、`../views/Issue.vue` |
 | 設計來源 | `../styles/app.css`、`../../../vtaiwan-design-system/project/colors_and_type.css` |
 
