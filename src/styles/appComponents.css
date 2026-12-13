@@ -1,4 +1,125 @@
 @layer components {
+  /* 圖解 FAQ 與文字 FAQ 共用語意色；圖形座標在 SVG viewBox 內。 */
+  .faq-illustrated {
+    overflow-wrap: anywhere;
+  }
+
+  .faq-illustrated :where(a, button) {
+    scroll-margin-block: var(--spacing-vt-16) calc(var(--spacing-vt-16) * 2);
+  }
+
+  .faq-diagram-ink {
+    fill: var(--color-vt-fg-1);
+  }
+
+  .faq-diagram-red {
+    fill: var(--color-vt-democratic-red);
+  }
+
+  .faq-diagram-muted {
+    fill: var(--color-vt-fg-2);
+  }
+
+  .faq-diagram-outlines {
+    stroke: var(--color-vt-fg-2);
+    opacity: 0.35;
+  }
+
+  .faq-diagram-flow {
+    stroke: var(--color-vt-democratic-red);
+    stroke-dasharray: 2 10;
+    animation: faq-flow 3s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .faq-diagram-accent {
+    stroke: var(--color-vt-democratic-red);
+  }
+
+  .faq-diagram-dot {
+    animation: faq-dot 3s var(--ease-vt) infinite alternate;
+    animation-play-state: paused;
+  }
+
+  .faq-illustration.is-visible .faq-diagram-flow,
+  .faq-illustration.is-visible .faq-diagram-dot {
+    animation-play-state: running;
+  }
+
+  .faq-question-rail {
+    position: fixed;
+    inset-inline-start: var(--spacing-vt-4);
+    top: 50%;
+    transform: translateY(-50%);
+    display: none;
+  }
+
+  .faq-question-rail a {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    color: var(--color-vt-fg-2);
+    font-size: var(--text-vt-sm);
+    border-radius: var(--radius-vt-full);
+  }
+
+  .faq-question-rail a:hover,
+  .faq-question-rail a[aria-current] {
+    background: var(--color-vt-bg-2);
+    color: var(--color-vt-fg-1);
+    text-decoration: underline;
+  }
+
+  .faq-question-rail .is-open {
+    font-weight: 700;
+  }
+
+  .faq-reading-bar {
+    position: fixed;
+    inset-inline-start: 50%;
+    bottom: max(var(--spacing-vt-4), env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-vt-3);
+    width: min(48rem, calc(100% - var(--spacing-vt-8)));
+    padding: var(--spacing-vt-3) var(--spacing-vt-4);
+    background: var(--color-vt-bg-1);
+    color: var(--color-vt-fg-1);
+    border: 1px solid var(--color-vt-border);
+    border-radius: var(--radius-vt-lg);
+    box-shadow: var(--shadow-vt-md);
+    z-index: 40;
+  }
+
+  @media (min-width: 1200px) {
+    .faq-question-rail {
+      display: block;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .faq-diagram-flow,
+    .faq-diagram-dot {
+      animation: none;
+    }
+
+    html:has(.faq-illustrated) {
+      scroll-behavior: auto;
+    }
+  }
+
+  @keyframes faq-flow {
+    to { stroke-dashoffset: -48; }
+  }
+
+  @keyframes faq-dot {
+    from { opacity: 0.65; }
+    to { opacity: 1; }
+  }
+
   /* ---- Avatar ---- */
   .avatar {
     display: inline-flex;

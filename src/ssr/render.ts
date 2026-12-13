@@ -6,7 +6,7 @@ import { sourceMetadata } from '../source'
 import { renderHeadTags, type HeadConfig } from './heads'
 import { serializeState } from './serialize'
 
-export type PageName = 'home' | 'about' | 'faq' | 'issue' | 'contribute' | 'admin' | 'material' | 'opinion' | 'not-found' | 'terms' | 'privacy' | 'profile' | 'appeals' | 'contributor'
+export type PageName = 'home' | 'about' | 'faq' | 'faq-illustrated' | 'issue' | 'contribute' | 'admin' | 'material' | 'opinion' | 'not-found' | 'terms' | 'privacy' | 'profile' | 'appeals' | 'contributor'
 
 export type RenderPageOptions =
   | { readonly hydrate?: { readonly page: PageName; readonly state?: Record<string, unknown> }; readonly embed?: never }

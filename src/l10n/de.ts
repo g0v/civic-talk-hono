@@ -4,6 +4,60 @@ import type { MessageKey } from './zh-TW'
 export const messages = {
   nav_faq: 'FAQ',
   faq_title: 'Häufige Fragen',
+  faq_illustrated_title: 'Häufige Fragen mit animierten Grafiken',
+  faq_illustrated_description:
+    'Klappe eine Frage auf und erfahre mit animierten Grafiken mehr über breites Zuhören, die Teilnahme und Lizenzen für Materialien.',
+  faq_illustrated_link: 'Die illustrierte FAQ lesen',
+  faq_illustrated_back: 'Die FAQ als Text lesen',
+  faq_illustrated_figure: 'Animierte Grafik',
+  faq_illustrated_questions: 'Nach Fragennummer navigieren',
+  faq_illustrated_close: 'Diese Frage zuklappen',
+  faq_illustrated_next: 'Nächste Frage: {question}',
+  faq_illustrated_copy: 'Link zu dieser Frage kopieren',
+  faq_illustrated_copied: 'Link kopiert',
+  faq_illustrated_copy_failed: 'Der Link konnte nicht kopiert werden. Kopiere ihn bitte aus der Adressleiste.',
+  faq_illustrated_progress: 'Lesefortschritt: {percent} %',
+  faq_illustrated_lead1:
+    'Beim breiten Zuhören hören sich Menschen mit unterschiedlichen Standpunkten gegenseitig zu. So kann ein seltener Konsens entstehen, ohne dass Unterschiede verschwinden müssen.',
+  faq_illustrated_lead2:
+    'Diskutiere auf Civic Talk und suche nach Gemeinsamkeiten. Aus den Ergebnissen kannst du einen konkreten politischen Vorschlag machen und ihn über JOIN einreichen.',
+  faq_illustrated_lead3:
+    'Verlinke die Veranstaltungsinfos und das Anmeldeformular und lege eine passende Diskussionsfrist fest. Sobald genug Stellungnahmen und Stimmen vorliegen, erstellt die Plattform einen Synthesebericht.',
+  faq_illustrated_lead4:
+    'Fehlt im Themenüberblick wichtiger Kontext, wechsle zur Rolle „Mithelfen“ und ergänze relevante Quellen, damit alle mit mehr Hintergrundwissen mitdiskutieren können.',
+  faq_illustrated_lead5:
+    'Nutze die Eingabeaufforderung OPINION.md in deinem gewohnten KI-Tool, um im Dialog deine Gedanken zu ordnen. Die KI hilft dir dabei, nimmt aber nicht für dich Stellung.',
+  faq_illustrated_lead6:
+    'Jede Stellungnahme steht für sich. Wenn du anderer Meinung bist, wähle „Stimme nicht zu“ und schreibe eine eigene Stellungnahme, statt zu antworten.',
+  faq_illustrated_lead7:
+    'Ist die Lizenz unklar, reiche nur eine Zusammenfassung ein. Übernimm einen CC-lizenzierten Text nur dann vollständig und mit Quellenangabe, wenn die jeweilige Lizenz es erlaubt.',
+  faq_illustrated_lead8:
+    'Creative-Commons-Lizenzen kombinieren vier Bedingungen: Namensnennung (BY), nicht kommerziell (NC), keine Bearbeitungen (ND) und Weitergabe unter gleichen Bedingungen (SA).',
+  faq_illustrated_lead9:
+    'Nach taiwanischem Urheberrecht sind die Verfassung, Gesetze, Verordnungen und amtliche Dokumente nicht urheberrechtlich geschützt. Du kannst daher ein Gesetz im Wortlaut als Material einreichen.',
+  faq_illustrated_positions: 'Unterschiedliche Standpunkte',
+  faq_illustrated_consensus: 'Seltener Konsens',
+  faq_illustrated_dialogue: 'Diskussion unter Bürgerinnen und Bürgern',
+  faq_illustrated_proposals: 'Politische Vorschläge und offizielle Antworten',
+  faq_illustrated_voting: 'Stellungnahmen und Abstimmungen',
+  faq_illustrated_deadline: 'Ende der Diskussionsfrist',
+  faq_illustrated_volunteers: 'Von Freiwilligen ergänzte Materialien',
+  faq_illustrated_background: 'Themenüberblick',
+  faq_illustrated_ideas: 'Einzelne Gedanken',
+  faq_illustrated_ai: 'Fragen und Antworten mit KI',
+  faq_illustrated_opinion: 'Deine Stellungnahme',
+  faq_illustrated_agree: 'Stimme zu',
+  faq_illustrated_disagree: 'Stimme nicht zu',
+  faq_illustrated_pass: 'Überspringen',
+  faq_illustrated_original: 'Originalmaterial',
+  faq_illustrated_summary: 'Lizenz unklar: nur Zusammenfassung',
+  faq_illustrated_cc: 'Quelle gemäß den CC-Lizenzbedingungen angeben',
+  faq_illustrated_by: 'BY: Namensnennung',
+  faq_illustrated_nc: 'NC: Nicht kommerziell',
+  faq_illustrated_nd: 'ND: Keine Bearbeitungen',
+  faq_illustrated_sa: 'SA: Weitergabe unter gleichen Bedingungen',
+  faq_illustrated_law: 'Vollständiger Gesetzestext',
+  faq_illustrated_public_domain: 'Nicht urheberrechtlich geschützt',
   faq_description: 'Hier erfährst du mehr über Civic Talk, die Teilnahme und Lizenzen für Materialien. Wähle eine Frage, um die Antwort auf- oder zuzuklappen.',
   faq_q1: 'Wie unterscheidet sich vTaiwans Diskussionsplattform Civic Talk von JOIN, der Plattform des Nationalen Entwicklungsrats? Haben sie unterschiedliche Ziele?',
   faq_a1: `Die Plattform für öffentliche Online-Beteiligung des Nationalen Entwicklungsrats (JOIN) und Civic Talk haben unterschiedliche Aufgaben und ergänzen einander.

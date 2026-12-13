@@ -1,5 +1,6 @@
 // 提供常見問題的在地化內容結構。
 import type { MessageKey } from '../l10n/zh-TW'
+import type { FaqIllustrationKind, FaqIllustrationTone } from '../lib/faqIllustrations'
 
 export const faqs = [
   // 理念：廣聽的意義與平台定位。
@@ -18,4 +19,90 @@ export const faqs = [
   readonly id: number
   readonly question: MessageKey
   readonly answer: MessageKey
+}[]
+
+export type FaqLegendEntry = { readonly label: MessageKey; readonly tone: FaqIllustrationTone | null }
+
+export const faqIllustrations = [
+  {
+    kind: 'listening',
+    lead: 'faq_illustrated_lead1',
+    legend: [
+      { label: 'faq_illustrated_positions', tone: 'ink' },
+      { label: 'faq_illustrated_consensus', tone: 'red' },
+    ],
+  },
+  {
+    kind: 'bridge',
+    lead: 'faq_illustrated_lead2',
+    legend: [
+      { label: 'faq_illustrated_dialogue', tone: 'red' },
+      { label: 'faq_illustrated_proposals', tone: 'ink' },
+    ],
+  },
+  {
+    kind: 'deadline',
+    lead: 'faq_illustrated_lead3',
+    legend: [
+      { label: 'faq_illustrated_voting', tone: 'ink' },
+      { label: 'faq_illustrated_deadline', tone: 'red' },
+    ],
+  },
+  {
+    kind: 'background',
+    lead: 'faq_illustrated_lead4',
+    legend: [
+      { label: 'faq_illustrated_volunteers', tone: 'red' },
+      { label: 'faq_illustrated_background', tone: 'ink' },
+    ],
+  },
+  {
+    kind: 'opinion',
+    lead: 'faq_illustrated_lead5',
+    legend: [
+      { label: 'faq_illustrated_ideas', tone: 'muted' },
+      { label: 'faq_illustrated_ai', tone: 'red' },
+      { label: 'faq_illustrated_opinion', tone: 'ink' },
+    ],
+  },
+  {
+    kind: 'votes',
+    lead: 'faq_illustrated_lead6',
+    legend: [
+      { label: 'faq_illustrated_agree', tone: 'ink' },
+      { label: 'faq_illustrated_disagree', tone: 'red' },
+      { label: 'faq_illustrated_pass', tone: 'muted' },
+    ],
+  },
+  {
+    kind: 'permission',
+    lead: 'faq_illustrated_lead7',
+    legend: [
+      { label: 'faq_illustrated_original', tone: 'muted' },
+      { label: 'faq_illustrated_summary', tone: 'red' },
+      { label: 'faq_illustrated_cc', tone: null },
+    ],
+  },
+  {
+    kind: 'licenses',
+    lead: 'faq_illustrated_lead8',
+    legend: [
+      { label: 'faq_illustrated_by', tone: 'red' },
+      { label: 'faq_illustrated_nc', tone: 'ink' },
+      { label: 'faq_illustrated_nd', tone: 'red' },
+      { label: 'faq_illustrated_sa', tone: 'ink' },
+    ],
+  },
+  {
+    kind: 'law',
+    lead: 'faq_illustrated_lead9',
+    legend: [
+      { label: 'faq_illustrated_law', tone: 'ink' },
+      { label: 'faq_illustrated_public_domain', tone: 'red' },
+    ],
+  },
+] as const satisfies readonly {
+  readonly kind: FaqIllustrationKind
+  readonly lead: MessageKey
+  readonly legend: readonly FaqLegendEntry[]
 }[]

@@ -2,6 +2,60 @@
 export const messages = {
   nav_faq: 'FAQ',
   faq_title: 'Frequently asked questions',
+  faq_illustrated_title: 'FAQ with animated illustrations',
+  faq_illustrated_description:
+    'Open a question to explore broad listening, ways to participate, and material licensing through animated illustrations.',
+  faq_illustrated_link: 'Read the illustrated FAQ',
+  faq_illustrated_back: 'Read the text-only FAQ',
+  faq_illustrated_figure: 'Animated illustration',
+  faq_illustrated_questions: 'Jump to a question by number',
+  faq_illustrated_close: 'Collapse this question',
+  faq_illustrated_next: 'Next question: {question}',
+  faq_illustrated_copy: 'Copy link to this question',
+  faq_illustrated_copied: 'Link copied',
+  faq_illustrated_copy_failed: 'Could not copy the link. Copy it from the address bar instead.',
+  faq_illustrated_progress: 'Reading progress: {percent}%',
+  faq_illustrated_lead1:
+    'Broad listening helps people with different views hear one another and find a rare consensus without erasing their differences.',
+  faq_illustrated_lead2:
+    'Discuss the issue and find common ground on Civic Talk, then turn the results into a concrete policy proposal to submit through JOIN.',
+  faq_illustrated_lead3:
+    'Add links to event details and registration, and set a discussion deadline to suit the event. Once opinions and votes reach the required thresholds, the platform produces a synthesis report.',
+  faq_illustrated_lead4:
+    'If an issue briefing is missing important context, switch to the Volunteer role and add relevant sources so everyone has more information to draw on.',
+  faq_illustrated_lead5:
+    'Use the OPINION.md prompt with your preferred AI tool to organize your own ideas through a conversation. The AI helps you think things through without taking a position for you.',
+  faq_illustrated_lead6:
+    'Each opinion stands on its own. If you disagree, vote “Disagree” and write a separate opinion instead of replying.',
+  faq_illustrated_lead7:
+    'If the license is unclear, submit only a summary. For Creative Commons material, reproduce the full text with attribution only if that specific license allows it.',
+  faq_illustrated_lead8:
+    'Creative Commons licenses combine four conditions: Attribution (BY), NonCommercial (NC), NoDerivatives (ND), and ShareAlike (SA).',
+  faq_illustrated_lead9:
+    'Under Taiwan’s Copyright Act, the Constitution, laws, orders, and official documents are not protected by copyright, so you can submit the full text of a law as material.',
+  faq_illustrated_positions: 'Diverging positions',
+  faq_illustrated_consensus: 'Rare consensus',
+  faq_illustrated_dialogue: 'Discussion among citizens',
+  faq_illustrated_proposals: 'Policy proposals and official responses',
+  faq_illustrated_voting: 'Opinions and voting',
+  faq_illustrated_deadline: 'Discussion deadline',
+  faq_illustrated_volunteers: 'Materials added by volunteers',
+  faq_illustrated_background: 'Issue briefing',
+  faq_illustrated_ideas: 'Scattered ideas',
+  faq_illustrated_ai: 'AI-guided Q&A',
+  faq_illustrated_opinion: 'Your citizen opinion',
+  faq_illustrated_agree: 'Agree',
+  faq_illustrated_disagree: 'Disagree',
+  faq_illustrated_pass: 'Pass',
+  faq_illustrated_original: 'Original material',
+  faq_illustrated_summary: 'Unclear license: summary only',
+  faq_illustrated_cc: 'Credit the source as required by the CC license',
+  faq_illustrated_by: 'BY: Attribution',
+  faq_illustrated_nc: 'NC: NonCommercial',
+  faq_illustrated_nd: 'ND: NoDerivatives',
+  faq_illustrated_sa: 'SA: ShareAlike',
+  faq_illustrated_law: 'Full text of the law',
+  faq_illustrated_public_domain: 'Not protected by copyright',
   faq_description: 'Learn about Civic Talk, how to participate, and material licensing. Select a question to expand or collapse its answer.',
   faq_q1: 'How does vTaiwan’s Civic Talk platform compare with the National Development Council’s JOIN platform? Do they have different goals?',
   faq_a1: `The National Development Council’s Public Policy Network Participation Platform (JOIN) and Civic Talk serve different, complementary purposes.

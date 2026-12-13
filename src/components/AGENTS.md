@@ -7,6 +7,7 @@
 | 工作 | 來源 |
 |---|---|
 | 導覽／登入／偏好 | `GeneralAppHeader.vue`、`GeneralSignInButtons.vue`、`GeneralViewerRoleSwitch.vue`、`GeneralLanguageSwitcher.vue` |
+| 圖解 FAQ | `FaqIllustratedDiagram.vue`、`../lib/faqIllustrations.ts` | SVG 座標固定，畫面外暫停，尊重減少動態效果 |
 | 來源與 notices | `GeneralAppFooter.vue`、`GeneralSourceLicenseLinks.vue` |
 | 編輯／長文 | `GeneralMarkdownEditor.vue`、`IssueLongTextContent.vue` |
 | 作者／卡片 | `GeneralAuthorEmailLink.vue`、`HomeIssueCard.vue`、`HomeIssuePreviewCard.vue` |

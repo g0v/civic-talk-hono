@@ -67,6 +67,17 @@ export function headForFaq(origin: string): HeadConfig {
   }
 }
 
+export function headForFaqIllustrated(origin: string): HeadConfig {
+  const title = `常見問答・動態圖解 — ${SITE_NAME}`
+  const description = '透過九題動態圖解，認識廣聽、Civic Talk 參與方式與素材授權。'
+  return {
+    title,
+    description,
+    meta: buildOg(title, description, DEFAULT_OG_IMAGE(origin), `${origin}/faq-illustrated`),
+    links: [{ rel: 'canonical', href: `${origin}/faq-illustrated` }],
+  }
+}
+
 export function headForIssue(title: string, description: string, id: number, origin: string): HeadConfig {
   const pageTitle = `${title} — ${SITE_NAME}`
   const desc = description || 'Civic Talk 議題說明與公眾參與'

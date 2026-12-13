@@ -9,6 +9,7 @@
 | Auth／隱私／CSRF | `authIntegration.test.ts`、`authSession.test.ts`、`localAuth.test.ts`、`oauth-profile-sync.test.ts`、`authorPrivacy.test.ts`、`apiCsrf.test.ts` |
 | 封存／截止／競態 | `issueClosure.test.ts`、`discussionDeadlineRefresh.test.ts`、`submissionConcurrency.test.ts`、`legacyPromptMinimum.test.ts` |
 | SSR／URL／唯讀嵌入 | `sfcSsrSmoke.test.ts`、`issueNavigation.test.ts`、`issueEmbedData.test.ts`、`issueEmbedRoutes.test.ts`、`issueEmbedSsr.test.ts`、`issueBookletSsr.test.ts` |
+| 圖解 FAQ | `faqIllustrated.test.ts`：公開 SSR、舊網址轉址、五語解答與連結 |
 | 投稿／審查／事實查核 | `moderationSubmissionRoutes.test.ts`、`moderationAppeals.test.ts`、`factCheckRoute.test.ts`、`materialContentForm.test.ts` |
 | 投票／綜整／資料遷移 | `opinionVoteRoutes.test.ts`、`opinionExport.test.ts`、`opinionSynthesisMath.test.ts`、`opinionSynthesisRoutes.test.ts`、`opinionSynthesisFrenchMigration.test.ts` |
 | 私有證據 HTTP／來源 | `evidenceFormalApi.test.ts`、`evidenceSummaryVisibility.test.ts`、`evidencePipelineSourceLifecycle.test.ts`、`evidencePipelineRecovery.test.ts` |

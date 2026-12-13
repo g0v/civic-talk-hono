@@ -11,6 +11,7 @@
 |---|---|---|
 | 入口／RSS | `index.ts`、`worker.ts`、`rss.ts` | wrapper 才匯出 `EvidenceWorkflow`／`OpinionSynthesisWorkflow`；Node 可直接匯入 index |
 | HTML／hydration | `ssr/render.ts`、`ssr/heads.ts`、`ssr/serialize.ts`、`client/civic-entry.ts` | `renderPage` 每請求建立 app，單一靜態頁面註冊表 |
+| 文字與圖解 FAQ | `views/Faq.vue`、`views/FaqIllustrated.vue`、`data/faq.ts` | 共用完整五語解答；圖解頁以 `open`／`#qN` 同步展開狀態 |
 | API／資料 | `api/routes.ts`、`api/routesCommunity.ts`、`api/routesShared.ts`、`api/contributors.ts`；`db/queries.ts`、`db/queriesTypes.ts`、`db/queriesCommunity.ts`、`db/issueVoteCountCache.ts` | 公開與管理投影分離 |
 | 登入／改名 | `auth/createAuth.ts`、`auth/authorization.ts`、`auth/environment.ts`、`api/auth.ts`、`api/requireUser.ts` | Better Auth 對齊 sibling，角色只讀 |
 | 證據／模型／費用／維護 | [ai 指引](./ai/AGENTS.md) | 八個 API、來源、保存遷移與授權 |
@@ -21,6 +22,7 @@
 
 ## SSR／導覽與嵌入
 - 新頁面同步 View、`ssr/heads.ts`、`index.ts` 路由；需 hydration 再同步 `PageName` 與 `client/civic-entry.ts` 的靜態 import／pages，沿用 `renderPage` 選項與安全 escaping。
+- `/faq-illustrated/` 與 `/faq-illustrated/index.html` 以 301 導向 `/faq-illustrated` 並保留 query；文字 FAQ 仍在 `/faq`。
 - 首屏 Worker 查 D1，互動 hydration 後打本站 API；SSR／client 固定 zh-TW、Issue citizen、Markdown 編輯分頁。語言／志願者／主題偏好 hydration 後處理；保持靜態殼可用。
 - Issue 無 step 顯示 briefing carousel；comments／materials／volunteer 切換與 popstate 保留其他 query／登入 callback；citizen 四張，volunteer hydration 後第五張。輪播在視窗內、長文卡內捲動、compact 授權 footer；其他分頁自然捲動與完整 footer，保留原始碼／notices 入口。
 - `/embed/issues/:id` 只接受 GET／HEAD（HEAD 同狀態／標頭、無正文；其他方法 405 並列 Allow）；字面專用路徑與無前導零的正十進位安全整數 ID。query 僅 `view=briefing|synthesis|opinions`、`language=zh-TW|en|ja|de|fr`、`theme=light|dark`（預設 briefing／zh-TW／light）；未知／重複／空值或不合法回 400。無法展示與不存在共用 404；DB 出錯 503，無過期正文／原始錯誤。

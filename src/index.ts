@@ -21,6 +21,7 @@ import {
   headForContribute,
   headForContributor,
   headForFaq,
+  headForFaqIllustrated,
   headForHome,
   headForIssue,
   headForMaterial,
@@ -33,6 +34,7 @@ import {
 import HomeView from './views/Home.vue'
 import AboutView from './views/About.vue'
 import FaqView from './views/Faq.vue'
+import FaqIllustratedView from './views/FaqIllustrated.vue'
 import IssueView from './views/Issue.vue'
 import ContributeView from './views/Contribute.vue'
 import AdminView from './views/Admin.vue'
@@ -153,6 +155,17 @@ app.get('/faq', async c => {
   })
   return c.html(html)
 })
+
+app.get('/faq-illustrated', async c => {
+  const origin = new URL(c.req.url).origin
+  const html = await renderPage(FaqIllustratedView, {}, headForFaqIllustrated(origin), {
+    hydrate: { page: 'faq-illustrated', state: {} },
+  })
+  return c.html(html)
+})
+for (const path of ['/faq-illustrated/', '/faq-illustrated/index.html']) {
+  app.get(path, c => c.redirect(`/faq-illustrated${new URL(c.req.url).search}`, 301))
+}
 
 app.get('/issues/:id', async c => {
   const id = Number.parseInt(c.req.param('id'), 10)

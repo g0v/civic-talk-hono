@@ -1,8 +1,8 @@
 # 專案知識庫
 
-- **更新日期：** 2026-12-12
+- **更新日期：** 2026-12-13
 - **分支：** `refactor/275-maintainability`
-- **分析基準：** `88ed73b`（不是已部署版本的證明）
+- **分析基準：** 本分支與 `main`（`f550e6a`）的整合版本，非部署證據。
 
 ## 概覽
 Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers；正式站 `civic.vtaiwan.tw`、Worker `civic-talk`。程式任務先讀全站規則與應用指引，再讀所涉子領域指引。
@@ -32,7 +32,7 @@ Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers
 | 依賴／授權 | [依賴安全](./docs/dependency-security.md)、[授權檢閱](./docs/licensing-review.md) | 保留 attribution |
 
 ## 程式地圖
-`src/` 工作樹盤點：276 個程式檔、19 個後代目錄（排除指引、依賴與衍生目錄）。AST 計 32,623 個具名節點（含區域與物件內宣告）、639 個顯式匯出節點（含 re-export，不等於匯出名稱數）；引用數與中心性未量測。
+`src/` 工作樹盤點：280 個 `.ts`／`.vue`／`.css` 程式檔、19 個後代目錄（排除指引、依賴與衍生目錄）。引用數與中心性未量測。
 | 符號 | 類型 | 位置 | 引用數 | 角色 |
 | --- | --- | --- | --- | --- |
 | `renderPage` | 函式 | `src/ssr/render.ts` | 未測 | 每請求安全 SSR |

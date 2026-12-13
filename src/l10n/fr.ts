@@ -5,6 +5,60 @@ import type { MessageKey } from './zh-TW'
 export const messages = {
   nav_faq: 'FAQ',
   faq_title: 'Questions fréquentes',
+  faq_illustrated_title: 'Questions fréquentes en illustrations animées',
+  faq_illustrated_description:
+    'Ouvrez une question pour découvrir, en illustrations animées, l’écoute à grande échelle, les façons de participer et les licences des documents.',
+  faq_illustrated_link: 'Lire la FAQ illustrée',
+  faq_illustrated_back: 'Lire la FAQ en version texte',
+  faq_illustrated_figure: 'Illustration animée',
+  faq_illustrated_questions: 'Accéder à une question par son numéro',
+  faq_illustrated_close: 'Replier cette question',
+  faq_illustrated_next: 'Question suivante : {question}',
+  faq_illustrated_copy: 'Copier le lien vers cette question',
+  faq_illustrated_copied: 'Lien copié',
+  faq_illustrated_copy_failed: 'Impossible de copier le lien. Copiez-le depuis la barre d’adresse.',
+  faq_illustrated_progress: 'Progression de la lecture : {percent} %',
+  faq_illustrated_lead1:
+    'L’écoute à grande échelle permet à des personnes aux avis divergents de s’écouter et de dégager un rare consensus sans effacer leurs différences.',
+  faq_illustrated_lead2:
+    'Discutez sur Civic Talk pour trouver un terrain d’entente, puis transformez le résultat des échanges en proposition de politique publique à soumettre sur JOIN.',
+  faq_illustrated_lead3:
+    'Ajoutez les liens vers la présentation de l’événement et le formulaire d’inscription, puis fixez une date de fin de discussion adaptée à l’événement. La plateforme produit un rapport de synthèse lorsque les avis et les votes atteignent les seuils requis.',
+  faq_illustrated_lead4:
+    'S’il manque des informations dans la présentation du sujet, passez au rôle « Bénévole » et ajoutez des sources pertinentes pour donner à chacun plus de contexte.',
+  faq_illustrated_lead5:
+    'Utilisez l’invite OPINION.md dans votre outil d’IA habituel pour structurer vos idées au fil du dialogue. L’IA vous aide à les organiser, sans prendre position à votre place.',
+  faq_illustrated_lead6:
+    'Chaque avis est indépendant. Si vous n’êtes pas d’accord, votez « Pas d’accord » et rédigez votre propre avis séparément plutôt que de répondre.',
+  faq_illustrated_lead7:
+    'Si la licence n’est pas claire, soumettez uniquement un résumé. Ne reproduisez intégralement un document sous licence CC, en créditant la source, que si la licence en question le permet.',
+  faq_illustrated_lead8:
+    'Les licences Creative Commons combinent quatre conditions : attribution (BY), pas d’utilisation commerciale (NC), pas de modification (ND) et partage dans les mêmes conditions (SA).',
+  faq_illustrated_lead9:
+    'À Taïwan, la Constitution, les lois, les règlements et les documents officiels ne sont pas protégés par le droit d’auteur. Vous pouvez donc soumettre le texte intégral d’une loi comme document de référence.',
+  faq_illustrated_positions: 'Positions divergentes',
+  faq_illustrated_consensus: 'Rare consensus',
+  faq_illustrated_dialogue: 'Discussion entre citoyens',
+  faq_illustrated_proposals: 'Propositions de politiques publiques et réponses officielles',
+  faq_illustrated_voting: 'Avis et votes',
+  faq_illustrated_deadline: 'Date de fin de la discussion',
+  faq_illustrated_volunteers: 'Documents ajoutés par les bénévoles',
+  faq_illustrated_background: 'Présentation du sujet',
+  faq_illustrated_ideas: 'Idées éparses',
+  faq_illustrated_ai: 'Questions-réponses guidées par l’IA',
+  faq_illustrated_opinion: 'Votre avis citoyen',
+  faq_illustrated_agree: 'D’accord',
+  faq_illustrated_disagree: 'Pas d’accord',
+  faq_illustrated_pass: 'Passer',
+  faq_illustrated_original: 'Document d’origine',
+  faq_illustrated_summary: 'Licence incertaine : résumé uniquement',
+  faq_illustrated_cc: 'Créditer la source selon les conditions de la licence CC',
+  faq_illustrated_by: 'BY : Attribution',
+  faq_illustrated_nc: 'NC : Pas d’utilisation commerciale',
+  faq_illustrated_nd: 'ND : Pas de modification',
+  faq_illustrated_sa: 'SA : Partage dans les mêmes conditions',
+  faq_illustrated_law: 'Texte intégral de la loi',
+  faq_illustrated_public_domain: 'Non protégé par le droit d’auteur',
   faq_description: 'Découvrez Civic Talk, les façons de participer et les licences des documents. Sélectionnez une question pour afficher ou masquer sa réponse.',
   faq_q1: 'Quelles sont les différences entre Civic Talk, la plateforme de vTaiwan, et JOIN, celle du Conseil national du développement ? Ont-elles des objectifs différents ?',
   faq_a1: `La plateforme de participation en ligne aux politiques publiques (JOIN) du Conseil national du développement et Civic Talk ont des vocations différentes et complémentaires.

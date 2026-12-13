@@ -4,6 +4,60 @@ import type { MessageKey } from './zh-TW'
 export const messages = {
   nav_faq: 'よくある質問',
   faq_title: 'よくある質問',
+  faq_illustrated_title: 'よくある質問：アニメーション図解',
+  faq_illustrated_description:
+    '質問を開くと、幅広い傾聴や参加方法、素材のライセンスについてアニメーション図解で学べます。',
+  faq_illustrated_link: 'アニメーション図解版を読む',
+  faq_illustrated_back: 'テキスト版のよくある質問を読む',
+  faq_illustrated_figure: 'アニメーション図解',
+  faq_illustrated_questions: '質問番号で移動',
+  faq_illustrated_close: 'この質問を閉じる',
+  faq_illustrated_next: '次の質問：{question}',
+  faq_illustrated_copy: 'この質問のリンクをコピー',
+  faq_illustrated_copied: 'コピーしました',
+  faq_illustrated_copy_failed: 'コピーできませんでした。アドレスバーからリンクをコピーしてください。',
+  faq_illustrated_progress: '読了までの進捗：{percent}%',
+  faq_illustrated_lead1:
+    '幅広い傾聴では、立場の異なる人たちが互いに耳を傾け、違いを残しながらも、まれな合意を見つけます。',
+  faq_illustrated_lead2:
+    'Civic Talk で議論して共通点を見つけ、その成果を具体的な政策提案にまとめて JOIN から提出できます。',
+  faq_illustrated_lead3:
+    'イベント案内や参加申込フォームへのリンクを掲載し、開催日に合わせて議論の締切日を設定できます。意見と投票の件数が所定の基準に達すると、プラットフォームが意見の統合レポートを作成します。',
+  faq_illustrated_lead4:
+    '議題の説明に重要な背景情報が足りないときは、ボランティアに切り替えて関連資料を追加し、判断の手がかりを増やせます。',
+  faq_illustrated_lead5:
+    '普段使っている AI にプロンプト OPINION.md を貼り付け、対話を通じて自分の考えを整理できます。AI は整理を手伝うだけで、あなたの立場を決めることはありません。',
+  faq_illustrated_lead6:
+    '一つひとつの意見は独立しています。同意できないときは、返信する代わりに「同意しない」に投票し、自分の意見を別に投稿できます。',
+  faq_illustrated_lead7:
+    'ライセンスが不明な場合は要約だけを投稿します。CC ライセンスの素材を全文転載する場合は、そのライセンスで認められていることを確認し、出典を明記します。',
+  faq_illustrated_lead8:
+    'CC ライセンスは、表示（BY）、非営利（NC）、改変禁止（ND）、継承（SA）の四つの条件を組み合わせたものです。',
+  faq_illustrated_lead9:
+    '台湾の著作権法では、憲法、法律、命令、公文書は著作権で保護されません。そのため、法律の全文を資料として提出できます。',
+  faq_illustrated_positions: '異なる立場',
+  faq_illustrated_consensus: 'まれな合意',
+  faq_illustrated_dialogue: '市民同士の議論',
+  faq_illustrated_proposals: '政策提案と公式回答',
+  faq_illustrated_voting: '意見と投票',
+  faq_illustrated_deadline: '議論の締切日',
+  faq_illustrated_volunteers: 'ボランティアによる資料の追加',
+  faq_illustrated_background: '議題の説明',
+  faq_illustrated_ideas: '断片的な考え',
+  faq_illustrated_ai: 'AI との質疑応答',
+  faq_illustrated_opinion: 'あなた自身の意見',
+  faq_illustrated_agree: '同意する',
+  faq_illustrated_disagree: '同意しない',
+  faq_illustrated_pass: 'スキップ',
+  faq_illustrated_original: '元の素材',
+  faq_illustrated_summary: 'ライセンス不明：要約のみ',
+  faq_illustrated_cc: 'CC ライセンスの条件に従って出典を明記',
+  faq_illustrated_by: 'BY：表示',
+  faq_illustrated_nc: 'NC：非営利',
+  faq_illustrated_nd: 'ND：改変禁止',
+  faq_illustrated_sa: 'SA：継承',
+  faq_illustrated_law: '法律の全文',
+  faq_illustrated_public_domain: '著作権で保護されない',
   faq_description: 'Civic Talk の役割、参加方法、素材のライセンスについてご案内します。質問を選ぶと回答を開閉できます。',
   faq_q1: 'vTaiwan の公共議題討論プラットフォーム Civic Talk と、国家発展委員会の JOIN はどう違いますか？目標も異なりますか？',
   faq_a1: `国家発展委員会の「公共政策網路参与平台」（JOIN）と Civic Talk は、それぞれ異なる役割を持ち、互いに補完し合うプラットフォームです。
