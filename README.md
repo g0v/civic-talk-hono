@@ -82,7 +82,7 @@ vp run dev
 | `/contribute/:id`                                                  | 素材投稿                                                                    |
 | `/about`、`/privacy`、`/terms`                                     | 平台介紹、隱私政策、使用條款                                                |
 | `/faq`                                                             | 常見問答：平台定位、素材補充與創用 CC 授權；五語、單題展開／收合              |
-| `/faq-illustrated/`                                                | 常見問答動態圖解版：靜態單檔（`public/faq-illustrated/`），點「＋」原地展開圖解與解答；僅繁中 |
+| `/faq-illustrated`                                                | 常見問答動態圖解版：Vue SSR／hydration，五語共用 FAQ 解答；舊 `/faq-illustrated/` 與 `/faq-illustrated/index.html` 轉址至此 |
 | `/admin`                                                           | `admin`／`super-admin` 後台；預設使用者回報                                 |
 
 一般 API 入口為 `src/api/`，完整相容守則見 [`AGENTS.md`](./AGENTS.md)：
@@ -181,6 +181,19 @@ if (!saved.ok) throw new Error(`修訂未成功：${saved.status}`)
 - 私有業務庫保留來源快照、完整模型 request／response、引用、人改與 diff。模型不收作者快照欄位，但正文／名稱／網址仍可能含個資，**不是匿名化，也不代表已取得所有正文權利人的同意**。
 - **無自動 TTL**。來源 hidden／changed 只撤下交付、不刪 payload；對帳發現 deleted 或管理員按來源 erase 才清相依 execution 私有 payload／diff，跨工作與申請者，不刪來源業務資料，也不是單 job 自助刪除。
 - 帳號 ID、hash、同意、usage、unknown 與永久 tombstone 保留，來源 ID 不可重新入場；不保證即時發現刪除或清除 D1 備份，也不能撤回已送模型的請求。供應商留存例外、權利請求與維護競態見[手冊](./docs/evidence-api-review.md)及[隱私頁](https://civic.vtaiwan.tw/privacy)。
+
+### 常見問答動態圖解
+
+從一般 [FAQ](https://civic.vtaiwan.tw/faq) 的「閱讀動態圖解版」進入 `/faq-illustrated`。頁面由 `src/views/FaqIllustrated.vue`、共用的 `src/data/faq.ts` 與五語語系檔提供，沿用本站導覽、深淺色主題、footer 與建置流程，沒有獨立的靜態 HTML。
+
+九題依序圖解廣聽的罕見共識、Civic Talk 與 JOIN 的搭橋、審議活動截止日、志願者補充背景、`OPINION.md` 整理意見、獨立意見與投票、素材授權、CC 的 BY／NC／ND／SA 條件，以及法律條文的引用。完整解答與來源超連結和文字 FAQ 共用，不另維護一份副本。
+
+- 點問題列或「＋」展開／收合，可同時展開多題；解答下方提供「收合這一題」與「下一題」。
+- 寬螢幕側邊有題號導覽；底部閱讀列顯示目前題目、進度及「複製本題連結」。
+- `#q1` 到 `#q9` 可直接展開對應題目，例如 `/faq-illustrated#q4`；多題展開狀態保存於 `open` query，重新整理及前進／返回可還原。
+- SVG 粒子圖解隨容器縮放，畫面外暫停；系統設定「減少動態效果」時顯示靜態圖解。
+
+圖解原稿由 [jiangzuojin226-sys](https://github.com/jiangzuojin226-sys) 於 [PR #267](https://github.com/g0v/civic-talk-hono/pull/267) 貢獻。版面與互動閱讀方式參考唐鳳〈[又是一張無聊的投影片](https://audreyt.org/yet-another-boring-slide)〉、〈[無聊投影片之外](https://audreyt.org/beyond-the-boring-slide?lang=zh)〉；沿用本站的 [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC)／[Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC) 字型。問答中的引用依各來源授權，軟體授權見下節。
 
 ## 授權、部署與進階文件
 

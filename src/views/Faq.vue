@@ -28,6 +28,7 @@ function toggleFaq(id: number) {
       <div class="mx-auto max-w-3xl">
         <h1 class="mt-0 mb-4 w-fit border-b-2 border-vt-democratic-red py-2 font-serif text-3xl font-bold sm:text-4xl">{{ t('faq_title') }}</h1>
         <p class="mt-0 mb-6 text-vt-fg-2">{{ t('faq_description') }}</p>
+        <p class="mb-6"><a href="/faq-illustrated" class="underline underline-offset-4 dark:text-vt-fg-1">{{ t('faq_illustrated_link') }}</a></p>
 
         <div class="overflow-hidden rounded-xl border border-vt-border bg-vt-bg-1 shadow-md">
           <article v-for="faq in translatedFaqs" :key="faq.id" class="border-t border-vt-border first:border-t-0">

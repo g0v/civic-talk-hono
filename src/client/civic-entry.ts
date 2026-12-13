@@ -3,6 +3,7 @@ import { provideI18n } from '../l10n'
 import HomeView from '../views/Home.vue'
 import AboutView from '../views/About.vue'
 import FaqView from '../views/Faq.vue'
+import FaqIllustratedView from '../views/FaqIllustrated.vue'
 import IssueView from '../views/Issue.vue'
 import ContributeView from '../views/Contribute.vue'
 import AdminView from '../views/Admin.vue'
@@ -27,6 +28,7 @@ const pages: Record<PageName, Component> = {
   home: HomeView,
   about: AboutView,
   faq: FaqView,
+  'faq-illustrated': FaqIllustratedView,
   issue: IssueView,
   contribute: ContributeView,
   admin: AdminView,
