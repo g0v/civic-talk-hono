@@ -1,11 +1,40 @@
 import { defineConfig, lazyPlugins } from 'vite-plus'
+import type { ConfigEnv } from 'vite-plus'
 import { cloudflare } from '@cloudflare/vite-plugin'
 import vue from '@vitejs/plugin-vue'
 import * as vueCompiler from '@vue/compiler-sfc'
 import { sourceDefines, projectRoot } from './scripts/source-metadata.mjs'
 import { bundleNotices } from './scripts/bundle-notices.mjs'
 
-export default defineConfig(({ mode, command }) => ({
+function createCloudflarePlugin({ command, mode }: ConfigEnv) {
+  const isLocalDev = command === 'serve' && mode === 'development'
+  const isDevWithAuth = command === 'serve' && mode === 'dev-with-auth'
+  const localD1Path = process.env.CIVIC_LOCAL_D1_PATH
+  const options: NonNullable<Parameters<typeof cloudflare>[0]> = {
+    remoteBindings: mode === 'remote' || isDevWithAuth,
+  }
+
+  if ((isLocalDev || isDevWithAuth) && localD1Path) {
+    options.persistState = { path: localD1Path }
+  }
+
+  if (isDevWithAuth) {
+    options.config = config => {
+      // 直接更新開發設定。Vite plugin 會把回傳的陣列與原設定合併。
+      config.d1_databases = config.d1_databases.map(database => ({ ...database, remote: database.binding === 'DB_AUTH' }))
+      config.services = config.services?.filter(service => !service.remote)
+      config.ai = undefined
+    }
+  } else if (isLocalDev && process.env.CIVIC_LOCAL_OPINION_SYNTHESIS === '1') {
+    options.config = config => ({
+      vars: { ...config.vars, OPINION_SYNTHESIS_ENABLED: '1', OPINION_SYNTHESIS_AI_POLICY: '' },
+    })
+  }
+
+  return cloudflare(options)
+}
+
+export default defineConfig(env => ({
   define: sourceDefines(),
   server: {
     // 不讓 dev server 代替 Worker 回 CORS，確保本機與正式路由行為一致。
@@ -44,19 +73,7 @@ export default defineConfig(({ mode, command }) => ({
   publicDir: 'public',
   plugins: lazyPlugins(() => [
     // Cloudflare plugin 與 Vitest 不相容；測試時略過，由 vue plugin 單獨處理 .vue
-    ...(process.env['VITEST']
-      ? []
-      : [
-          cloudflare({
-            remoteBindings: mode === 'remote',
-            ...(command === 'serve' && mode === 'development' && process.env.CIVIC_LOCAL_D1_PATH
-              ? { persistState: { path: process.env.CIVIC_LOCAL_D1_PATH } }
-              : {}),
-            ...(command === 'serve' && mode === 'development' && process.env.CIVIC_LOCAL_OPINION_SYNTHESIS === '1'
-              ? { config: config => ({ vars: { ...config.vars, OPINION_SYNTHESIS_ENABLED: '1', OPINION_SYNTHESIS_AI_POLICY: '' } }) }
-              : {}),
-          }),
-        ]),
+    ...(process.env['VITEST'] ? [] : [createCloudflarePlugin(env)]),
     vue({
       compiler: vueCompiler,
       template: { transformAssetUrls: false },

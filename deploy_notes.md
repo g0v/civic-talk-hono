@@ -54,7 +54,7 @@ https://civic.vtaiwan.tw/api/auth/callback/google
 https://civic.vtaiwan.tw/api/auth/callback/github
 ```
 
-一般 `vp run dev` 刻意停用 Auth；`vp run dev:remote` 保留遠端 Auth／DB／AI，登入或有效證據請求可能遠端寫入及付費，須另獲各別授權。若另獲本機真人登入授權，須由維護者確認 Google app 允許 `http://localhost:5173/api/auth/callback/google`；本站 GitHub OAuth 設定只允許 `vtaiwan.tw` 子網域，不能用 localhost GitHub 登入。
+一般 `vp run dev` 停用 Auth。`vp run dev:with-auth` 使用本機業務庫，登入與帳號更新會寫入遠端認證庫。`vp run dev:remote` 保留遠端 Auth／DB／AI，登入或有效證據請求可能遠端寫入及付費，須另獲各別授權。若另獲本機真人登入授權，須由維護者確認 Google app 允許 `http://localhost:5173/api/auth/callback/google`。本站 GitHub OAuth 設定只允許 `vtaiwan.tw` 子網域。
 
 - callback 清單只能在 Google Cloud Console／GitHub Developer settings 手動設定；缺少時會回 `redirect_uri_mismatch`。
 - 共用應用程式的 vTaiwan 既有 callback 不得移除；更換正式網域時應同步核對。

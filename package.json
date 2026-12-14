@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp run build && vp dev",
+    "dev:with-auth": "vp run build && vp dev --mode dev-with-auth",
     "dev:remote": "vp run build && vp dev --mode remote",
     "build:css": "vp exec tailwindcss -i ./src/styles/app.css -o ./public/styles.css",
     "css": "vp exec tailwindcss -i ./src/styles/app.css -o ./public/styles.css",

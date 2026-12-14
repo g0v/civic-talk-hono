@@ -26,7 +26,8 @@ OPEN_ROUTER_API_KEY=
 
 # #183 證據 API 開關由 wrangler.jsonc 控制，正式與本機均為 1。
 # 不要在 .dev.vars 定義同名值覆蓋設定；專用實驗／審閱 profiles 已移除。
-# 一般 dev 停用 Auth；dev:remote 保留遠端 Auth／DB／AI，可能寫庫及付費。
+# dev 停用 Auth；dev:with-auth 使用本機業務庫與遠端 Auth，登入會寫入遠端認證庫。
+# dev:remote 保留遠端 Auth／DB／AI，可能寫庫及付費。
 # 本機設定不會自行部署；推送／部署、付費與遠端操作須各別授權。
 # 六 API 契約及後續驗收範圍見 docs/evidence-api-review.md。
 
