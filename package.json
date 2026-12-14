@@ -8,6 +8,7 @@
     "dev": "vp run build && vp dev",
     "dev:with-auth": "vp run build && vp dev --mode dev-with-auth",
     "dev:remote": "vp run build && vp dev --mode remote",
+    "reset-local-db": "node scripts/reset-local-db.mjs",
     "build:css": "vp exec tailwindcss -i ./src/styles/app.css -o ./public/styles.css",
     "css": "vp exec tailwindcss -i ./src/styles/app.css -o ./public/styles.css",
     "css:watch": "vp exec tailwindcss -i ./src/styles/app.css -o ./public/styles.css --watch",

@@ -51,6 +51,8 @@ vp run dev
 
 `dev:with-auth` 未掛載 Workers AI 或遠端事實查核服務，所以素材表單的查核無法完成。投稿審查若有設定 `OPEN_ROUTER_API_KEY`，仍會呼叫 OpenRouter。
 
+要把本機業務庫重建到 migrations 的初始狀態，先停止開發伺服器，再執行 `vp run reset-local-db`。這會刪除本機 `DB` 的 SQLite 檔案並重新套用全部 migrations，其中包含初始範例議題。若啟動時有設定 `CIVIC_LOCAL_D1_PATH`，請用相同的值執行重建。
+
 **`dev:remote` 不是隔離 sandbox**：真實 Auth／D1／AI 可能寫入遠端、恢復工作及付費，不能拿來未授權試打。開發 notices 使用啟動前 build 快照，更動依賴或 imports 後須重啟。依賴／lockfile 變更須同步授權盤點與 notices，流程見[依賴安全](./docs/dependency-security.md)與[授權盤點](./docs/licensing-review.md)。
 
 ## 主要流程
