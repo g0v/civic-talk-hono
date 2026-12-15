@@ -308,6 +308,8 @@ Une fois la discussion terminée, il n’est plus possible de modifier la descri
   issue_vote_count_label: 'Nombre total de votes (et non de personnes distinctes) : {count}',
   issue_preview_vote_count: '{count} votes',
   issue_preview_enter: 'Ouvrir le sujet',
+  issue_preview_countdown: 'Ouverture du sujet dans {seconds} s. Interagissez pour annuler.',
+  issue_preview_auto_enter: 'Ouvrir automatiquement le sujet après {seconds} secondes d’inactivité dans l’aperçu',
   idx_toast_title_required: 'Saisissez un titre pour le sujet.',
   idx_toast_create_ok: 'Le sujet a été créé !',
   idx_toast_create_fail: 'Impossible de créer le sujet. Réessayez.',

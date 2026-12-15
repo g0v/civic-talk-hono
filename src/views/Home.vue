@@ -13,6 +13,7 @@ import HomeGrowthIllustration from '../components/home/HomeGrowthIllustration.vu
 import AppNatureBackdrop from '../components/layout/AppNatureBackdrop.vue'
 import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
+import { HOME_ISSUE_COUNTDOWN_SECONDS, readHomeIssueAutoEnterPreference, saveHomeIssueAutoEnterPreference, startHomeIssueCountdown } from '../client/homeIssueCountdown'
 import { emptyIssueDraft, hasIssueDraft, saveIssueDraft } from '../client/issueDraft'
 import { useAuth } from '../composables/useAuth'
 import { useDiscussionToday } from '../composables/useDiscussionToday'
@@ -22,7 +23,7 @@ import type { IssueListItem } from '../db/queries'
 import { filterHomeIssuesByLifecycle, homeLifecycleUrl, readHomeLifecycleTab, type HomeLifecycleTab } from '../lib/homeLifecycle'
 import { filterAndSortHomeIssues, type SortOrder } from '../lib/homeSorting'
 import { readHomeSortPreference, saveHomeSortPreference } from '../lib/homeSortPreference'
-import { homeIssuePreviewUrl, readHomeIssuePreviewId } from '../lib/homeIssuePreview'
+import { homeIssuePath, homeIssuePreviewUrl, readHomeIssuePreviewId } from '../lib/homeIssuePreview'
 import { collectHomeTagSuggestions, homeIssueListUrl, homeSearchUrl, readHomeSearchQuery } from '../lib/homeSearch'
 import { parseIssueTagsInput } from '../lib/issueTags'
 import { ISSUE_DESCRIPTION_MAX_CHARS, isIssueDescriptionTooLong } from '../lib/issueDescription'
@@ -76,6 +77,10 @@ function clearIssueDraft(): void {
 const searchQuery = ref(props.initialSearchQuery ?? '')
 const sortOrder = ref<SortOrder>('published')
 const selectedIssueId = ref<number | null>(props.initialPreviewIssueId ?? null)
+const autoEnterIssue = ref(true)
+const previewCountdown = ref<number | 'cancelled' | null>(null)
+const isPreviewCountingDown = computed(() => typeof previewCountdown.value === 'number')
+let cancelPreviewCountdown: (() => void) | undefined
 const lifecycleTab = ref<HomeLifecycleTab>(props.initialLifecycleTab ?? 'open')
 const openLifecycleTab = ref<HTMLButtonElement | null>(null)
 const closedLifecycleTab = ref<HTMLButtonElement | null>(null)
@@ -143,6 +148,7 @@ function syncHomeStateFromUrl(): void {
   searchQuery.value = readHomeSearchQuery(currentUrl)
   selectedIssueId.value = readHomeIssuePreviewId(currentUrl)
   lifecycleTab.value = readHomeLifecycleTab(currentUrl)
+  previewCountdown.value = null
 }
 
 function activateLifecycleTab(tab: HomeLifecycleTab, moveFocus = false): void {
@@ -165,12 +171,25 @@ function onLifecycleTabKeydown(event: KeyboardEvent, currentTab: HomeLifecycleTa
 }
 
 function showIssuePreview(issue: IssueListItem): void {
+  cancelPreviewCountdown?.()
   selectedIssueId.value = issue.id
   window.history.pushState({}, '', homeIssuePreviewUrl(new URL(window.location.href), issue.id))
   window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (autoEnterIssue.value && !showWelcomePrompt.value && document.visibilityState === 'visible') {
+    cancelPreviewCountdown = startHomeIssueCountdown(
+      seconds => {
+        previewCountdown.value = seconds ?? 'cancelled'
+      },
+      () => {
+        if (selectedIssue.value?.id === issue.id) window.location.assign(homeIssuePath(issue.id))
+      }
+    )
+  }
 }
 
 function backToIssues(): void {
+  cancelPreviewCountdown?.()
+  previewCountdown.value = null
   selectedIssueId.value = null
   window.history.pushState({}, '', homeIssueListUrl(new URL(window.location.href)))
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -199,6 +218,7 @@ async function loadIssues(background = false) {
 
 onMounted(() => {
   sortOrder.value = readHomeSortPreference()
+  autoEnterIssue.value = readHomeIssueAutoEnterPreference()
   if (!props.initialIssues) void loadIssues()
   void ensureAuthSession()
   initViewerRole()
@@ -211,6 +231,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  cancelPreviewCountdown?.()
   if (typeof window !== 'undefined') window.removeEventListener('popstate', syncHomeStateFromUrl)
 })
 
@@ -415,10 +436,17 @@ async function copyRssUrl() {
 
     <div v-else class="page-container mt-2 mb-2 flex items-center gap-2">
       <!-- back to issues -->
-      <button type="button" class="btn btn-secondary" @click="backToIssues">
+      <button type="button" class="btn btn-secondary shrink-0" @click="backToIssues">
         {{ t('back_to_issues') }}
       </button>
+      <!-- 取消時保留文字的版面空間，避免按下滑鼠或觸控時把目標往上推。 -->
+      <span v-if="previewCountdown !== null" :class="{ invisible: !isPreviewCountingDown }" aria-hidden="true" class="min-w-0 text-sm text-vt-fg-2 tabular-nums">
+        {{ t('issue_preview_countdown', { seconds: typeof previewCountdown === 'number' ? previewCountdown : HOME_ISSUE_COUNTDOWN_SECONDS }) }}
+      </span>
     </div>
+    <span class="sr-only" role="status">
+      {{ isPreviewCountingDown ? t('issue_preview_countdown', { seconds: HOME_ISSUE_COUNTDOWN_SECONDS }) : '' }}
+    </span>
 
     <main class="relative isolate pt-0 pb-4 sm:pt-2 sm:pb-4">
       <AppNatureBackdrop placement="issues" />
@@ -595,6 +623,10 @@ async function copyRssUrl() {
           </div>
 
           <div id="home-issues-panel" role="tabpanel" tabindex="0" :aria-labelledby="lifecycleTab === 'open' ? 'home-tab-open' : 'home-tab-closed'">
+            <label for="home-issue-auto-enter" class="mb-2 inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm text-vt-fg-2">
+              <input id="home-issue-auto-enter" v-model="autoEnterIssue" type="checkbox" class="w-auto shrink-0" @change="saveHomeIssueAutoEnterPreference(autoEnterIssue)" />
+              <span>{{ t('issue_preview_auto_enter', { seconds: HOME_ISSUE_COUNTDOWN_SECONDS }) }}</span>
+            </label>
             <div v-if="loading" class="empty">
               <div class="empty-icon">⏳</div>
               {{ t('loading') }}
