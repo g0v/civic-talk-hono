@@ -54,7 +54,7 @@ https://civic.vtaiwan.tw/api/auth/callback/google
 https://civic.vtaiwan.tw/api/auth/callback/github
 ```
 
-一般 `vp run dev` 刻意停用 Auth；`vp run dev:remote` 保留遠端 Auth／DB／AI，登入或有效證據請求可能遠端寫入及付費，須另獲各別授權。若另獲本機真人登入授權，須由維護者確認 Google app 允許 `http://localhost:5173/api/auth/callback/google`；本站 GitHub OAuth 設定只允許 `vtaiwan.tw` 子網域，不能用 localhost GitHub 登入。
+一般 `vp run dev` 停用 Auth。`vp run dev:with-auth` 使用本機業務庫但可能寫入共用認證庫，只能在 loopback 使用，不能拿本機資料停權或解停權。`vp run dev:remote` 使用遠端 Auth／DB／AI；真實登入、遠端寫入與付費須按各自範圍取得授權。若獲本機真人登入授權，須由維護者確認 Google app 允許 `http://localhost:5173/api/auth/callback/google`；本站 GitHub OAuth app 不支援 localhost。完整設定見 [README](./README.md#本機業務庫搭配遠端登入)。
 
 - callback 清單只能在 Google Cloud Console／GitHub Developer settings 手動設定；缺少時會回 `redirect_uri_mismatch`。
 - 共用應用程式的 vTaiwan 既有 callback 不得移除；更換正式網域時應同步核對。
@@ -147,7 +147,7 @@ vp run deploy    # = build + 建置產物／公開原始碼檢查 + wrangler dep
 幾個容易誤解的點：
 
 - **`public/styles.css`、client bundle 與 bundle notices 都是建置產物**。改 source 後由 `vp run deploy` 重新 build，再查核版本、hashes 與公開發布分支；不要手改或直接上傳舊產物。
-- **`wrangler.jsonc` 裡 D1 綁定的 `"remote": true` 只影響本機開發**（`vp run dev` 用本機模擬、`vp run dev:remote` 連遠端）。正式環境本來就是真的資料庫，這個欄位不改變部署行為。
+- **`wrangler.jsonc` 裡 D1 綁定的 `"remote": true` 只影響本機工具**。`dev` 使用本機業務庫並停用 Auth；`dev:with-auth` 只將認證庫接到遠端；`dev:remote` 兩者都連遠端。正式環境本來就使用真實資料庫，這個欄位不改變部署行為。
 - **正式網域不在設定檔裡**（見 1.1）——`vp run deploy` 不會重建網域綁定，也不會因為設定檔沒寫就把它拆掉。
 - **`compatibility_flags: ["nodejs_compat"]` 不能拿掉**。better-auth 直接 import `node:crypto` 與 `node:async_hooks`，少了這個 flag 連本機 dev 都起不來。
 - 未授權寫入時，勿用 `d1 migrations list --remote` 作唯讀檢查：它會 `CREATE TABLE IF NOT EXISTS` 初始化 ledger。先核對帳號、明確 config／業務 DB，再查詢 ledger 是否存在：
@@ -242,7 +242,7 @@ vp run deploy    # = build + 建置產物／公開原始碼檢查 + wrangler dep
 
 ## 6. 貢獻者自架測試環境（issue #112）
 
-`vp run dev` 的 D1 是本機模擬，**登入相關功能測不了**（auth 表只存在遠端）。有權使用既有 vTaiwan 遠端資源時，可用 `vp run dev:remote` 驗證登入、角色與已部署的 Service Binding；沒有該權限或需要隔離環境的貢獻者，才需要依本節部署到**自己的 Cloudflare 帳號**。本節流程不修改任何 tracked 檔案。
+`vp run dev` 停用 Auth。取得授權後，可用 `vp run dev:with-auth` 驗證登入與角色而把業務資料留在本機；須驗已部署的 Service Binding 則用 `vp run dev:remote`。沒有該權限或需要隔離環境的貢獻者，可依本節部署到**自己的 Cloudflare 帳號**。本節流程不修改任何 tracked 檔案。
 
 ### 6.1 原理：設定檔在「建置時」就被烘焙進產物
 
@@ -388,7 +388,7 @@ npx wrangler tail --config wrangler.personal.jsonc
 
 `dist/civic_talk/` 與 `dist/<個人 worker 名>/` 會同時存在，真正決定 `wrangler deploy` 上傳哪一個的是 `.wrangler/deploy/config.json`，而它**只反映最後一次 build**。切換環境時務必重新建置，並用 `--dry-run` 確認後再部署。
 
-`vp run dev`／`vp run dev:remote` 啟動前也會先跑 `vp run build`（分別為 `vp run build && vp dev`、`vp run build && vp dev --mode remote`）。**未指定 `CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH` 時**，這次建置會使用預設的 `wrangler.jsonc`，把轉向檔切回 `dist/civic_talk/wrangler.json`；若已透過環境變數指定個人設定，建置仍會沿用它。`dev:remote` 的 `--mode remote` 只傳給 dev server，不會替前面的 build 選擇個人部署設定。
+`vp run dev`、`vp run dev:with-auth` 與 `vp run dev:remote` 啟動前都會先跑 `vp run build`。**未指定 `CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH` 時**，這次建置會使用預設的 `wrangler.jsonc`，把轉向檔切回 `dist/civic_talk/wrangler.json`；若已透過環境變數指定個人設定，建置仍會沿用它。`--mode dev-with-auth` 與 `--mode remote` 只傳給各自的 dev server，不會替前面的 build 選擇個人部署設定。
 
 跑過 dev 之後要部署個人環境，先停掉 dev server，再依 6.4 以個人設定重新建置、查核及預檢。**最後執行 `vp run deploy` 時也必須帶上 `CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH=./wrangler.personal.jsonc`**，因為 deploy 指令會再次建置；只在前一次 build 指定個人設定仍可能切回正式目標。
 

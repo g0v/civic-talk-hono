@@ -1,6 +1,7 @@
 // 註冊濫用檢舉、申訴、匿名回饋與相關的管理員 API。
 import { tryGetAuthContext } from '../auth/authorization'
 import { createAuth } from '../auth/createAuth'
+import { isDevWithAuth } from '../auth/environment'
 import * as db from '../db/queries'
 import type { AbuseReportReason, ModerationSubmissionType } from '../db/queries'
 import { moderateSubmissionWithDiagnostics } from '../moderation/service'
@@ -271,6 +272,7 @@ export function registerCommunityRoutes(app: App): void {
     if (!admin) return error(c, 'Unauthorized', 401)
 
     if (appeal.appeal_type === 'account_ban') {
+      if (isDevWithAuth()) return error(c, 'Account ban appeals cannot be resolved in local development', 403)
       let targetBanned = false
       try {
         const target = await createAuth(c.env).api.getUser({ query: { id: appeal.user_id }, headers: c.req.raw.headers })
@@ -396,6 +398,7 @@ export function registerCommunityRoutes(app: App): void {
       // ban 先做——Better Auth 的 APIError 會帶 statusCode 與 body.message，
       // catch 後直接轉譯回前端（FORBIDDEN 403、BAD_REQUEST 400 等），DB 不更新。
       if (targetUserId) {
+        if (isDevWithAuth()) return error(c, 'Account bans are disabled in local development', 403)
         try {
           await createAuth(c.env).api.banUser({
             body: { userId: targetUserId, banReason },

@@ -34,7 +34,7 @@
 - `requireUser` 未登入 401、停權 403、不限角色；`requireAdmin` 僅 admin／super-admin，無權限 403；停權者仍可申訴。前端 `useAuth` 共用查詢，不把個資存 localStorage；SSR loading 骨架，Admin client 分 anonymous／forbidden／admin；若 SSR 個人化不可邊緣快取。
 - 共用 DB_AUTH、Google／GitHub OAuth 與 BETTER_AUTH_SECRET；版本核對 sibling package／lock，BETTER_AUTH_URL 用各環境 origin，換網域／建環境核對兩 provider callback。trusted 同 email linking 已由使用者確認，但不代表跨域 SSO；不擅改 cookie domain。
 - `/api/auth/admin/*` HTTP 整段一律 404，不改黑名單；其餘 Auth 交 handler。本站無 email／密碼登入或通用會員後台。update-user UI 只送 name；含 name 正規化、同名確認、30 天冷卻，handler 仍可能接受 Better Auth 其他原生欄位，不能說 API name-only。
-- `/api/me` 回 user／role／banned／nameChangeCooldownDays／hasDuplicateDisplayName，不搬 permissions。一般 dev 僅 DEV && MODE==='development' 停 Auth：session 200/null、me 401、登入／callback／更新 503、受保護寫入 401；不初始化本機 auth 表、不關 schema 檢查、不造 fake user／匿名寫入；dev:remote／正式保留 Auth。
+- `/api/me` 回 user／role／banned／nameChangeCooldownDays／hasDuplicateDisplayName，不搬 permissions。一般 dev 僅 DEV && MODE==='development' 停 Auth：session 200/null、me 401、登入／callback／更新 503、受保護寫入 401；不初始化本機 auth 表、不關 schema 檢查、不造 fake user／匿名寫入。dev:with-auth 使用本機業務庫及遠端 Auth，須授權才可真人登入；檢舉若會停權或申訴屬帳號停權類型則回 403，不結案。dev:remote／正式環境保留原 Auth 及管理行為。
 - 四種投稿存 author_id／author_name／author_email／show_email 快照，不隨改名／刪帳變更；舊 NULL 不回填，缺名稱不退回 email。email 始終保存供追溯，公開只按該筆 show_email=1。
 - 議題／素材／意見建立要求嚴格 boolean show_email、terms_accepted===true；server 存 TERMS_VERSION／時間，不信 client 版本／時間，改條款同步 `legal/terms.ts`。
 - 公開 SQL（含 getIssueDetail、獨立詳情及 SSR）列舉欄位，禁 SELECT *；email 用 CASE WHEN show_email = 1 THEN author_email ELSE NULL END，不輸出 author_id／show_email；管理 *WithAuthor 才完整快照，回應 Vary: Cookie。

@@ -31,8 +31,7 @@
     {
       // 事實查核核心（#92）：fact-check-core 沒有公開網址（workers_dev: false），
       // 只有配置了 binding 的 Worker 能呼叫它；全程不需要任何 secret／token。
-      // remote 只影響本機開發；本專案的 Vite 設定只在 `vp run dev:remote`
-      // 啟用 remote bindings，屆時會直接呼叫已部署的 fact-check-core。
+      // `vp run dev:remote` 會呼叫已部署的 fact-check-core；`dev:with-auth` 會移除此 binding。
       "binding": "FACT_CHECK_CORE",
       "service": "fact-check-core",
       "remote": true,
@@ -40,7 +39,7 @@
   ],
   "d1_databases": [
     {
-      // remote 只影響本機開發：npm run dev 用本機模擬，npm run dev:remote 才連遠端
+      // dev 與 dev:with-auth 使用本機業務庫；dev:remote 使用遠端業務庫。
       "remote": true,
       "binding": "DB",
       "database_name": "vtaiwan-civic-talks",
@@ -49,7 +48,7 @@
     },
     {
       // 共用認證資料庫，schema 由 ../vTaiwan-hono 維護；本 repo 不擁有也不套用
-      // 任何 auth migration（不變量 11）。auth 表只存在遠端，要實測登入請用 dev:remote。
+      // 任何 auth migration（不變量 11）。dev:with-auth 與 dev:remote 都連遠端認證庫。
       //
       // ⚠️ 這裡不寫 migrations_dir 並不能阻擋 migration——wrangler 會自動填入預設的
       // ./migrations（見 dist/civic_talk/wrangler.json）。也就是說
