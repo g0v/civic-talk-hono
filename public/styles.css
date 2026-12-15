@@ -1832,9 +1832,6 @@
     .sm\:mt-2 {
       margin-top: calc(var(--spacing) * 2);
     }
-    .sm\:mt-4 {
-      margin-top: calc(var(--spacing) * 4);
-    }
     .sm\:mb-0 {
       margin-bottom: 0px;
     }
@@ -3113,17 +3110,17 @@
     .feedback-modal[open] > * {
       flex-shrink: 0;
     }
-    .feedback-modal[open] form, .feedback-modal[open] fieldset, .feedback-modal[open] .feedback-description-group {
+    .feedback-modal[open] .feedback-panel, .feedback-modal[open] form, .feedback-modal[open] fieldset, .feedback-modal[open] .feedback-description-group {
       display: flex;
       flex: 1;
       flex-direction: column;
       min-height: 0;
     }
-    .feedback-modal[open] form {
+    .feedback-modal[open] .feedback-panel {
       overflow-y: auto;
       overscroll-behavior: contain;
     }
-    .feedback-modal[open] fieldset, .feedback-modal[open] .feedback-description-group {
+    .feedback-modal[open] form, .feedback-modal[open] fieldset, .feedback-modal[open] .feedback-description-group {
       flex: 1 0 auto;
     }
     .feedback-modal[open] .feedback-description-input {
