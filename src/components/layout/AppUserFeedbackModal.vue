@@ -90,9 +90,14 @@ function openGitHubIssue() {
     return
   }
   window.open(url.href, '_blank', 'noopener,noreferrer')
+  close()
+}
+
+function clearGitHubDraft() {
   githubTitle.value = ''
   githubBody.value = ''
-  close()
+  githubError.value = null
+  dialog.value?.querySelector<HTMLInputElement>('#feedback-github-title')?.focus()
 }
 
 async function submit() {
@@ -227,6 +232,7 @@ async function submit() {
         </div>
         <p v-if="githubError" role="alert" class="alert alert-warn mb-4">{{ t(githubError) }}</p>
         <div class="flex flex-wrap justify-end gap-2">
+          <button type="button" class="btn btn-ghost" :disabled="!githubTitle && !githubBody" @click="clearGitHubDraft">{{ t('feedback_github_clear') }}</button>
           <button type="button" class="btn btn-secondary" :disabled="submitting" @click="close">{{ t('cancel') }}</button>
           <button type="submit" class="btn btn-primary" :disabled="submitting">{{ t('feedback_github_open') }} ↗</button>
         </div>
