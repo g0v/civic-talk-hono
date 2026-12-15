@@ -39,6 +39,7 @@ vp run dev
 | `vp run dev`                  | 先 build，再啟動本機 Worker + HMR；本機 DB、Auth 停用 |
 | `vp run dev:with-auth`        | 先 build，再使用本機業務 DB 與遠端 Better Auth        |
 | `vp run dev:remote`           | 先 build，再使用真實遠端 bindings 與 Auth             |
+| `vp run reset-local-db --yes` | 清空本機業務庫並重套 migrations；先停機、備份           |
 | `vp run build`                | 建置 CSS、client、Worker 與 notices／來源 metadata    |
 | `vp run css:watch`            | 監看 Tailwind CSS                                     |
 | `vp check --no-fmt --no-lint` | 型別檢查                                              |
@@ -47,13 +48,23 @@ vp run dev
 
 日常 `dev` 刻意不初始化本機空認證庫：session 為 `200/null`、`/api/me` 與需登入操作為 401，登入／OAuth callback／個人資料更新為 503；既有 cookie 也視為匿名，沒有假使用者或匿名寫入。停用只限 Vite `DEV && mode === 'development'`，**remote 開發與正式建置不受影響**。
 
-`vp run dev:with-auth` 只把 `DB_AUTH` 接到遠端，沿用 `dev` 的本機業務庫。首次使用空白業務庫時，執行 `vp exec wrangler d1 migrations apply DB --local --config wrangler.jsonc`。使用有權存取 `vtaiwan-auth` 的 Cloudflare 帳號，在 `.dev.vars` 設定共用的 `BETTER_AUTH_SECRET`、本機 `BETTER_AUTH_URL`（預設 `http://localhost:5173`）與 OAuth 憑證，並確認 OAuth app 已允許該 origin 的 `/api/auth/callback/google`。本站既有 GitHub OAuth app 的 callback 限 `vtaiwan.tw` 子網域。本機登入會建立遠端 session，帳號更新也會寫入共用認證庫。 [OAuth 設定](./deploy_notes.md)
+### 本機業務庫搭配遠端登入
 
-`dev:with-auth` 未掛載 Workers AI 或遠端事實查核服務，所以素材表單的查核無法完成。投稿審查若有設定 `OPEN_ROUTER_API_KEY`，仍會呼叫 OpenRouter。
+`vp run dev:with-auth` 沿用 `dev` 的本機業務庫，只有 `DB_AUTH` 連到遠端。這不是隔離的登入環境：登入／登出、OAuth 帳號與頭像同步、個人資料更新可能寫入共用認證庫，須先獲授權。此模式禁止對共用帳號停權／解停權；管理員仍可不變更帳號地處置本機檢舉。
 
-要把本機業務庫重建到 migrations 的初始狀態，先停止開發伺服器，再執行 `vp run reset-local-db`。這會刪除本機 `DB` 的 SQLite 檔案並重新套用全部 migrations，其中包含初始範例議題。若啟動時有設定 `CIVIC_LOCAL_D1_PATH`，請用相同的值執行重建。
+1. 首次初始化或更新 schema：`vp exec wrangler d1 migrations apply DB --local --config wrangler.jsonc`。使用自訂儲存路徑時，這條指令另加 `--persist-to`，指向與 shell 的 `CIVIC_LOCAL_D1_PATH` 相同的目錄。資料庫及備份勿放進 `public/` 或 Git。
+2. 使用獲授權存取 `vtaiwan-auth` 的 Cloudflare 帳號。在不提交的 `.dev.vars` 設定獲准使用的 `BETTER_AUTH_SECRET`、OAuth 憑證，並明確填寫 `BETTER_AUTH_URL=http://localhost:5173`。若換 port 或 loopback 位址，登入網址、`BETTER_AUTH_URL` 與 Google callback 必須一致。
+3. 確認 Google OAuth app 已允許 `http://localhost:5173/api/auth/callback/google`，再執行 `vp run dev:with-auth`。本站的 GitHub OAuth app 不支援 localhost。服務僅監聽 loopback，且拒絕在 `NODE_ENV=production` 下啟動；勿用 tunnel 或反向代理公開。見 [OAuth 設定](./deploy_notes.md)。
 
-**`dev:remote` 不是隔離 sandbox**：真實 Auth／D1／AI 可能寫入遠端、恢復工作及付費，不能拿來未授權試打。開發 notices 使用啟動前 build 快照，更動依賴或 imports 後須重啟。依賴／lockfile 變更須同步授權盤點與 notices，流程見[依賴安全](./docs/dependency-security.md)與[授權盤點](./docs/licensing-review.md)。
+此模式不使用 Workers AI 或遠端事實查核，因此素材表單無法完成查核。若 `.dev.vars` 設有 `OPEN_ROUTER_API_KEY`，投稿審查仍會把待審內容送給 OpenRouter；不需要或未獲授權時請留空。
+
+### 重建本機業務庫
+
+先停止所有使用該儲存目錄的開發伺服器並備份。`vp run reset-local-db` 會列出目標、不刪資料；確定後執行 `vp run reset-local-db --yes`，會永久清除 `wrangler.jsonc` 中 `DB` 的本機資料，再重套全部 migrations（含範例議題）。不操作認證庫或遠端資料庫。預設使用 `.wrangler/state`；若開發時有設定 `CIVIC_LOCAL_D1_PATH`，重建時也要用相同值。此指令不讀取 Vite 的個人 Wrangler 設定或 Cloudflare environment 覆寫。
+
+### 遠端開發
+
+**`dev:remote` 不是隔離 sandbox**：真實 Auth／D1／AI 可能寫入遠端、恢復工作及付費，不能拿來未授權試打。三種開發模式的 notices 都使用啟動前 build 快照，更動依賴或 imports 後須重啟。依賴／lockfile 變更須同步授權盤點與 notices，流程見[依賴安全](./docs/dependency-security.md)與[授權盤點](./docs/licensing-review.md)。
 
 ## 主要流程
 

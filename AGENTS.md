@@ -72,6 +72,8 @@ Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers
 | 指令 | 行為與界線 |
 | --- | --- |
 | `vp run dev` | 完整 build 後 HMR；本機業務 DB、Auth 停用，受保護寫入仍需登入；不建 Auth 表或假使用者 |
+| `vp run dev:with-auth` | 完整 build 後只在 loopback 啟動；本機業務庫、遠端 Auth，登入及個人資料可寫遠端，禁止處置帳號停權 |
+| `vp run reset-local-db --yes` | 先停機並備份；清空 `wrangler.jsonc` 指定的本機業務庫並重套 migrations，未加 `--yes` 不刪除 |
 | `vp run dev:remote` | 完整 build 後使用真實遠端 bindings／Auth／AI，可寫入、可付費，非 sandbox |
 | `vp run css:watch` | 另開終端；一般 dev 不自動 watch CSS |
 | `vp check --no-fmt --no-lint`、`vp test`、`vp run build` | 型別、完整測試、CSS → client → server ＋ notices；程式交付須全綠 |

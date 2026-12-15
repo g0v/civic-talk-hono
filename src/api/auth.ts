@@ -104,7 +104,7 @@ export function registerAuthRoutes(app: App): void {
     if (isLocalAuthDisabled()) {
       c.header('Cache-Control', 'private, no-store')
       if (c.req.method === 'GET' && c.req.path === '/api/auth/get-session') return c.json(null)
-      return c.json({ error: 'Authentication is disabled in local development; use vp run dev:remote to sign in' }, 503)
+      return c.json({ error: 'Authentication is disabled in local development; use vp run dev:with-auth to sign in' }, 503)
     }
     if (new URL(c.req.url).pathname === '/api/auth/update-user' && c.req.method === 'POST') {
       const update = await enforceNameChangeCooldown(c)

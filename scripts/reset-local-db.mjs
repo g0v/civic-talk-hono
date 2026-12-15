@@ -1,13 +1,18 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { lstatSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { projectRoot } from './source-metadata.mjs'
+
+const statePath = resolve(projectRoot, process.env.CIVIC_LOCAL_D1_PATH || '.wrangler/state')
+if (process.argv.length !== 3 || process.argv[2] !== '--yes') {
+  console.error(`將清空本機業務庫 DB（${statePath}）。請先停止開發伺服器、備份資料，再加 --yes 執行。`)
+  process.exit(1)
+}
 
 const require = createRequire(import.meta.url)
 const wrangler = resolve(dirname(require.resolve('wrangler/package.json')), 'bin/wrangler.js')
-const statePath = resolve(projectRoot, process.env.CIVIC_LOCAL_D1_PATH || '.wrangler/state')
 const localDbArgs = ['DB', '--local', '--config', 'wrangler.jsonc']
 
 function runD1(command, persistTo, args = []) {
@@ -33,11 +38,24 @@ function findDatabaseFile() {
   }
 }
 
-const databasePath = join(statePath, findDatabaseFile())
-console.log(`重建本機業務庫 DB（${statePath}）`)
-for (const suffix of ['', '-wal', '-shm', '-journal']) {
-  rmSync(databasePath + suffix, { force: true })
+const databaseRelativePath = findDatabaseFile()
+const databasePath = join(statePath, databaseRelativePath)
+const databaseFiles = ['', '-wal', '-shm', '-journal'].map(suffix => databasePath + suffix)
+
+// 只刪指定儲存目錄內的業務庫檔案；禁止 D1 子目錄或資料庫檔以 symlink 指到別處。
+let directory = statePath
+for (const component of dirname(databaseRelativePath).split(sep)) {
+  directory = join(directory, component)
+  const entry = lstatSync(directory, { throwIfNoEntry: false })
+  if (entry && !entry.isDirectory()) throw new Error(`本機 D1 路徑不是實體目錄：${directory}`)
 }
+for (const file of databaseFiles) {
+  const entry = lstatSync(file, { throwIfNoEntry: false })
+  if (entry && (!entry.isFile() || entry.nlink !== 1)) throw new Error(`本機 D1 路徑不是獨立檔案：${file}`)
+}
+
+console.log(`重建本機業務庫 DB（${statePath}）`)
+for (const file of databaseFiles) rmSync(file, { force: true })
 process.stdout.write(runD1(['migrations', 'apply'], statePath))
 
 const result = runD1(['execute'], statePath, ['--json', '--command', "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('ct_issues', 'd1_migrations')"])
