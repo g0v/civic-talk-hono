@@ -63,7 +63,7 @@ Civic Talk 使用 Hono、Vue 3 SSR／hydration、Tailwind 與 Cloudflare Workers
 - 舊網址只增不刪，維持 301／302：`/index.html` → `/`；`/issue.html?id=<n>` → `/issues/<n>`；`/contribute.html?id=<n>` → `/contribute/<n>`；`/about.html` → `/about`；`/admin.html` → `/admin`。
 
 ## 特有行為
-- 無 vue-router／vue-i18n；全站 router 改動須先確認。同資料同 View；`role`／`tab`／`step`／`action` 與 query 雙向同步，重整／前進／返回還原。首頁 `?action=click_issue_card&issue=<id>` 留在 Home 預覽，按「進入」才去議題頁。
+- 無 vue-router／vue-i18n；全站 router 改動須先確認。同資料同 View；`role`／`tab`／`step`／`action` 與 query 雙向同步，重整／前進／返回還原。首頁 `?action=click_issue_card&issue=<id>` 還原 Home 預覽，不觸發倒數；自動進入預設開啟、可在議題列表關閉，僅主動點開議題卡時開始 5 秒倒數，操作即取消，不影響手動「進入議題」。
 - SSR／client 初始為 `zh-TW`、`citizen`、Markdown 編輯分頁，偏好在 hydration 後載入。正式版不掛 `src/components/issue/IssueEvidenceSummary.vue`，不能以 CSS 隱藏替代，也不能把 DEV 開關當作遠端操作授權。
 - 私有證據的建立、GET、修訂可能對帳或恢復 `queued`，`deleted` 可清 payload，不能當作純唯讀。正式登入呼叫、新付費、恢復 `queued`、有效維護各須核對來源／帳號角色並取得個別授權。不得付費重跑成功實驗，亦不得恢復退場的 profiles／CLI／cookie 匯出工具／fixtures；帳務與清除的守門規則見私有證據指引。
 

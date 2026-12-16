@@ -6,6 +6,7 @@ import UiIssueDeadlineBadge from '../ui/UiIssueDeadlineBadge.vue'
 import UiStatusBadge from '../ui/UiStatusBadge.vue'
 import { formatDate, useI18n } from '../../l10n'
 import type { IssueListItem } from '../../db/queries'
+import { homeIssuePath } from '../../lib/homeIssuePreview'
 import { renderSafeMarkdown } from '../../markdown/renderSafeMarkdown'
 
 const props = defineProps<{
@@ -38,7 +39,7 @@ const renderedDescription = computed(() => renderSafeMarkdown(props.issue.descri
     </p>
 
     <div class="mt-1 sm:mt-2 flex justify-center">
-      <a :href="`/issues/${issue.id}`" class="btn btn-primary">{{ t('issue_preview_enter') }}</a>
+      <a :href="homeIssuePath(issue.id)" class="btn btn-primary">{{ t('issue_preview_enter') }}</a>
     </div>
   </article>
 </template>

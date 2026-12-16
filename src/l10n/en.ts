@@ -306,6 +306,8 @@ After the deadline, the issue description can no longer be changed, and particip
   issue_vote_count_label: 'Cumulative votes (not unique people): {count}',
   issue_preview_vote_count: '{count} votes',
   issue_preview_enter: 'Enter',
+  issue_preview_countdown: 'Opening the issue in {seconds}s. Interact to cancel.',
+  issue_preview_auto_enter: 'Open issues automatically after {seconds} seconds of inactivity in the preview',
   idx_toast_title_required: 'Please enter an issue title',
   idx_toast_create_ok: 'Issue created successfully!',
   idx_toast_create_fail: 'Failed to create. Please try again.',

@@ -314,6 +314,8 @@ Nach Ablauf der Frist lässt sich die Beschreibung nicht mehr ändern. Es könne
   issue_vote_count_label: 'Abgegebene Stimmen insgesamt (nicht die Anzahl der Personen): {count}',
   issue_preview_vote_count: '{count} Stimmen',
   issue_preview_enter: 'Thema öffnen',
+  issue_preview_countdown: 'Thema öffnet in {seconds} s. Interaktion bricht ab.',
+  issue_preview_auto_enter: 'Themen nach {seconds} Sekunden ohne Eingabe in der Vorschau automatisch öffnen',
   idx_toast_title_required: 'Gib bitte einen Titel für das Thema ein',
   idx_toast_create_ok: 'Dein Thema wurde angelegt!',
   idx_toast_create_fail: 'Das Thema konnte nicht angelegt werden. Versuch es bitte erneut.',

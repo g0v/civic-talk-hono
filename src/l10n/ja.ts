@@ -307,6 +307,8 @@ Civic Talk は、誰もが使える幅広い傾聴のためのプラットフォ
   issue_vote_count_label: '累計投票数：{count}票（人数ではありません）',
   issue_preview_vote_count: '{count} 票',
   issue_preview_enter: '議題を開く',
+  issue_preview_countdown: 'あと{seconds}秒で議題を開きます。操作すると中止します。',
+  issue_preview_auto_enter: 'プレビューで{seconds}秒間操作しないと議題を自動で開く',
   idx_toast_title_required: '議題のタイトルを入力してください',
   idx_toast_create_ok: '議題を作成しました！',
   idx_toast_create_fail: '作成に失敗しました。もう一度お試しください',
