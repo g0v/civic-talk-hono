@@ -5,7 +5,7 @@ import { useAuth } from '../../composables/useAuth'
 import { formatDate, useI18n } from '../../l10n'
 
 const props = defineProps<{ readonly issueId: number; readonly discussionEnded?: boolean; readonly booklet?: boolean }>()
-const emit = defineEmits<{ vote: []; compose: []; loading: [boolean] }>()
+const emit = defineEmits<{ vote: []; compose: []; loading: [boolean]; ready: [] }>()
 const { t, locale } = useI18n()
 const { authState, session } = useAuth()
 const viewerId = computed(() => (!props.booklet && authState.value === 'signed-in' ? session.value?.user.id : undefined))
@@ -103,6 +103,13 @@ function isSynthesis(value: unknown): value is Synthesis {
 const mounted = ref(false)
 const retry = ref(0)
 const result = ref<Synthesis | null>(null)
+const visibleReport = computed(() => {
+  const synthesis = result.value
+  return synthesis?.groups.length && synthesis.reportStatus === 'ready' && synthesis.report?.sections.length ? synthesis.report : null
+})
+watch(visibleReport, report => {
+  if (!props.booklet && report) emit('ready')
+}, { flush: 'post' })
 const failed = ref(false)
 const aggregate = computed(() => result.value?.status === 'unclustered')
 const myGroup = computed(() => {
@@ -328,12 +335,12 @@ onMounted(() => {
         <section aria-labelledby="opinion-synthesis-report" class="space-y-3">
           <h4 id="opinion-synthesis-report" class="m-0 font-serif text-base">{{ t('opinion_synthesis_report') }}</h4>
           <p class="m-0 text-sm text-vt-fg-2">{{ t(aggregate ? 'opinion_synthesis_aggregate_report_notice' : 'opinion_synthesis_report_notice') }}</p>
-          <template v-if="result.reportStatus === 'ready' && result.report?.sections.length">
+          <template v-if="visibleReport">
             <p v-if="booklet" class="m-0 text-sm text-vt-fg-2">
               {{ t('brief_updated') }}
-              <time :datetime="new Date(result.report.generatedAt).toISOString()">{{ formatDate(new Date(result.report.generatedAt).toISOString(), locale) }}</time>
+              <time :datetime="new Date(visibleReport.generatedAt).toISOString()">{{ formatDate(new Date(visibleReport.generatedAt).toISOString(), locale) }}</time>
             </p>
-            <div v-for="section in result.report.sections" :key="section.kind" class="space-y-2 border-t border-vt-border pt-3">
+            <div v-for="section in visibleReport.sections" :key="section.kind" class="space-y-2 border-t border-vt-border pt-3">
               <h5 class="m-0 font-medium">{{ t(aggregate && section.kind === 'common_ground' ? 'opinion_synthesis_aggregate_report_heading' : sectionKeys[section.kind]) }}</h5>
               <p class="m-0 whitespace-pre-wrap">{{ section.text }}</p>
               <ul class="m-0 flex list-none flex-wrap gap-x-4 p-0">

@@ -28,6 +28,7 @@ defineEmits<{
   signInRequired: [id: number]
   discussionEnded: []
   voteFromSynthesis: []
+  synthesisReady: []
 }>()
 
 const { t } = useI18n()
@@ -77,6 +78,7 @@ defineExpose({ focusCardToggle: () => opinionCardToggle.value?.focus() })
     :discussion-ended="discussionEnded"
     @vote="$emit('voteFromSynthesis')"
     @compose="$emit('compose')"
+    @ready="$emit('synthesisReady')"
   />
   <slot v-else-if="commentView === 'list'" />
 </template>

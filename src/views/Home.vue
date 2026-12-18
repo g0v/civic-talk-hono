@@ -4,6 +4,7 @@ import AppHeader from '../components/layout/AppHeader.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
 import HomeIssueCard from '../components/home/HomeIssueCard.vue'
 import HomeIssuePreviewCard from '../components/home/HomeIssuePreviewCard.vue'
+import AppTutorial from '../components/layout/AppTutorial.vue'
 import UiIssueDeadlineInput from '../components/ui/UiIssueDeadlineInput.vue'
 import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
 import UiToast from '../components/ui/UiToast.vue'
@@ -18,18 +19,21 @@ import { emptyIssueDraft, hasIssueDraft, saveIssueDraft } from '../client/issueD
 import { useAuth } from '../composables/useAuth'
 import { useDiscussionToday } from '../composables/useDiscussionToday'
 import { useIssueDraft } from '../composables/useIssueDraft'
+import { useTutorial } from '../composables/useTutorial'
 import { useViewerRole, type ViewerRole } from '../composables/useViewerRole'
 import type { IssueListItem } from '../db/queries'
 import { filterHomeIssuesByLifecycle, homeLifecycleUrl, readHomeLifecycleTab, type HomeLifecycleTab } from '../lib/homeLifecycle'
-import { filterAndSortHomeIssues, type SortOrder } from '../lib/homeSorting'
+import { filterAndSortHomeIssues, sortByOrder, type SortOrder } from '../lib/homeSorting'
 import { readHomeSortPreference, saveHomeSortPreference } from '../lib/homeSortPreference'
 import { homeIssuePath, homeIssuePreviewUrl, readHomeIssuePreviewId } from '../lib/homeIssuePreview'
 import { collectHomeTagSuggestions, homeIssueListUrl, homeSearchUrl, readHomeSearchQuery } from '../lib/homeSearch'
 import { parseIssueTagsInput } from '../lib/issueTags'
 import { ISSUE_DESCRIPTION_MAX_CHARS, isIssueDescriptionTooLong } from '../lib/issueDescription'
+import { startTutorial, tutorialOptions } from '../lib/tutorial'
 
 const props = defineProps<{
   initialIssues?: IssueListItem[]
+  tutorialIssueIds?: number[]
   initialPreviewIssueId?: number | null
   initialSearchQuery?: string
   initialLifecycleTab?: HomeLifecycleTab
@@ -86,6 +90,31 @@ const openLifecycleTab = ref<HTMLButtonElement | null>(null)
 const closedLifecycleTab = ref<HTMLButtonElement | null>(null)
 // 全站檢視角色：navbar 切換後，首頁清單立即依角色更新。
 const { viewerRole, preferredViewerRole, initViewerRole, setViewerRole } = useViewerRole()
+const { progress: tutorial, save: saveTutorial } = useTutorial()
+const choices = computed(() => tutorialOptions(issues.value, props.tutorialIssueIds ?? [], tutorial.value?.role ?? viewerRole.value, discussionToday.value))
+const selectableIssues = computed(() => new Set(choices.value.available.map(issue => issue.id)))
+const resumableIssue = computed(() => choices.value.available.find(issue => issue.id === tutorial.value?.issueId))
+
+function beginTutorial() {
+  if (!welcomeRole.value) return
+  confirmWelcomeRole()
+  saveTutorial(startTutorial(welcomeRole.value))
+}
+
+function reopenWelcome() {
+  welcomeRole.value = viewerRole.value
+  hideWelcomePromptNextTime.value = isWelcomePromptHidden()
+  showWelcomePrompt.value = true
+  void nextTick(() => welcomeDialog.value?.focus())
+}
+
+watch(tutorial, current => {
+  if (!current) return
+  showForm.value = false
+  showWelcomePrompt.value = false
+  cancelPreviewCountdown?.()
+  if (selectedIssueId.value !== null) backToIssues()
+})
 
 // 首頁歡迎提示：角色偏好與「不再顯示」是兩個互相獨立的 localStorage 設定。
 const WELCOME_PROMPT_HIDDEN_KEY = 'civic_welcome_prompt_hidden'
@@ -132,7 +161,12 @@ const similarIssues = computed(() => {
   return issues.value.filter(i => (i.title ?? '').toLowerCase().includes(q)).slice(0, 5)
 })
 
-const filteredAndSortedIssues = computed(() => filterAndSortHomeIssues(filterHomeIssuesByLifecycle(issues.value, lifecycleTab.value), viewerRole.value, sortOrder.value, searchQuery.value))
+const filteredAndSortedIssues = computed(() => {
+  const current = tutorial.value
+  if (!current) return filterAndSortHomeIssues(filterHomeIssuesByLifecycle(issues.value, lifecycleTab.value), viewerRole.value, sortOrder.value, searchQuery.value)
+  const ordered = sortByOrder(issues.value, sortOrder.value)
+  return ordered.sort((a, b) => Number(selectableIssues.value.has(b.id)) - Number(selectableIssues.value.has(a.id)))
+})
 const tagSuggestions = computed(() => collectHomeTagSuggestions(issues.value))
 const selectedIssue = computed(() => issues.value.find(issue => issue.id === selectedIssueId.value) ?? null)
 
@@ -146,7 +180,7 @@ watch(searchQuery, search => {
 function syncHomeStateFromUrl(): void {
   const currentUrl = new URL(window.location.href)
   searchQuery.value = readHomeSearchQuery(currentUrl)
-  selectedIssueId.value = readHomeIssuePreviewId(currentUrl)
+  selectedIssueId.value = tutorial.value ? null : readHomeIssuePreviewId(currentUrl)
   lifecycleTab.value = readHomeLifecycleTab(currentUrl)
   previewCountdown.value = null
 }
@@ -171,6 +205,14 @@ function onLifecycleTabKeydown(event: KeyboardEvent, currentTab: HomeLifecycleTa
 }
 
 function showIssuePreview(issue: IssueListItem): void {
+  const current = tutorial.value
+  if (current) {
+    if (!selectableIssues.value.has(issue.id)) return
+    if (current.issueId !== issue.id) saveTutorial({ ...startTutorial(current.role), issueId: issue.id, fallback: choices.value.fallback })
+    setViewerRole(current.role)
+    window.location.assign(homeIssuePath(issue.id))
+    return
+  }
   cancelPreviewCountdown?.()
   selectedIssueId.value = issue.id
   window.history.pushState({}, '', homeIssuePreviewUrl(new URL(window.location.href), issue.id))
@@ -224,7 +266,7 @@ onMounted(() => {
   initViewerRole()
   welcomeRole.value = preferredViewerRole.value
   rememberWelcomeRole.value = preferredViewerRole.value !== null
-  showWelcomePrompt.value = !isWelcomePromptHidden()
+  showWelcomePrompt.value = !tutorial.value && !isWelcomePromptHidden()
   if (showWelcomePrompt.value) void nextTick(() => welcomeDialog.value?.focus())
   syncHomeStateFromUrl()
   window.addEventListener('popstate', syncHomeStateFromUrl)
@@ -400,8 +442,8 @@ async function copyRssUrl() {
         </div>
 
         <div class="flex flex-wrap justify-end gap-2 max-sm:shrink-0 max-sm:px-3 max-sm:pb-3">
-          <button type="button" class="btn btn-secondary max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-sm" @click="skipWelcomePrompt">{{ t('welcome_later') }}</button>
-          <button type="button" class="btn btn-primary max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-sm" :disabled="welcomeRole === null" @click="confirmWelcomeRole">{{ t('welcome_start') }}</button>
+          <button type="button" class="btn btn-secondary max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-sm" :disabled="welcomeRole === null" @click="confirmWelcomeRole">{{ t('welcome_start') }}</button>
+          <button type="button" class="btn btn-wheat-yellow max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-sm" :disabled="welcomeRole === null" @click="beginTutorial">{{ t('tutorial_start') }}</button>
         </div>
       </section>
     </div>
@@ -417,6 +459,7 @@ async function copyRssUrl() {
           <h1 ref="homeTitle" tabindex="-1" class="hero-title min-w-0 max-sm:mb-0">{{ t('idx_page_title') }}</h1>
           <button
             type="button"
+            v-if="!tutorial"
             class="btn btn-primary btn-sm min-h-11 shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:hidden"
             @click="openIssueForm"
           >
@@ -424,7 +467,7 @@ async function copyRssUrl() {
           </button>
         </div>
         <p class="hero-desc hidden sm:inline">{{ t('idx_page_subtitle') }}</p>
-        <div class="hero-btns hidden sm:flex sm:flex-wrap sm:gap-2 p-2">
+        <div v-if="!tutorial" class="hero-btns hidden sm:flex sm:flex-wrap sm:gap-2 p-2">
           <a href="/about" class="btn btn-outline-white">{{ t('nav_about') }}</a>
           <button type="button" class="btn btn-outline-white" @click="copyRssUrl">{{ t('rss_subscribe_btn') }}</button>
           <button type="button" class="btn btn-primary whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" @click="openIssueForm">
@@ -451,6 +494,20 @@ async function copyRssUrl() {
     <main class="relative isolate pt-0 pb-4 sm:pt-2 sm:pb-4">
       <AppNatureBackdrop placement="issues" />
       <div class="page-container">
+        <AppTutorial
+          v-if="tutorial"
+          :progress="tutorial.issueId === null ? { ...tutorial, fallback: choices.fallback } : tutorial"
+          :notice="!loading && !choices.available.length ? 'tutorial_no_issue' : undefined"
+          @exit="saveTutorial(null)"
+        >
+          <button
+            v-if="resumableIssue"
+            type="button"
+            class="btn btn-wheat-yellow btn-sm"
+            @click="showIssuePreview(resumableIssue)"
+          >{{ t('tutorial_resume') }}</button>
+        </AppTutorial>
+        <button v-else type="button" class="btn btn-wheat-yellow btn-sm mb-3 min-h-11" @click="reopenWelcome">{{ t('tutorial_start') }}</button>
         <HomeIssuePreviewCard v-if="selectedIssue" :issue="selectedIssue" :today="discussionToday" />
 
         <template v-else>
@@ -557,7 +614,7 @@ async function copyRssUrl() {
             </template>
           </div>
 
-          <div class="mb-4 flex flex-wrap flex-col sm:flex-row items-center gap-3">
+          <div v-if="!tutorial" class="mb-4 flex flex-wrap flex-col sm:flex-row items-center gap-3">
             <div class="section-label hidden shrink-0 md:block">{{ t('issue_section_label') }}</div>
             <div role="tablist" :aria-label="t('idx_lifecycle_tabs_aria')" class="flex shrink-0 border-b border-vt-border">
               <button
@@ -622,8 +679,8 @@ async function copyRssUrl() {
             </label>
           </div>
 
-          <div id="home-issues-panel" role="tabpanel" tabindex="0" :aria-labelledby="lifecycleTab === 'open' ? 'home-tab-open' : 'home-tab-closed'">
-            <label for="home-issue-auto-enter" class="mb-2 inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm text-vt-fg-2">
+          <div id="home-issues-panel" :role="tutorial ? undefined : 'tabpanel'" :tabindex="tutorial ? undefined : 0" :aria-labelledby="tutorial ? undefined : lifecycleTab === 'open' ? 'home-tab-open' : 'home-tab-closed'">
+            <label v-if="!tutorial" for="home-issue-auto-enter" class="mb-2 inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm text-vt-fg-2">
               <input id="home-issue-auto-enter" v-model="autoEnterIssue" type="checkbox" class="w-auto shrink-0" @change="saveHomeIssueAutoEnterPreference(autoEnterIssue)" />
               <span>{{ t('issue_preview_auto_enter', { seconds: HOME_ISSUE_COUNTDOWN_SECONDS }) }}</span>
             </label>
@@ -640,7 +697,7 @@ async function copyRssUrl() {
               {{ t('idx_search_no_result', { keyword: searchQuery.trim() }) }}
             </div>
             <div v-else>
-              <HomeIssueCard v-for="issue in filteredAndSortedIssues" :key="issue.id" :issue="issue" :today="discussionToday" @select="showIssuePreview" />
+              <HomeIssueCard v-for="issue in filteredAndSortedIssues" :key="issue.id" :issue="issue" :today="discussionToday" :guided="!!tutorial" :disabled="!!tutorial && !selectableIssues.has(issue.id)" @select="showIssuePreview" />
               <div class="flex justify-center">
                 <button
                   type="button"

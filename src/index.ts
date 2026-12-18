@@ -10,7 +10,7 @@ import type { EvidenceBindings } from './ai/env'
 import { evidenceEndpoints } from './ai/endpoints'
 import { registerEvidenceRoutes } from './ai/routes'
 import { opinionSynthesisEnabled, registerOpinionSynthesisRoute } from './opinions/synthesis'
-import { listIssues, getIssue, getIssueDetail, getMaterialWithIssue, getOpinionWithIssue } from './db/queries'
+import { listIssues, listTutorialIssueIds, getIssue, getIssueDetail, getMaterialWithIssue, getOpinionWithIssue } from './db/queries'
 import { handleIssueRss, handleRss } from './rss'
 import { taipeiDate } from './lib/discussionDeadline'
 import { renderPage } from './ssr/render'
@@ -129,11 +129,14 @@ app.get('/issues/:id/rss.xml', async c => {
 app.get('/', async c => {
   const requestUrl = new URL(c.req.url)
   const origin = requestUrl.origin
-  const initialIssues = await listIssues(c.env.DB, requestUrl)
+  const [initialIssues, tutorialIssueIds] = await Promise.all([
+    listIssues(c.env.DB, requestUrl),
+    listTutorialIssueIds(c.env.DB),
+  ])
   const initialPreviewIssueId = readHomeIssuePreviewId(requestUrl)
   const initialSearchQuery = readHomeSearchQuery(requestUrl)
   const initialLifecycleTab = readHomeLifecycleTab(requestUrl)
-  const homeState = { initialIssues, initialPreviewIssueId, initialSearchQuery, initialLifecycleTab, initialDiscussionToday: taipeiDate() }
+  const homeState = { initialIssues, tutorialIssueIds, initialPreviewIssueId, initialSearchQuery, initialLifecycleTab, initialDiscussionToday: taipeiDate() }
   const html = await renderPage(HomeView, homeState, headForHome(origin), {
     hydrate: { page: 'home', state: homeState },
   })
@@ -237,6 +240,7 @@ app.get('/contribute/:id', async c => {
   const contributeProps = {
     issueId: id,
     issueTitle: issue.title ?? '',
+    tutorialIssue: { status: issue.status, abuse_flagged: issue.abuse_flagged, is_closed: issue.is_closed, description: issue.description },
     initialDiscussionEndDate: issue.discussion_end_date,
     initialDiscussionToday: taipeiDate(),
   }

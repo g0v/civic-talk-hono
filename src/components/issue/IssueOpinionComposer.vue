@@ -18,6 +18,7 @@ defineProps<{
   duplicateNameRequiresEmail: boolean
   email: string
   opinionSubmitting: boolean
+  tutorialPromptRequired?: boolean
 }>()
 
 defineEmits<{
@@ -104,7 +105,7 @@ const { t } = useI18n()
         <button v-if="commentAction === 'commit'" type="button" class="btn btn-wheat-yellow" :disabled="discussionEnded" :title="opinionDisabledReason" @click="$emit('changeAction', 'ai_help')">
           {{ t('op_ai_help_title') }}
         </button>
-        <button type="button" class="btn btn-primary" :disabled="opinionSubmitting || discussionEnded" :title="opinionDisabledReason" @click="$emit('submit')">
+        <button type="button" class="btn btn-primary" :disabled="opinionSubmitting || discussionEnded || tutorialPromptRequired" :title="opinionDisabledReason" @click="$emit('submit')">
           {{ opinionSubmitting ? t('submitting_pending') : t('op_submit_btn') }}
         </button>
       </div>

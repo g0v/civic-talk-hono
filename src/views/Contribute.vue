@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
+import AppTutorial from '../components/layout/AppTutorial.vue'
 import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
 import UiToast from '../components/ui/UiToast.vue'
 import UiModerationAppealNotice from '../components/ui/UiModerationAppealNotice.vue'
@@ -10,6 +11,9 @@ import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
+import { useTutorial } from '../composables/useTutorial'
+import type { Issue, Material } from '../db/queries'
+import { eligibleTutorialIssue, startTutorial, tutorialStep } from '../lib/tutorial'
 import { MATERIAL_CONTENT_MAX_CHARS, materialContentLength, normalizeMaterialContent } from '../lib/materialContent'
 import {
   buildFactCheckRequestBody,
@@ -26,13 +30,26 @@ import {
 const props = defineProps<{
   issueId: number
   issueTitle?: string
+  tutorialIssue?: Pick<Issue, 'status' | 'abuse_flagged' | 'is_closed' | 'description'>
   initialDiscussionEndDate?: string | null
   initialDiscussionToday?: string
 }>()
 
 const { t } = useI18n()
 const issue = ref({ id: props.issueId, discussion_end_date: props.initialDiscussionEndDate ?? null })
-const { discussionEnded, consumeDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday)
+const { discussionToday, discussionEnded, consumeDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday)
+const tutorial = useTutorial()
+const currentTutorial = computed(() => {
+  const current = tutorial.progress.value
+  return current?.issueId === props.issueId && current.role === 'volunteer' ? current : null
+})
+const guidedStep = computed(() => currentTutorial.value ? tutorialStep(currentTutorial.value) : undefined)
+const tutorialIssueUnavailable = computed(() => !props.tutorialIssue || discussionEnded.value || !eligibleTutorialIssue(
+  { ...props.tutorialIssue, discussion_end_date: issue.value.discussion_end_date }, 'volunteer', discussionToday.value
+))
+watch([guidedStep, tutorialIssueUnavailable], ([step, unavailable]) => {
+  if (step === 'contribute' && !unavailable) tutorial.advance(props.issueId, 'contribute')
+})
 const materialDisabledReason = computed(() => (discussionEnded.value ? t('deadline_material_disabled') : undefined))
 const title = ref(props.issueTitle ?? '')
 const sourceName = ref('')
@@ -249,6 +266,7 @@ async function loadTitle() {
 
 async function submitMaterial() {
   if (discussionEnded.value || submitting.value || contentTooLong.value) return
+  if (guidedStep.value === 'prompt' && !tutorialIssueUnavailable.value) return
   const text = normalizeMaterialContent(content.value)
   if (missingFields.value.length) {
     toast.value?.show(missingFields.value.join(' '))
@@ -307,8 +325,9 @@ async function submitMaterial() {
       toast.value?.show(t('contrib_toast_fail'))
       return
     }
-    const data = (await res.json().catch(() => ({}))) as { moderation?: { hidden?: boolean; policy_code?: string; rationale?: string; report_id?: number | null } }
+    const data = (await res.json().catch(() => ({}))) as { id?: number; moderation?: { hidden?: boolean; policy_code?: string; rationale?: string; report_id?: number | null } }
     if (data.moderation?.hidden) {
+      if (!tutorialIssueUnavailable.value) tutorial.markReview(props.issueId, 'submit', data.id)
       moderationNotice.value = {
         appealType: 'rejected_submission',
         reportId: data.moderation.report_id ?? undefined,
@@ -318,6 +337,7 @@ async function submitMaterial() {
       toast.value?.show(t('moderation_hidden_title'))
       return
     }
+    if (Number.isSafeInteger(data.id) && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'submit')
     toast.value?.show(t('contrib_toast_ok'))
     setTimeout(() => {
       window.location.href = `/issues/${props.issueId}`
@@ -327,6 +347,41 @@ async function submitMaterial() {
   } finally {
     submitting.value = false
   }
+}
+
+async function copyTutorialCollectionPrompt() {
+  if (guidedStep.value !== 'prompt' || tutorialIssueUnavailable.value || !title.value) return
+  try {
+    await navigator.clipboard.writeText(t('mat_collection_prompt', {
+      title: title.value,
+      description: props.tutorialIssue?.description?.trim() || t('mat_collection_no_description'),
+    }))
+    tutorial.advance(props.issueId, 'prompt')
+    toast.value?.show(t('vol_toast_copied'))
+  } catch {
+    toast.value?.show(t('mat_collection_copy_failed'))
+  }
+}
+
+async function retryTutorialMaterialReview() {
+  const pendingId = currentTutorial.value?.pendingReview
+  if (!pendingId || guidedStep.value !== 'submit' || tutorialIssueUnavailable.value) return
+  try {
+    const res = await fetch(`/api/issues/${props.issueId}`)
+    if (!res.ok) return
+    const detail = await res.json() as { materials?: Material[] }
+    if (detail.materials?.some(material => material.id === pendingId && material.abuse_flagged === 0)) {
+      tutorial.advance(props.issueId, 'submit')
+      window.location.assign(backHref.value)
+    }
+  } catch {
+    toast.value?.show(t('contrib_toast_fail'))
+  }
+}
+
+function switchTutorialIssue() {
+  tutorial.save(startTutorial('volunteer'))
+  window.location.assign('/')
 }
 </script>
 
@@ -338,6 +393,18 @@ async function submitMaterial() {
       <div class="page-container">
         <h1 class="page-title">{{ t('contrib_title') }}</h1>
         <p class="page-subtitle">{{ t('contrib_issue_prefix') }}{{ title || t('loading') }}</p>
+        <AppTutorial
+          v-if="currentTutorial"
+          :progress="currentTutorial"
+          :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : undefined"
+          can-switch-issue
+          @exit="tutorial.save(null)"
+          @switch-issue="switchTutorialIssue"
+        >
+          <button v-if="guidedStep === 'prompt' && !tutorialIssueUnavailable" type="button" class="btn btn-wheat-yellow btn-sm min-h-11" @click="copyTutorialCollectionPrompt">{{ t('mat_collection_copy_btn') }}</button>
+          <button v-if="currentTutorial.pendingReview && !tutorialIssueUnavailable" type="button" class="btn btn-secondary btn-sm min-h-11" @click="retryTutorialMaterialReview">{{ t('op_card_retry') }}</button>
+          <a v-if="guidedStep === 'library' || guidedStep === 'citizen'" :href="backHref" class="btn btn-secondary btn-sm min-h-11">{{ t('contrib_back') }}</a>
+        </AppTutorial>
         <p v-if="discussionEnded" id="contribute-deadline" class="alert alert-warn mb-5" role="status">{{ materialDisabledReason }}</p>
 
         <div class="alert alert-info mb-7">
@@ -502,7 +569,8 @@ async function submitMaterial() {
               class="btn btn-primary"
               :class="{ 'opacity-50': contentTooLong }"
               :disabled="
-                discussionEnded || submitting || contentTooLong || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey
+                discussionEnded || submitting || contentTooLong || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey ||
+                (guidedStep === 'prompt' && !tutorialIssueUnavailable)
               "
               :title="materialDisabledReason"
               :aria-describedby="discussionEnded ? 'contribute-deadline' : contentTooLong ? 'material-content-hint' : missingFields.length ? 'material-required-hints' : undefined"
