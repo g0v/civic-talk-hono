@@ -21,6 +21,7 @@ import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
 import { useSubmitGuard } from '../composables/useSubmitGuard'
 import { useTutorial } from '../composables/useTutorial'
+import { provideTutorialHighlight, type TutorialTarget } from '../composables/useTutorialHighlight'
 import { useViewerRole } from '../composables/useViewerRole'
 import type { Briefing, Issue, Material, Opinion, OpinionVoteState } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
@@ -842,6 +843,43 @@ function switchTutorialIssue() {
   tutorial.save(startTutorial(currentTutorial.value.role))
   window.location.assign('/')
 }
+
+const tutorialTarget = computed<TutorialTarget | undefined>(() => {
+  if (tutorialIssueUnavailable.value || currentTutorial.value?.pendingReview) return
+  const inOpinions = activeStep.value === 'comments'
+  switch (guidedStep.value) {
+    case 'background': return 'background'
+    case 'vote':
+      if (!inOpinions) return 'opinions'
+      if (commentAction.value !== 'browse') return 'browse'
+      return commentView.value === 'card' ? 'vote' : 'vote-card'
+    case 'post':
+      if (!inOpinions) return 'opinions'
+      if (commentAction.value === 'browse') return 'overview'
+      if (commentAction.value !== 'ai_help') return 'ai-help'
+      if (!currentTutorial.value?.copiedOpinionPrompt) return 'copy-opinion'
+      if (authState.value === 'anonymous' || sessionExpired.value) return 'login'
+      if (opinionInput.value.trim().length < 20) return 'opinion-editor'
+      return opinionTosAgreed.value ? 'post-opinion' : 'opinion-terms'
+    case 'share':
+      if (!inOpinions) return 'opinions'
+      if (commentAction.value === 'celebrate') return 'share-created'
+      return commentAction.value === 'browse' ? 'share-list' : 'browse'
+    case 'synthesis':
+      if (!props.opinionSynthesisEnabled) return
+      if (!inOpinions) return 'opinions'
+      if (commentAction.value !== 'browse') return 'browse'
+      return 'synthesis'
+    case 'library':
+      return viewerRole.value === 'volunteer' ? 'library' : 'volunteer-role'
+    case 'contribute':
+    case 'prompt':
+    case 'submit':
+      return activeStep.value === 'materials' ? 'contribute' : viewerRole.value === 'volunteer' ? 'library' : 'volunteer-role'
+    case 'citizen': return 'citizen-role'
+  }
+})
+const highlight = provideTutorialHighlight(() => tutorialTarget.value)
 </script>
 
 <template>
@@ -896,6 +934,7 @@ function switchTutorialIssue() {
               type="button"
               class="issue-briefing-tab"
               :aria-current="!activeStep && carouselIndex === index ? 'page' : undefined"
+              :data-tutorial-highlight="(index === 0 ? highlight('overview') : undefined) ?? (index === (carouselIndex === 0 ? 1 : 0) ? highlight('background') : undefined)"
               @click="selectBriefingSlide(index)"
             >
               {{ t(key) }}
@@ -906,11 +945,12 @@ function switchTutorialIssue() {
               type="button"
               class="issue-briefing-tab"
               :aria-current="!activeStep && carouselIndex === issueActionsSlide ? 'page' : undefined"
+              :data-tutorial-highlight="activeStep || carouselIndex !== issueActionsSlide ? highlight('library') : undefined"
               @click="selectBriefingSlide(issueActionsSlide)"
             >
               {{ t('issue_tab_actions') }}
             </button>
-            <button type="button" class="issue-briefing-tab" :aria-current="activeStep === 'comments' ? 'page' : undefined" @click="setIssueStep('comments')">
+            <button type="button" class="issue-briefing-tab" :aria-current="activeStep === 'comments' ? 'page' : undefined" :data-tutorial-highlight="highlight('opinions')" @click="setIssueStep('comments')">
               {{ t('issue_tab_opinions') }}
             </button>
           </nav>
@@ -938,7 +978,7 @@ function switchTutorialIssue() {
           <div v-else :class="{ 'issue-browse-back': activeStep === 'comments' && commentAction === 'browse' }">
             <!-- back to issue details -->
             <div class="mb-2 flex items-center gap-3">
-              <button type="button" class="btn btn-ghost btn-sm" @click="setIssueStep(null)">
+              <button type="button" class="btn btn-ghost btn-sm" :data-tutorial-highlight="['overview', 'background', 'opinions', 'library'].includes(tutorialTarget ?? '') ? 'mobile' : undefined" @click="setIssueStep(null)">
                 {{ t('contrib_back') }}
               </button>
             </div>
@@ -1062,6 +1102,7 @@ function switchTutorialIssue() {
                   :auth-state="authState"
                   :login-callback-url="loginCallbackUrl"
                   :discussion-ended="discussionEnded"
+                  :tutorial-opinion-id="currentTutorial?.opinionId ?? undefined"
                   @search-input="syncCommentSearch"
                   @sort-change="loadOpinions()"
                   @toggle-flagged="toggleFlagged('opinion', $event)"

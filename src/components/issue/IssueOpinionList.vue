@@ -4,6 +4,7 @@ import UiAuthorEmailLink from '../ui/UiAuthorEmailLink.vue'
 import UiAuthorName from '../ui/UiAuthorName.vue'
 import UiOpinionVote from '../ui/UiOpinionVote.vue'
 import type { AuthState } from '../../composables/useAuth'
+import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 import type { Issue, Opinion, OpinionVoteState } from '../../db/queries'
 import { formatDate, useI18n } from '../../l10n'
 import { writeIssueOpinionAnchor } from '../../lib/issueNavigation'
@@ -19,6 +20,7 @@ const props = defineProps<{
   authState: AuthState
   loginCallbackUrl: string
   discussionEnded: boolean
+  tutorialOpinionId?: number
 }>()
 
 defineEmits<{
@@ -35,6 +37,7 @@ defineEmits<{
 const commentSearch = defineModel<string>('commentSearch', { required: true })
 const opinionSort = defineModel<'recent' | 'responses'>('opinionSort', { required: true })
 const { t, locale } = useI18n()
+const highlight = useTutorialHighlight()
 const renderedOpinions = computed(() => new Map(props.opinions.map(opinion => [opinion.id, renderSafeMarkdown(opinion.summary)])))
 const isLongOpinion = (summary: string | null) => [...(summary ?? '')].length > 50
 const opinionPreview = (summary: string | null) => `${[...(summary ?? '')].slice(0, 50).join('')}…`
@@ -109,7 +112,7 @@ const filteredOpinions = computed(() => {
               <UiAuthorEmailLink :email="o.author_email" :name="o.author_name" />
             </template>
           </span>
-          <a :href="`/issues/${issueId}/comment/${o.id}`" class="text-xs text-muted hover:underline"> 🔗 {{ t('card_permalink') }} </a>
+          <a :href="`/issues/${issueId}/comment/${o.id}`" class="text-xs text-muted hover:underline" :data-tutorial-highlight="o.id === tutorialOpinionId ? highlight('share-list') : undefined"> 🔗 {{ t('card_permalink') }} </a>
           <button v-if="authState === 'signed-in' && !o.abuse_flagged" type="button" class="ml-auto text-xs text-muted hover:text-red" @click="$emit('report', o.id)">
             {{ t('report_btn') }}
           </button>

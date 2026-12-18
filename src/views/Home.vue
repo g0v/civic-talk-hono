@@ -159,6 +159,11 @@ const filteredAndSortedIssues = computed(() => {
   const ordered = sortByOrder(issues.value, sortOrder.value)
   return ordered.sort((a, b) => Number(selectableIssues.value.has(b.id)) - Number(selectableIssues.value.has(a.id)))
 })
+const highlightedIssueId = computed(() => {
+  if (!tutorial.value) return
+  const id = tutorial.value.issueId
+  return id !== null && selectableIssues.value.has(id) ? id : filteredAndSortedIssues.value.find(issue => selectableIssues.value.has(issue.id))?.id
+})
 const tagSuggestions = computed(() => collectHomeTagSuggestions(issues.value))
 const selectedIssue = computed(() => issues.value.find(issue => issue.id === selectedIssueId.value) ?? null)
 
@@ -683,7 +688,16 @@ async function copyRssUrl() {
               {{ t('idx_search_no_result', { keyword: searchQuery.trim() }) }}
             </div>
             <div v-else>
-              <HomeIssueCard v-for="issue in filteredAndSortedIssues" :key="issue.id" :issue="issue" :today="discussionToday" :guided="!!tutorial" :disabled="!!tutorial && !selectableIssues.has(issue.id)" @select="showIssuePreview" />
+              <HomeIssueCard
+                v-for="issue in filteredAndSortedIssues"
+                :key="issue.id"
+                :issue="issue"
+                :today="discussionToday"
+                :guided="!!tutorial"
+                :disabled="!!tutorial && !selectableIssues.has(issue.id)"
+                :data-tutorial-highlight="issue.id === highlightedIssueId ? '' : undefined"
+                @select="showIssuePreview"
+              />
               <div class="flex justify-center">
                 <button
                   type="button"

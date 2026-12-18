@@ -963,6 +963,9 @@
     border-bottom-right-radius: 0;
     border-bottom-left-radius: 0;
   }
+  .rounded-br-sm {
+    border-bottom-right-radius: var(--radius-sm);
+  }
   .border {
     border-style: var(--tw-border-style);
     border-width: 1px;
@@ -983,9 +986,9 @@
     border-top-style: var(--tw-border-style);
     border-top-width: 1px;
   }
-  .border-r {
+  .border-r-2 {
     border-right-style: var(--tw-border-style);
-    border-right-width: 1px;
+    border-right-width: 2px;
   }
   .border-b {
     border-bottom-style: var(--tw-border-style);
@@ -3496,6 +3499,45 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+:where( [data-tutorial-highlight], [data-tutorial-carousel='next'] .carousel__next, [data-tutorial-carousel='previous'] .carousel__prev ):not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
+  --tutorial-marker: color-mix(in srgb, #db7700 56%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    --tutorial-marker: color-mix(in srgb, var(--color-vt-wheat-yellow) 56%, transparent);
+  }
+  outline: 3px solid var(--tutorial-marker);
+  outline-offset: 2px;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tutorial-marker-breathe 4s ease-in-out 2;
+  }
+}
+:where(.issue-briefing-tab[data-tutorial-highlight], .form-group[data-tutorial-highlight], a[data-tutorial-highlight]:not(.btn)) {
+  border-radius: var(--radius-vt-lg);
+}
+@media (max-width: 600px) {
+  :where([data-tutorial-carousel='next'] .carousel__next, [data-tutorial-carousel='previous'] .carousel__prev):not(:disabled):not([aria-disabled='true']) {
+    border-radius: var(--radius-vt-full);
+  }
+}
+@media (min-width: 601px) {
+  :where([data-tutorial-highlight='mobile'], [data-tutorial-carousel] .carousel__next, [data-tutorial-carousel] .carousel__prev):not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
+    outline: none;
+    animation: none;
+  }
+}
+@media (width >= 40rem) {
+  [data-tutorial-highlight='compact']:not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
+    outline: none;
+    animation: none;
+  }
+}
+@keyframes tutorial-marker-breathe {
+  0%, 100% {
+    outline-color: var(--tutorial-marker);
+  }
+  50% {
+    outline-color: color-mix(in srgb, var(--color-vt-wheat-yellow) 78%, transparent);
+  }
 }
 html.dark .issue-carousel {
   --vc-nav-color: var(--color-vt-white);

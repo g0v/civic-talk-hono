@@ -12,6 +12,7 @@ import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
 import { useTutorial } from '../composables/useTutorial'
+import { provideTutorialHighlight } from '../composables/useTutorialHighlight'
 import type { Issue, Material } from '../db/queries'
 import { eligibleTutorialIssue, startTutorial, tutorialStep } from '../lib/tutorial'
 import { MATERIAL_CONTENT_MAX_CHARS, materialContentLength, normalizeMaterialContent } from '../lib/materialContent'
@@ -384,6 +385,13 @@ function switchTutorialIssue() {
   tutorial.save(startTutorial('volunteer'))
   window.location.assign('/')
 }
+
+const highlight = provideTutorialHighlight(() => {
+  if (tutorialIssueUnavailable.value || currentTutorial.value?.pendingReview) return
+  if (guidedStep.value === 'citizen') return 'citizen-role'
+  if (guidedStep.value === 'submit' && (authState.value === 'anonymous' || sessionExpired.value)) return 'login'
+})
+const enteringMaterial = computed(() => guidedStep.value === 'submit' && !tutorialIssueUnavailable.value && !currentTutorial.value?.pendingReview && !sessionExpired.value)
 </script>
 
 <template>
@@ -412,6 +420,7 @@ function switchTutorialIssue() {
         <button
           type="button"
           class="btn btn-wheat-yellow mb-5 min-h-11 text-vt-black"
+          :data-tutorial-highlight="guidedStep === 'prompt' && !tutorialIssueUnavailable ? '' : undefined"
           :disabled="!canCopyCollectionPrompt"
           @click="copyMaterialCollectionPrompt"
         >
@@ -473,7 +482,7 @@ function switchTutorialIssue() {
               <span>{{ t('contrib_label_source') }}</span>
               <span class="label-hint">{{ t('contrib_hint_source') }}</span>
             </label>
-            <input id="material-source-name" v-model="sourceName" type="text" required :placeholder="t('contrib_ph_source')" />
+            <input id="material-source-name" v-model="sourceName" type="text" required :placeholder="t('contrib_ph_source')" :data-tutorial-highlight="enteringMaterial && !sourceName.trim() ? '' : undefined" />
           </div>
           <div class="form-group">
             <label for="material-source-url">
@@ -489,6 +498,7 @@ function switchTutorialIssue() {
               :readonly="factCheckLocked"
               :aria-readonly="factCheckLocked"
               :class="{ 'opacity-60': factCheckLocked }"
+              :data-tutorial-highlight="enteringMaterial && sourceName.trim() && !sourceUrl.trim() ? '' : undefined"
             />
           </div>
           <div class="form-group">
@@ -503,7 +513,7 @@ function switchTutorialIssue() {
               <option value="neutral">{{ t('contrib_stance_neutral') }}</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="form-group" :data-tutorial-highlight="enteringMaterial && sourceName.trim() && sourceUrl.trim() && contentLength < 30 && !factCheckLocked ? '' : undefined">
             <label for="material-content">{{ t('contrib_label_content') }}</label>
             <UiMarkdownEditor
               ref="contentInput"
@@ -526,6 +536,7 @@ function switchTutorialIssue() {
               class="btn btn-secondary"
               :class="{ 'opacity-50': contentTooLong }"
               :disabled="discussionEnded || factChecking || contentTooLong || missingFields.length > 0"
+              :data-tutorial-highlight="enteringMaterial && contentLength >= 30 ? '' : undefined"
               :title="materialDisabledReason"
               :aria-describedby="discussionEnded ? 'contribute-deadline' : contentTooLong ? 'material-content-hint' : undefined"
               @click="checkFact"
@@ -546,13 +557,13 @@ function switchTutorialIssue() {
           </div>
           <div class="form-group">
             <label class="flex items-start gap-2 font-normal">
-              <input v-model="licenseOk" type="checkbox" class="mt-1 w-auto" />
+              <input v-model="licenseOk" type="checkbox" class="mt-1 w-auto" :data-tutorial-highlight="enteringMaterial && factCheckResult && factCheckAllowsPosting(factCheckResult) && !licenseOk ? '' : undefined" />
               <span>{{ t('contrib_license') }}</span>
             </label>
           </div>
           <div class="form-group">
             <label class="flex items-start gap-2 font-normal">
-              <input v-model="tosAgreed" type="checkbox" class="mt-1 w-auto" />
+              <input v-model="tosAgreed" type="checkbox" class="mt-1 w-auto" :data-tutorial-highlight="enteringMaterial && factCheckResult && factCheckAllowsPosting(factCheckResult) && licenseOk && !tosAgreed ? '' : undefined" />
               <span
                 >{{ t('tos_agree_prefix') }}<a href="/terms" target="_blank" class="underline">{{ t('tos_terms_link') }}</a
                 >{{ t('tos_agree_mid') }}<a href="/privacy" target="_blank" class="underline">{{ t('tos_privacy_link') }}</a
@@ -572,13 +583,14 @@ function switchTutorialIssue() {
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button v-if="factCheckResult" type="button" class="btn btn-secondary" @click="editFactCheckInput">
+            <button v-if="factCheckResult" type="button" class="btn btn-secondary" :data-tutorial-highlight="enteringMaterial && !factCheckAllowsPosting(factCheckResult) ? '' : undefined" @click="editFactCheckInput">
               {{ t('contrib_factcheck_edit') }}
             </button>
             <button
               type="button"
               class="btn btn-primary"
               :class="{ 'opacity-50': contentTooLong }"
+              :data-tutorial-highlight="enteringMaterial && licenseOk && tosAgreed ? '' : undefined"
               :disabled="
                 discussionEnded || submitting || contentTooLong || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey ||
                 (guidedStep === 'prompt' && !tutorialIssueUnavailable)

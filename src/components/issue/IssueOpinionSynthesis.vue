@@ -2,11 +2,13 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { renderSVG } from 'uqr'
 import { useAuth } from '../../composables/useAuth'
+import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 import { formatDate, useI18n } from '../../l10n'
 
 const props = defineProps<{ readonly issueId: number; readonly discussionEnded?: boolean; readonly booklet?: boolean }>()
 const emit = defineEmits<{ vote: []; compose: []; loading: [boolean]; ready: [] }>()
 const { t, locale } = useI18n()
+const highlight = useTutorialHighlight()
 const { authState, session } = useAuth()
 const viewerId = computed(() => (!props.booklet && authState.value === 'signed-in' ? session.value?.user.id : undefined))
 
@@ -238,7 +240,7 @@ onMounted(() => {
     <h3 id="opinion-synthesis-title" class="m-0 font-serif text-lg">{{ t('opinion_synthesis_view') }}</h3>
     <div v-if="failed" class="space-y-2">
       <p role="alert">{{ t('opinion_synthesis_load_error') }}</p>
-      <button type="button" class="btn btn-secondary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4" :class="{ 'print:hidden': booklet }" @click="retry++">
+      <button type="button" class="btn btn-secondary min-h-11 focus-visible:outline-2 focus-visible:outline-offset-4" :class="{ 'print:hidden': booklet }" :data-tutorial-highlight="booklet ? undefined : highlight('synthesis')" @click="retry++">
         {{ t('op_card_retry') }}
       </button>
     </div>

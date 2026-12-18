@@ -243,6 +243,49 @@
   justify-content: center;
 }
 
+/* 不改控制項的底色、文字、尺寸或原有鍵盤焦點；呼吸兩次後保留輪廓。 */
+:where(
+  [data-tutorial-highlight],
+  [data-tutorial-carousel='next'] .carousel__next,
+  [data-tutorial-carousel='previous'] .carousel__prev
+):not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
+  --tutorial-marker: color-mix(in srgb, var(--color-vt-wheat-yellow) 56%, transparent);
+  outline: 3px solid var(--tutorial-marker);
+  outline-offset: 2px;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tutorial-marker-breathe 4s ease-in-out 2;
+  }
+}
+
+:where(.issue-briefing-tab[data-tutorial-highlight], .form-group[data-tutorial-highlight], a[data-tutorial-highlight]:not(.btn)) {
+  border-radius: var(--radius-vt-lg);
+}
+
+@media (max-width: 600px) {
+  :where([data-tutorial-carousel='next'] .carousel__next, [data-tutorial-carousel='previous'] .carousel__prev):not(:disabled):not([aria-disabled='true']) {
+    border-radius: var(--radius-vt-full);
+  }
+}
+
+@media (min-width: 601px) {
+  :where([data-tutorial-highlight='mobile'], [data-tutorial-carousel] .carousel__next, [data-tutorial-carousel] .carousel__prev):not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
+    outline: none;
+    animation: none;
+  }
+}
+
+@media (width >= theme(--breakpoint-sm)) {
+  [data-tutorial-highlight='compact']:not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
+    outline: none;
+    animation: none;
+  }
+}
+
+@keyframes tutorial-marker-breathe {
+  0%, 100% { outline-color: var(--tutorial-marker); }
+  50% { outline-color: color-mix(in srgb, var(--color-vt-wheat-yellow) 78%, transparent); }
+}
+
 html.dark .issue-carousel {
   --vc-nav-color: var(--color-vt-white);
   --vc-nav-color-hover: var(--color-vt-white);

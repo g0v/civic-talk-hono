@@ -23,8 +23,8 @@ const current = computed(() => labels.value[props.progress.completed])
         <span aria-hidden="true">{{ t(label) }}</span>
       </li>
     </ol>
-    <div class="relative rounded-xl border border-vt-wheat-yellow bg-vt-bg-1 p-3 text-sm shadow-sm">
-      <span aria-hidden="true" class="absolute -bottom-1.5 left-7 size-3 rotate-45 border-r border-b border-vt-wheat-yellow bg-vt-bg-1"></span>
+    <div class="relative rounded-xl border-2 border-vt-wheat-yellow bg-vt-bg-1 p-3 text-sm shadow-sm">
+      <span aria-hidden="true" class="absolute -bottom-1.5 left-7 size-3 rotate-45 rounded-br-sm border-r-2 border-b-2 border-vt-wheat-yellow bg-vt-bg-1"></span>
       <div role="status" class="relative">
         <p class="m-0 font-bold">
           {{ t('tutorial_title') }} · {{ t(progress.role === 'citizen' ? 'idx_role_citizen' : 'idx_role_volunteer') }} ·
