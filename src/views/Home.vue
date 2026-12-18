@@ -100,13 +100,6 @@ function beginTutorial() {
   saveTutorial(startTutorial(welcomeRole.value))
 }
 
-function reopenWelcome() {
-  welcomeRole.value = viewerRole.value
-  hideWelcomePromptNextTime.value = isWelcomePromptHidden()
-  showWelcomePrompt.value = true
-  void nextTick(() => welcomeDialog.value?.focus())
-}
-
 watch(tutorial, current => {
   if (!current) return
   showForm.value = false
@@ -501,7 +494,6 @@ async function copyRssUrl() {
           @exit="saveTutorial(null)"
           @switch-issue="saveTutorial(startTutorial(tutorial.role))"
         />
-        <button v-else type="button" class="btn btn-wheat-yellow btn-sm mb-3 min-h-11" @click="reopenWelcome">{{ t('tutorial_start') }}</button>
         <HomeIssuePreviewCard v-if="selectedIssue" :issue="selectedIssue" :today="discussionToday" />
 
         <template v-else>

@@ -308,7 +308,7 @@ After the deadline, the issue description can no longer be changed, and particip
   tutorial_citizen_enter: 'Open a published issue.',
   tutorial_citizen_background: 'Read the background using its tabs or, on mobile, the carousel arrows.',
   tutorial_citizen_vote: 'Open Opinions (on mobile, go past the last background card), choose to browse, and vote on someone else’s opinion.',
-  tutorial_citizen_post: 'Return to the Opinions menu and open AI Help (tap Continue first on mobile). Copy its prompt to an AI tool of your choice, then post your own opinion.',
+  tutorial_citizen_post: 'Switch back to Overview first, then return to the Opinions menu and open AI Help (tap Continue first on mobile). Copy its prompt to an AI tool of your choice, then post your own opinion.',
   tutorial_citizen_share: 'Open your new opinion from the confirmation screen or the opinion list, then choose “Copy link”.',
   tutorial_citizen_synthesis: 'Return to the issue, browse the opinions, and switch to the opinion synthesis to see the completed report.',
   tutorial_volunteer_enter: 'Open an issue that is collecting or summarizing materials.',

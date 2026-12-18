@@ -316,7 +316,7 @@ Nach Ablauf der Frist lässt sich die Beschreibung nicht mehr ändern. Es könne
   tutorial_citizen_enter: 'Öffne ein veröffentlichtes Thema.',
   tutorial_citizen_background: 'Lies die Hintergrundinformationen in den Reitern oder nutze auf dem Handy die Karussellpfeile.',
   tutorial_citizen_vote: 'Öffne die Meinungen (auf dem Handy: weiter nach der letzten Hintergrundkarte), sieh sie dir an und stimme über eine fremde Meinung ab.',
-  tutorial_citizen_post: 'Kehre zum Meinungsmenü zurück und öffne die KI-Hilfe (auf dem Handy zuerst „Weiter“). Kopiere den Prompt in ein KI-Werkzeug deiner Wahl und veröffentliche deine eigene Meinung.',
+  tutorial_citizen_post: 'Wechsle zuerst zurück zu „Überblick“, kehre dann zum Meinungsmenü zurück und öffne die KI-Hilfe (auf dem Handy zuerst „Weiter“). Kopiere den Prompt in ein KI-Werkzeug deiner Wahl und veröffentliche deine eigene Meinung.',
   tutorial_citizen_share: 'Öffne deine neue Meinung in der Bestätigung oder der Liste und wähle „Link kopieren“.',
   tutorial_citizen_synthesis: 'Kehre zum Thema zurück, öffne die Meinungen und wechsle zur Auswertung, um den fertigen Bericht zu lesen.',
   tutorial_volunteer_enter: 'Öffne ein Thema, zu dem Materialien gesammelt oder zusammengefasst werden.',

@@ -310,7 +310,7 @@ Une fois la discussion terminée, il n’est plus possible de modifier la descri
   tutorial_citizen_enter: 'Ouvrez un sujet publié.',
   tutorial_citizen_background: 'Lisez le contexte dans les onglets ou, sur mobile, à l’aide des flèches du carrousel.',
   tutorial_citizen_vote: 'Ouvrez les avis (sur mobile, avancez après la dernière fiche de contexte), parcourez-les et votez sur l’avis d’une autre personne.',
-  tutorial_citizen_post: 'Revenez au menu des avis et ouvrez l’aide de l’IA (sur mobile, choisissez d’abord « Continuer »). Copiez son invite dans l’outil de votre choix, puis publiez votre propre avis.',
+  tutorial_citizen_post: 'Revenez d’abord à l’onglet « Aperçu », puis revenez au menu des avis et ouvrez l’aide de l’IA (sur mobile, choisissez d’abord « Continuer »). Copiez son invite dans l’outil de votre choix, puis publiez votre propre avis.',
   tutorial_citizen_share: 'Ouvrez votre nouvel avis depuis la confirmation ou la liste, puis choisissez « Copier le lien ».',
   tutorial_citizen_synthesis: 'Revenez au sujet, parcourez les avis, puis ouvrez leur synthèse pour lire le rapport terminé.',
   tutorial_volunteer_enter: 'Ouvrez un sujet dont les ressources sont en cours de collecte ou de synthèse.',
