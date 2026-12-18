@@ -93,7 +93,6 @@ const { viewerRole, preferredViewerRole, initViewerRole, setViewerRole } = useVi
 const { progress: tutorial, save: saveTutorial } = useTutorial()
 const choices = computed(() => tutorialOptions(issues.value, props.tutorialIssueIds ?? [], tutorial.value?.role ?? viewerRole.value, discussionToday.value))
 const selectableIssues = computed(() => new Set(choices.value.available.map(issue => issue.id)))
-const resumableIssue = computed(() => choices.value.available.find(issue => issue.id === tutorial.value?.issueId))
 
 function beginTutorial() {
   if (!welcomeRole.value) return
@@ -498,15 +497,10 @@ async function copyRssUrl() {
           v-if="tutorial"
           :progress="tutorial.issueId === null ? { ...tutorial, fallback: choices.fallback } : tutorial"
           :notice="!loading && !choices.available.length ? 'tutorial_no_issue' : undefined"
+          :can-switch-issue="tutorial.issueId !== null"
           @exit="saveTutorial(null)"
-        >
-          <button
-            v-if="resumableIssue"
-            type="button"
-            class="btn btn-wheat-yellow btn-sm"
-            @click="showIssuePreview(resumableIssue)"
-          >{{ t('tutorial_resume') }}</button>
-        </AppTutorial>
+          @switch-issue="saveTutorial(startTutorial(tutorial.role))"
+        />
         <button v-else type="button" class="btn btn-wheat-yellow btn-sm mb-3 min-h-11" @click="reopenWelcome">{{ t('tutorial_start') }}</button>
         <HomeIssuePreviewCard v-if="selectedIssue" :issue="selectedIssue" :today="discussionToday" />
 

@@ -14,6 +14,12 @@ withDefaults(
 const { t } = useI18n()
 const { viewerRole, setViewerRole } = useViewerRole()
 const roles: ViewerRole[] = ['citizen', 'volunteer']
+const emit = defineEmits<{ selectRole: [role: ViewerRole] }>()
+
+function selectRole(role: ViewerRole) {
+  setViewerRole(role)
+  emit('selectRole', role)
+}
 </script>
 
 <template>
@@ -28,7 +34,7 @@ const roles: ViewerRole[] = ['citizen', 'volunteer']
         viewerRole === role ? 'border-vt-democratic-red bg-vt-democratic-red text-white' : 'border-vt-border bg-vt-bg-1 text-vt-fg-2 hover:bg-black/5 dark:hover:bg-white/10',
       ]"
       :aria-pressed="viewerRole === role"
-      @click="setViewerRole(role)"
+      @click="selectRole(role)"
     >
       {{ t(role === 'citizen' ? 'idx_role_citizen' : 'idx_role_volunteer') }}
     </button>

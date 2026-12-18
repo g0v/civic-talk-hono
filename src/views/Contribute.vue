@@ -30,7 +30,7 @@ import {
 const props = defineProps<{
   issueId: number
   issueTitle?: string
-  tutorialIssue?: Pick<Issue, 'status' | 'abuse_flagged' | 'is_closed' | 'description'>
+  issueInfo?: Pick<Issue, 'status' | 'abuse_flagged' | 'is_closed' | 'description'>
   initialDiscussionEndDate?: string | null
   initialDiscussionToday?: string
 }>()
@@ -44,9 +44,10 @@ const currentTutorial = computed(() => {
   return current?.issueId === props.issueId && current.role === 'volunteer' ? current : null
 })
 const guidedStep = computed(() => currentTutorial.value ? tutorialStep(currentTutorial.value) : undefined)
-const tutorialIssueUnavailable = computed(() => !props.tutorialIssue || discussionEnded.value || !eligibleTutorialIssue(
-  { ...props.tutorialIssue, discussion_end_date: issue.value.discussion_end_date }, 'volunteer', discussionToday.value
+const tutorialIssueUnavailable = computed(() => !props.issueInfo || discussionEnded.value || !eligibleTutorialIssue(
+  { ...props.issueInfo, discussion_end_date: issue.value.discussion_end_date }, 'volunteer', discussionToday.value
 ))
+const canCopyCollectionPrompt = computed(() => !!title.value && (props.issueInfo?.abuse_flagged ?? 0) < 2)
 watch([guidedStep, tutorialIssueUnavailable], ([step, unavailable]) => {
   if (step === 'contribute' && !unavailable) tutorial.advance(props.issueId, 'contribute')
 })
@@ -250,6 +251,7 @@ async function checkFact() {
 onMounted(() => {
   void loadTitle()
   void ensureAuthSession()
+  void checkTutorialMaterialReview()
 })
 
 async function loadTitle() {
@@ -349,21 +351,21 @@ async function submitMaterial() {
   }
 }
 
-async function copyTutorialCollectionPrompt() {
-  if (guidedStep.value !== 'prompt' || tutorialIssueUnavailable.value || !title.value) return
+async function copyMaterialCollectionPrompt() {
+  if (!canCopyCollectionPrompt.value) return
   try {
     await navigator.clipboard.writeText(t('mat_collection_prompt', {
       title: title.value,
-      description: props.tutorialIssue?.description?.trim() || t('mat_collection_no_description'),
+      description: props.issueInfo?.description?.trim() || t('mat_collection_no_description'),
     }))
-    tutorial.advance(props.issueId, 'prompt')
+    if (!tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'prompt')
     toast.value?.show(t('vol_toast_copied'))
   } catch {
     toast.value?.show(t('mat_collection_copy_failed'))
   }
 }
 
-async function retryTutorialMaterialReview() {
+async function checkTutorialMaterialReview() {
   const pendingId = currentTutorial.value?.pendingReview
   if (!pendingId || guidedStep.value !== 'submit' || tutorialIssueUnavailable.value) return
   try {
@@ -372,7 +374,6 @@ async function retryTutorialMaterialReview() {
     const detail = await res.json() as { materials?: Material[] }
     if (detail.materials?.some(material => material.id === pendingId && material.abuse_flagged === 0)) {
       tutorial.advance(props.issueId, 'submit')
-      window.location.assign(backHref.value)
     }
   } catch {
     toast.value?.show(t('contrib_toast_fail'))
@@ -387,7 +388,12 @@ function switchTutorialIssue() {
 
 <template>
   <div>
-    <AppHeader current="contribute" :back-href="backHref" :back-label="t('contrib_back')" />
+    <AppHeader
+      current="contribute"
+      :back-href="backHref"
+      :back-label="t('contrib_back')"
+      @select-role="$event === 'citizen' && !tutorialIssueUnavailable && tutorial.handoffToCitizen(issueId)"
+    />
 
     <main class="py-9">
       <div class="page-container">
@@ -400,12 +406,17 @@ function switchTutorialIssue() {
           can-switch-issue
           @exit="tutorial.save(null)"
           @switch-issue="switchTutorialIssue"
-        >
-          <button v-if="guidedStep === 'prompt' && !tutorialIssueUnavailable" type="button" class="btn btn-wheat-yellow btn-sm min-h-11" @click="copyTutorialCollectionPrompt">{{ t('mat_collection_copy_btn') }}</button>
-          <button v-if="currentTutorial.pendingReview && !tutorialIssueUnavailable" type="button" class="btn btn-secondary btn-sm min-h-11" @click="retryTutorialMaterialReview">{{ t('op_card_retry') }}</button>
-          <a v-if="guidedStep === 'library' || guidedStep === 'citizen'" :href="backHref" class="btn btn-secondary btn-sm min-h-11">{{ t('contrib_back') }}</a>
-        </AppTutorial>
+        />
         <p v-if="discussionEnded" id="contribute-deadline" class="alert alert-warn mb-5" role="status">{{ materialDisabledReason }}</p>
+
+        <button
+          type="button"
+          class="btn btn-wheat-yellow mb-5 min-h-11 text-vt-black"
+          :disabled="!canCopyCollectionPrompt"
+          @click="copyMaterialCollectionPrompt"
+        >
+          {{ t('mat_collection_copy_btn') }}
+        </button>
 
         <div class="alert alert-info mb-7">
           <strong>{{ t('contrib_alert_strong') }}</strong>

@@ -4,13 +4,14 @@ import { useI18n, readInitialLocale, syncDocumentLang } from '../../l10n'
 import { isAdminSession } from '../../client/auth-session'
 import { useAuth } from '../../composables/useAuth'
 import { useDarkMode } from '../../composables/useDarkMode'
-import { useViewerRole } from '../../composables/useViewerRole'
+import { useViewerRole, type ViewerRole } from '../../composables/useViewerRole'
 import UiSignInButtons from '../ui/UiSignInButtons.vue'
 import AppViewerRoleSwitch from './AppViewerRoleSwitch.vue'
 import AppLanguageSwitcher from './AppLanguageSwitcher.vue'
 import AppUserFeedbackModal from './AppUserFeedbackModal.vue'
 const darkMode = useDarkMode()
 const { initViewerRole } = useViewerRole()
+const emit = defineEmits<{ selectRole: [role: ViewerRole] }>()
 
 const props = withDefaults(
   defineProps<{
@@ -121,7 +122,7 @@ function openFeedback() {
           {{ t('nav_faq') }}
         </a>
         <span class="mx-1 h-4 w-px bg-vt-border" aria-hidden="true" />
-        <AppViewerRoleSwitch />
+        <AppViewerRoleSwitch @select-role="emit('selectRole', $event)" />
         <a
           v-if="hasAdminAccess"
           href="/admin"
@@ -207,7 +208,7 @@ function openFeedback() {
             <span v-else>{{ avatarInitial }}</span>
           </div>
         </a>
-        <AppViewerRoleSwitch compact />
+        <AppViewerRoleSwitch compact @select-role="emit('selectRole', $event)" />
         <button
           type="button"
           class="flex h-9 w-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg text-vt-fg-2 hover:bg-black/5 sm:w-auto sm:px-2 sm:text-sm dark:hover:bg-white/10"

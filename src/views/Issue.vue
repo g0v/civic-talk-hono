@@ -119,6 +119,13 @@ watch([activeStep, guidedStep, tutorialIssueUnavailable], ([step, target, unavai
   if (!unavailable && step === 'materials' && target === 'library') tutorial.advance(props.issueId, 'library')
 })
 
+watch([currentTutorial, materials], ([current, rows]) => {
+  if (guidedStep.value === 'submit' && current?.pendingReview && !tutorialIssueUnavailable.value &&
+    rows.some(material => material.id === current.pendingReview && material.abuse_flagged === 0)) {
+    tutorial.advance(props.issueId, 'submit')
+  }
+})
+
 const promptText = ref<Record<string, string>>({
   summarize: '',
   narrative: '',
@@ -132,6 +139,11 @@ const promptVisible = ref<Record<string, boolean>>({
 const summaryDraft = ref({ consensus: '', disputes: '', positions: '' })
 const narrative = ref('')
 const opinionInput = ref('')
+const postedOpinionId = ref<number | null>(null)
+const postedOpinionHref = computed(() => {
+  const id = postedOpinionId.value ?? currentTutorial.value?.opinionId
+  return id ? `/issues/${props.issueId}/comment/${id}` : undefined
+})
 // 意見送出請求進行中，忽略重複點擊。
 const { pending: opinionSubmitting, run: runOpinionSubmit } = useSubmitGuard()
 const { pending: summarySubmitting, run: runSummarySubmit } = useSubmitGuard()
@@ -314,6 +326,7 @@ function setIssueStep(step: IssueStep | null, replace = false) {
 function selectBriefingSlide(index: number) {
   carouselIndex.value = index
   setIssueStep(null)
+  if (index <= lastBriefingSlideIndex && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'background')
 }
 
 async function returnToIssueActions() {
@@ -457,6 +470,13 @@ async function loadOpinions(sort: 'recent' | 'responses' = opinionSort.value) {
     if (request !== opinionsRequest) return false
     opinions.value = rows
     viewerOpinionsReady.value = true
+    const pendingId = currentTutorial.value?.pendingReview
+    if (guidedStep.value === 'post' && pendingId && !tutorialIssueUnavailable.value && rows.some(opinion => opinion.id === pendingId && opinion.abuse_flagged === 0)) {
+      postedOpinionId.value = pendingId
+      tutorial.advance(props.issueId, 'post', pendingId)
+      setIssueStep('comments', true)
+      setIssueCommentAction('celebrate', true)
+    }
     return true
   } catch {
     if (request === opinionsRequest) opinionsError.value = true
@@ -511,6 +531,12 @@ watch(carouselIndex, index => {
   if (current === index || (current === issueActionsSlide && viewerRole.value === 'citizen' && index === lastBriefingSlideIndex)) return
   updateNavigationUrl(writeIssueBriefingSlide(window.location.href, index))
 })
+
+function changeBriefingSlide(index: number) {
+  if (index === carouselIndex.value) return
+  carouselIndex.value = index
+  if (index <= lastBriefingSlideIndex && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'background')
+}
 
 watch(viewerRole, role => {
   dragThresholdReached.value = false
@@ -786,7 +812,7 @@ async function submitOpinion() {
     toast.value?.show(t('login_expired_toast'))
     return
   }
-  const submitted = guidedStep.value === 'post' && res.ok
+  const submitted = res.ok
     ? (await res.clone().json().catch(() => null)) as { id?: number; moderation?: { hidden?: boolean } } | null
     : null
   if (await handleModerationResult(res, 'opinion')) {
@@ -794,6 +820,7 @@ async function submitOpinion() {
     return
   }
   if (res.ok) {
+    if (typeof submitted?.id === 'number' && Number.isSafeInteger(submitted.id) && submitted.id > 0) postedOpinionId.value = submitted.id
     if (!tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'post', submitted?.id)
     toast.value?.show(t('op_toast_submit_ok'))
     opinionInput.value = ''
@@ -802,35 +829,6 @@ async function submitOpinion() {
     await loadIssue()
     setIssueCommentAction('celebrate')
   } else toast.value?.show(t('op_toast_submit_fail'))
-}
-
-async function retryTutorialOpinionReview() {
-  const id = currentTutorial.value?.pendingReview
-  if (!id || guidedStep.value !== 'post' || tutorialIssueUnavailable.value) return
-  if (await loadOpinions() && opinions.value.some(opinion => opinion.id === id && opinion.abuse_flagged === 0)) tutorial.advance(props.issueId, 'post', id)
-}
-
-function openTutorialOpinions(view: IssueCommentView = 'card') {
-  setIssueStep('comments')
-  setIssueCommentAction('browse')
-  setIssueCommentView(view)
-}
-
-function openTutorialComposer() {
-  setIssueStep('comments')
-  setIssueCommentAction('ai_help')
-}
-
-async function copyTutorialOpinionLink() {
-  const opinionId = currentTutorial.value?.opinionId
-  if (!opinionId || guidedStep.value !== 'share' || tutorialIssueUnavailable.value) return
-  const url = new URL(`/issues/${props.issueId}/comment/${opinionId}`, window.location.origin)
-  try {
-    await navigator.clipboard.writeText(url.href)
-    tutorial.advance(props.issueId, 'share')
-  } catch {
-    toast.value?.show(t('tutorial_link_copy_failed'))
-  }
 }
 
 function finishTutorialSynthesis() {
@@ -844,19 +842,16 @@ function switchTutorialIssue() {
   tutorial.save(startTutorial(currentTutorial.value.role))
   window.location.assign('/')
 }
-
-function continueAsCitizen() {
-  if (guidedStep.value !== 'citizen' || tutorialIssueUnavailable.value) return
-  tutorial.advance(props.issueId, 'citizen')
-  setViewerRole('citizen')
-  window.location.assign('/')
-}
 </script>
 
 <template>
   <IssueEmbedPage v-if="embed" :issue-id="issueId" :embed="embed" />
   <div v-else :class="{ 'issue-carousel-page': !activeStep, 'issue-booklet-page': activeStep === 'booklet' }">
-    <AppHeader current="issue" :callback-url="loginCallbackUrl" />
+    <AppHeader
+      current="issue"
+      :callback-url="loginCallbackUrl"
+      @select-role="$event === 'citizen' && !tutorialIssueUnavailable && tutorial.handoffToCitizen(issueId)"
+    />
 
     <div v-if="tutorialDisplay" class="page-container">
       <AppTutorial
@@ -865,24 +860,7 @@ function continueAsCitizen() {
         :can-switch-issue="!!currentTutorial"
         @exit="tutorial.save(null)"
         @switch-issue="switchTutorialIssue"
-      >
-        <button v-if="currentTutorial?.pendingReview && !tutorialIssueUnavailable" type="button" class="btn btn-secondary btn-sm min-h-11" @click="retryTutorialOpinionReview">{{ t('op_card_retry') }}</button>
-        <template v-if="!tutorialIssueUnavailable">
-          <button
-            v-if="guidedStep === 'background'"
-            type="button"
-            class="btn btn-wheat-yellow btn-sm min-h-11"
-            @click="!activeStep ? tutorial.advance(issueId, 'background') : selectBriefingSlide(0)"
-          >{{ t(activeStep ? 'issue_tab_overview' : 'tutorial_background_done') }}</button>
-          <button v-else-if="guidedStep === 'vote' && (activeStep !== 'comments' || commentAction !== 'browse')" type="button" class="btn btn-wheat-yellow btn-sm min-h-11" @click="openTutorialOpinions()">{{ t('issue_tab_opinions') }}</button>
-          <button v-else-if="guidedStep === 'post' && (activeStep !== 'comments' || commentAction !== 'ai_help')" type="button" class="btn btn-wheat-yellow btn-sm min-h-11" @click="openTutorialComposer">{{ t('op_ai_help_title') }}</button>
-          <button v-else-if="guidedStep === 'share'" type="button" class="btn btn-wheat-yellow btn-sm min-h-11" @click="copyTutorialOpinionLink">{{ t('tutorial_copy_opinion_link') }}</button>
-          <button v-else-if="guidedStep === 'synthesis' && opinionSynthesisEnabled && (activeStep !== 'comments' || commentAction !== 'browse' || commentView !== 'synthesis')" type="button" class="btn btn-wheat-yellow btn-sm min-h-11" @click="openTutorialOpinions('synthesis')">{{ t('opinion_synthesis_view') }}</button>
-          <button v-else-if="guidedStep === 'library'" type="button" class="btn btn-wheat-yellow btn-sm min-h-11" @click="setIssueStep('materials')">{{ t('mat_title') }}</button>
-          <a v-else-if="guidedStep === 'contribute' || guidedStep === 'prompt' || guidedStep === 'submit'" :href="`/contribute/${issueId}`" class="btn btn-wheat-yellow btn-sm min-h-11">{{ t('mat_submit_btn') }}</a>
-          <button v-else-if="guidedStep === 'citizen'" type="button" class="btn btn-wheat-yellow btn-sm min-h-11" @click="continueAsCitizen">{{ t('idx_role_citizen') }}</button>
-        </template>
-      </AppTutorial>
+      />
     </div>
 
     <IssueBooklet
@@ -939,7 +917,7 @@ function continueAsCitizen() {
 
           <IssueBriefingCarousel
             v-if="!activeStep"
-            v-model="carouselIndex"
+            :model-value="carouselIndex"
             :issue-id="issueId"
             :briefing="briefing"
             :description-markdown="descriptionMarkdown"
@@ -951,6 +929,7 @@ function continueAsCitizen() {
             :material-disabled-reason="materialDisabledReason"
             :can-print-booklet="canPrintBooklet"
             @drag="handleCarouselDrag"
+            @update:model-value="changeBriefingSlide"
             @navigate="setIssueStep"
             @copy-markdown="copyBriefingMarkdown"
             @report="openReport('briefing', $event)"
@@ -1020,6 +999,7 @@ function continueAsCitizen() {
               v-if="commentAction === 'start' || commentAction === 'celebrate'"
               :action="commentAction"
               :opinion-count="opinions.length"
+              :posted-opinion-href="postedOpinionHref"
               :discussion-ended="discussionEnded"
               :opinion-disabled-reason="opinionDisabledReason"
               @change-action="setIssueCommentAction"

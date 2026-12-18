@@ -37,7 +37,6 @@ const current = computed(() => labels.value[props.progress.completed])
         <p v-if="notice || progress.pendingReview" class="mt-2 mb-0 font-semibold">{{ t(notice ?? 'tutorial_pending_review') }}</p>
       </div>
       <div class="relative mt-2 flex flex-wrap items-center gap-2">
-        <slot />
         <button v-if="canSwitchIssue" type="button" class="btn btn-secondary btn-sm min-h-11" @click="$emit('switchIssue')">{{ t('tutorial_switch_issue') }}</button>
         <button type="button" class="btn btn-ghost btn-sm min-h-11" @click="$emit('exit')">{{ t('tutorial_exit') }}</button>
       </div>

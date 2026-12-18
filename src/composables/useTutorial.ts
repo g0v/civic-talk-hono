@@ -58,5 +58,11 @@ export function useTutorial() {
     if (submissionId && current?.issueId === issueId && tutorialStep(current) === step) save({ ...current, pendingReview: submissionId })
   }
 
-  return { progress, completed, save, advance, markOpinionPromptCopied, markReview }
+  function handoffToCitizen(issueId: number) {
+    if (progress.value?.issueId !== issueId || tutorialStep(progress.value) !== 'citizen') return
+    advance(issueId, 'citizen')
+    window.location.assign('/')
+  }
+
+  return { progress, completed, save, advance, markOpinionPromptCopied, markReview, handoffToCitizen }
 }

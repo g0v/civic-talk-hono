@@ -6,6 +6,7 @@ defineProps<{
   opinionCount: number
   discussionEnded: boolean
   opinionDisabledReason?: string
+  postedOpinionHref?: string
 }>()
 
 defineEmits<{
@@ -36,6 +37,7 @@ const { t } = useI18n()
     <div class="comment-celebration-emoji mb-4" aria-hidden="true">🎉</div>
     <h2 class="mt-0 mb-3 font-serif text-2xl">{{ t('op_celebrate_title') }}</h2>
     <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
+      <a v-if="postedOpinionHref" :href="postedOpinionHref" class="btn btn-secondary">{{ t('op_celebrate_open_post') }}</a>
       <button type="button" class="btn btn-primary" @click="$emit('changeAction', 'start')">{{ t('op_back_to_start') }}</button>
       <button v-if="opinionCount > 0" type="button" class="btn btn-secondary" @click="$emit('changeAction', 'browse')">{{ t('op_celebrate_browse') }}</button>
     </div>

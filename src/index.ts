@@ -240,7 +240,7 @@ app.get('/contribute/:id', async c => {
   const contributeProps = {
     issueId: id,
     issueTitle: issue.title ?? '',
-    tutorialIssue: { status: issue.status, abuse_flagged: issue.abuse_flagged, is_closed: issue.is_closed, description: issue.description },
+    issueInfo: { status: issue.status, abuse_flagged: issue.abuse_flagged, is_closed: issue.is_closed, description: issue.description },
     initialDiscussionEndDate: issue.discussion_end_date,
     initialDiscussionToday: taipeiDate(),
   }

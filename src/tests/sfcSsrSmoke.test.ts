@@ -103,6 +103,14 @@ describe('routable view SSR smoke tests', () => {
       expect(html.length).toBeGreaterThan(0)
     })
   }
+
+  it('renders the real collection prompt control on the standalone contribution page', async () => {
+    const html = await render(ContributeView, { issueId: issue.id, issueTitle: issue.title, issueInfo: issue })
+    const button = html.match(/<button[^>]*class="[^"]*\bbtn-wheat-yellow\b[^"]*"[^>]*>[^<]*<\/button>/)?.[0]
+    expect(button).toContain(messages.mat_collection_copy_btn)
+    expect(button).not.toContain('disabled')
+    expect(html).not.toContain('data-tutorial')
+  })
 })
 
 describe('author email disclosure (#60)', () => {
