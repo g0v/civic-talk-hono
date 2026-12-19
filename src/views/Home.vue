@@ -163,7 +163,7 @@ const highlightedIssueIds = computed(() => {
   const current = tutorial.value
   if (!current) return new Set<number>()
   if (current.issueId !== null && selectableIssues.value.has(current.issueId)) return new Set([current.issueId])
-  const count = current.role === 'citizen' && current.completed === 0 ? 3 : 1
+  const count = current.completed === 0 ? 3 : 1
   return new Set(filteredAndSortedIssues.value.filter(issue => selectableIssues.value.has(issue.id)).slice(0, count).map(issue => issue.id))
 })
 const tagSuggestions = computed(() => collectHomeTagSuggestions(issues.value))
