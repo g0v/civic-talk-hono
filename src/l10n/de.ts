@@ -308,6 +308,8 @@ Nach Ablauf der Frist lässt sich die Beschreibung nicht mehr ändern. Es könne
   tutorial_start: 'Tutorial starten',
   tutorial_title: 'Tutorial für Neue',
   tutorial_exit: 'Tutorial verlassen',
+  tutorial_minimize: 'Minimieren',
+  tutorial_expand: 'Ausklappen',
   tutorial_switch_issue: 'Mit einem anderen Thema neu starten',
   tutorial_warning: 'Dies ist ein echtes Thema. Stimmen und Beiträge werden tatsächlich gespeichert.',
   tutorial_fallback: 'Für diese Rolle gibt es kein ausgewähltes Tutorialthema. Dieses Ersatzthema ist öffentlich. Stimmen und Beiträge werden tatsächlich gespeichert.',

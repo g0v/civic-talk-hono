@@ -48,6 +48,11 @@ export function useTutorial() {
     }
   }
 
+  function setMinimized(minimized: boolean) {
+    if (progress.value) save({ ...progress.value, minimized })
+    else if (completed.value) completed.value = { ...completed.value, minimized }
+  }
+
   function markOpinionPromptCopied(issueId: number) {
     const current = progress.value
     if (current?.issueId === issueId && tutorialStep(current) === 'post') save({ ...current, copiedOpinionPrompt: true })
@@ -64,5 +69,5 @@ export function useTutorial() {
     window.location.assign('/')
   }
 
-  return { progress, completed, save, advance, markOpinionPromptCopied, markReview, handoffToCitizen }
+  return { progress, completed, save, advance, setMinimized, markOpinionPromptCopied, markReview, handoffToCitizen }
 }

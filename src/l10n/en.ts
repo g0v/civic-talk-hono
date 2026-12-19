@@ -300,6 +300,8 @@ After the deadline, the issue description can no longer be changed, and particip
   tutorial_start: 'Start tutorial',
   tutorial_title: 'New user tutorial',
   tutorial_exit: 'Exit tutorial',
+  tutorial_minimize: 'Minimize',
+  tutorial_expand: 'Expand',
   tutorial_switch_issue: 'Start over with another issue',
   tutorial_warning: 'This is a real issue. Votes and submissions leave real records.',
   tutorial_fallback: 'No tutorial issue is designated for this role. This alternative is a real public issue. Votes and submissions leave real records.',

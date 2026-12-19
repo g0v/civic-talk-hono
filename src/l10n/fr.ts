@@ -302,6 +302,8 @@ Une fois la discussion terminée, il n’est plus possible de modifier la descri
   tutorial_start: 'Démarrer le tutoriel',
   tutorial_title: 'Tutoriel de découverte',
   tutorial_exit: 'Quitter le tutoriel',
+  tutorial_minimize: 'Réduire',
+  tutorial_expand: 'Développer',
   tutorial_switch_issue: 'Recommencer avec un autre sujet',
   tutorial_warning: 'Ce sujet est réel. Les votes et les contributions sont effectivement enregistrés.',
   tutorial_fallback: 'Aucun sujet n’est désigné pour ce rôle. Ce sujet de remplacement est public. Les votes et les contributions sont effectivement enregistrés.',

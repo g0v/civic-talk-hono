@@ -413,6 +413,9 @@
   .col-span-2 {
     grid-column: span 2 / span 2;
   }
+  .float-end {
+    float: inline-end;
+  }
   .m-0 {
     margin: 0px;
   }
@@ -3503,7 +3506,7 @@
   align-items: center;
   justify-content: center;
 }
-:where( [data-tutorial-highlight], [data-tutorial-carousel='next'] .carousel__next, [data-tutorial-carousel='previous'] .carousel__prev ):not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
+:where(body:not(:has([data-tutorial-minimized]))) :where( [data-tutorial-highlight], [data-tutorial-carousel='next'] .carousel__next, [data-tutorial-carousel='previous'] .carousel__prev ):not(:disabled):not([aria-disabled='true']):not(:focus-visible) {
   --tutorial-marker: color-mix(in srgb, #db7700 56%, transparent);
   @supports (color: color-mix(in lab, red, red)) {
     --tutorial-marker: color-mix(in srgb, var(--color-vt-wheat-yellow) 56%, transparent);
@@ -3723,6 +3726,12 @@ html.dark .alert-warn {
   bottom: max(0.75rem, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
+}
+.tutorial-bubble-minimized {
+  width: auto;
+  left: auto;
+  right: max(var(--spacing-vt-3), env(safe-area-inset-right));
+  transform: none;
 }
 .tutorial-content {
   overflow-y: auto;

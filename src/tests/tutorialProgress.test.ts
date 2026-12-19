@@ -41,11 +41,25 @@ it('cannot skip a step, credit another issue, or share an opinion before a succe
   expect(parseTutorial(JSON.stringify({ ...posted, issueId: null }))).toBeNull()
 })
 
+it('keeps the tutorial minimized when an action advances it and the next page restores it', () => {
+  const reading = { ...startTutorial('citizen'), issueId: 10, completed: 1, minimized: true }
+  const voting = advanceTutorial(reading, 10, 'background')
+  const restored = parseTutorial(JSON.stringify(voting))
+  expect(restored?.minimized).toBe(true)
+  expect(restored && tutorialStep(restored)).toBe('vote')
+})
+
+it('opens a new tutorial or an older saved tutorial expanded', () => {
+  const fresh = startTutorial('citizen')
+  expect(fresh.minimized).toBe(false)
+  expect(parseTutorial(JSON.stringify({ ...fresh, minimized: undefined }))).toEqual(fresh)
+})
+
 it('hands off to a clean citizen tutorial only after the volunteer sequence', () => {
-  let progress: ReturnType<typeof startTutorial> = { ...startTutorial('volunteer'), issueId: 20, fallback: true }
+  let progress: ReturnType<typeof startTutorial> = { ...startTutorial('volunteer'), issueId: 20, fallback: true, minimized: true }
   for (const step of ['enter', 'library', 'contribute', 'prompt', 'submit'] as const) {
     expect(advanceTutorial(progress, 20, 'citizen')).toBe(progress)
     progress = advanceTutorial(progress, 20, step)
   }
-  expect(advanceTutorial(progress, 20, 'citizen')).toEqual(startTutorial('citizen'))
+  expect(advanceTutorial(progress, 20, 'citizen')).toEqual({ ...startTutorial('citizen'), minimized: true })
 })

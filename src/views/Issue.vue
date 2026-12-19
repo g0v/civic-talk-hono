@@ -901,6 +901,7 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
         :progress="tutorialDisplay"
         :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : guidedStep === 'synthesis' ? 'tutorial_synthesis_wait' : undefined"
         :can-switch-issue="!!currentTutorial"
+        @set-minimized="tutorial.setMinimized"
         @exit="tutorial.save(null)"
         @switch-issue="switchTutorialIssue"
       />

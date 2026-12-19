@@ -13,13 +13,14 @@ export interface TutorialProgress {
   issueId: number | null
   fallback: boolean
   completed: number
+  minimized: boolean
   copiedOpinionPrompt: boolean
   opinionId: number | null
   pendingReview: number | null
 }
 
 export function startTutorial(role: ViewerRole): TutorialProgress {
-  return { role, issueId: null, fallback: false, completed: 0, copiedOpinionPrompt: false, opinionId: null, pendingReview: null }
+  return { role, issueId: null, fallback: false, completed: 0, minimized: false, copiedOpinionPrompt: false, opinionId: null, pendingReview: null }
 }
 
 export function eligibleTutorialIssue(
@@ -50,7 +51,7 @@ export function tutorialStep(progress: TutorialProgress): TutorialStep | undefin
 export function advanceTutorial(progress: TutorialProgress, issueId: number, step: TutorialStep, opinionId?: number): TutorialProgress {
   if (progress.issueId !== issueId || tutorialStep(progress) !== step) return progress
   if (step === 'post' && (!progress.copiedOpinionPrompt || !validId(opinionId))) return progress
-  if (step === 'citizen') return startTutorial('citizen')
+  if (step === 'citizen') return { ...startTutorial('citizen'), minimized: progress.minimized }
   return { ...progress, completed: progress.completed + 1, opinionId: step === 'post' ? opinionId ?? null : progress.opinionId, pendingReview: null }
 }
 
@@ -74,6 +75,7 @@ export function parseTutorial(raw: string | null): TutorialProgress | null {
       role: p.role,
       issueId: p.issueId,
       completed: p.completed,
+      minimized: p.minimized === true,
       fallback: p.fallback,
       copiedOpinionPrompt: p.copiedOpinionPrompt,
       opinionId: p.opinionId,

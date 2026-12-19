@@ -301,6 +301,8 @@ Civic Talk は、誰もが使える幅広い傾聴のためのプラットフォ
   tutorial_start: 'チュートリアルを始める',
   tutorial_title: '初めての方向けチュートリアル',
   tutorial_exit: 'チュートリアルを終了',
+  tutorial_minimize: '最小化',
+  tutorial_expand: '展開',
   tutorial_switch_issue: '別の議題でやり直す',
   tutorial_warning: 'これは実際の議題です。投票や投稿は実際に記録されます。',
   tutorial_fallback: 'この役割に指定された議題がないため、別の公開議題を使用します。投票や投稿は実際に記録されます。',

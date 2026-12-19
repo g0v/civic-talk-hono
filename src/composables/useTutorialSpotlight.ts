@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 const targets = [
   '[data-tutorial-highlight]',
@@ -69,9 +69,9 @@ export function placeTutorialBubble(target: Bounds, bubble: { width: number; hei
   }
 }
 
-export function useTutorialSpotlight(inlineOnMobile: () => boolean | undefined) {
+export function useTutorialSpotlight(inlineOnMobile: () => boolean | undefined, minimized: () => boolean) {
   const mobile = ref(false)
-  const inline = computed(() => mobile.value && !!inlineOnMobile())
+  const inline = computed(() => !minimized() && mobile.value && !!inlineOnMobile())
   const bubble = ref<HTMLElement>()
   const content = ref<HTMLElement>()
   const spotlight = ref<Bounds | null>()
@@ -92,7 +92,7 @@ export function useTutorialSpotlight(inlineOnMobile: () => boolean | undefined) 
 
     function update() {
       frame = 0
-      if (!bubble.value || !content.value) return
+      if (minimized() || !bubble.value || !content.value) return
       // 輸入滿足字數門檻時，等使用者離開欄位才將焦點移到下一個操作。
       const editing = previous?.isConnected && previous.contains(document.activeElement) &&
         document.activeElement?.matches('input[type=text], input[type=url], textarea, [contenteditable]')
@@ -140,8 +140,15 @@ export function useTutorialSpotlight(inlineOnMobile: () => boolean | undefined) 
     }
 
     function schedule() {
-      if (!frame) frame = requestAnimationFrame(update)
+      if (!minimized() && !frame) frame = requestAnimationFrame(update)
     }
+
+    watch(minimized, hidden => {
+      if (hidden) {
+        spotlight.value = undefined
+        placement.value = undefined
+      } else schedule()
+    }, { flush: 'post' })
 
     const changes = new MutationObserver(schedule)
     changes.observe(document.getElementById('app')!, {

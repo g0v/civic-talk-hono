@@ -439,6 +439,7 @@ const enteringMaterial = computed(() => guidedStep.value === 'submit' && !tutori
           :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : undefined"
           :inline-on-mobile="enteringMaterial && authState === 'signed-in'"
           can-switch-issue
+          @set-minimized="tutorial.setMinimized"
           @exit="tutorial.save(null)"
           @switch-issue="switchTutorialIssue"
         />

@@ -244,7 +244,7 @@
 }
 
 /* 不改控制項的底色、文字、尺寸或原有鍵盤焦點；呼吸兩次後保留輪廓。 */
-:where(
+:where(body:not(:has([data-tutorial-minimized]))) :where(
   [data-tutorial-highlight],
   [data-tutorial-carousel='next'] .carousel__next,
   [data-tutorial-carousel='previous'] .carousel__prev
@@ -475,6 +475,13 @@ html.dark .alert-warn {
   bottom: max(0.75rem, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
+}
+
+.tutorial-bubble-minimized {
+  width: auto;
+  left: auto;
+  right: max(var(--spacing-vt-3), env(safe-area-inset-right));
+  transform: none;
 }
 
 .tutorial-content {

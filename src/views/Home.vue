@@ -90,7 +90,7 @@ const openLifecycleTab = ref<HTMLButtonElement | null>(null)
 const closedLifecycleTab = ref<HTMLButtonElement | null>(null)
 // 全站檢視角色：navbar 切換後，首頁清單立即依角色更新。
 const { viewerRole, preferredViewerRole, initViewerRole, setViewerRole } = useViewerRole()
-const { progress: tutorial, save: saveTutorial } = useTutorial()
+const { progress: tutorial, save: saveTutorial, setMinimized: setTutorialMinimized } = useTutorial()
 const choices = computed(() => tutorialOptions(issues.value, props.tutorialIssueIds ?? [], tutorial.value?.role ?? viewerRole.value, discussionToday.value))
 const selectableIssues = computed(() => new Set(choices.value.available.map(issue => issue.id)))
 
@@ -207,7 +207,7 @@ function showIssuePreview(issue: IssueListItem): void {
   const current = tutorial.value
   if (current) {
     if (!selectableIssues.value.has(issue.id)) return
-    if (current.issueId !== issue.id) saveTutorial({ ...startTutorial(current.role), issueId: issue.id, fallback: choices.value.fallback })
+    if (current.issueId !== issue.id) saveTutorial({ ...startTutorial(current.role), issueId: issue.id, fallback: choices.value.fallback, minimized: current.minimized })
     setViewerRole(current.role)
     window.location.assign(homeIssuePath(issue.id))
     return
@@ -498,6 +498,7 @@ async function copyRssUrl() {
           :progress="tutorial.issueId === null ? { ...tutorial, fallback: choices.fallback } : tutorial"
           :notice="!loading && !choices.available.length ? 'tutorial_no_issue' : undefined"
           :can-switch-issue="tutorial.issueId !== null"
+          @set-minimized="setTutorialMinimized"
           @exit="saveTutorial(null)"
           @switch-issue="saveTutorial(startTutorial(tutorial.role))"
         />

@@ -134,6 +134,7 @@ function switchTutorialIssue() {
           :progress="currentTutorial"
           :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : undefined"
           can-switch-issue
+          @set-minimized="tutorial.setMinimized"
           @exit="tutorial.save(null)"
           @switch-issue="switchTutorialIssue"
         />
