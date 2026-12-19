@@ -1073,12 +1073,6 @@
   .bg-vt-bg-1 {
     background-color: var(--color-vt-bg-1);
   }
-  .bg-vt-bg-1\/55 {
-    background-color: color-mix(in srgb, #ffffff 55%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-vt-bg-1) 55%, transparent);
-    }
-  }
   .bg-vt-bg-1\/88 {
     background-color: color-mix(in srgb, #ffffff 88%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1093,12 +1087,6 @@
   }
   .bg-vt-bg-2 {
     background-color: var(--color-vt-bg-2);
-  }
-  .bg-vt-bg-2\/45 {
-    background-color: color-mix(in srgb, #f8f8f8 45%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-vt-bg-2) 45%, transparent);
-    }
   }
   .bg-vt-border {
     background-color: var(--color-vt-border);
