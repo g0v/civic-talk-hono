@@ -407,14 +407,6 @@ const enteringMaterial = computed(() => guidedStep.value === 'submit' && !tutori
       <div class="page-container">
         <h1 class="page-title">{{ t('contrib_title') }}</h1>
         <p class="page-subtitle">{{ t('contrib_issue_prefix') }}{{ title || t('loading') }}</p>
-        <AppTutorial
-          v-if="currentTutorial"
-          :progress="currentTutorial"
-          :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : undefined"
-          can-switch-issue
-          @exit="tutorial.save(null)"
-          @switch-issue="switchTutorialIssue"
-        />
         <p v-if="discussionEnded" id="contribute-deadline" class="alert alert-warn mb-5" role="status">{{ materialDisabledReason }}</p>
 
         <button
@@ -441,6 +433,16 @@ const enteringMaterial = computed(() => guidedStep.value === 'submit' && !tutori
           </button>
         </div>
 
+        <AppTutorial
+          v-if="currentTutorial"
+          :progress="currentTutorial"
+          :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : undefined"
+          :inline-on-mobile="enteringMaterial && authState === 'signed-in'"
+          can-switch-issue
+          @exit="tutorial.save(null)"
+          @switch-issue="switchTutorialIssue"
+        />
+
         <!-- 讀取 session 中：SSR 與 hydration 首幀共用這個骨架 -->
         <div v-if="authState === 'loading'" class="card">
           <p class="m-0 text-muted">{{ t('loading') }}</p>
@@ -460,7 +462,7 @@ const enteringMaterial = computed(() => guidedStep.value === 'submit' && !tutori
           </div>
         </div>
 
-        <div v-else class="card">
+        <div v-else class="card" :data-tutorial-spotlight="enteringMaterial ? '' : undefined">
           <!-- 填表期間 session 過期：表單留著（內容不能丟），只在上面補一列重新登入 -->
           <div v-if="sessionExpired && !discussionEnded" class="alert alert-warn mb-5">
             <p class="mt-0 mb-3">{{ t('login_expired_hint') }}</p>

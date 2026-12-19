@@ -365,9 +365,6 @@
   .right-14 {
     right: calc(var(--spacing) * 14);
   }
-  .-bottom-1\.5 {
-    bottom: calc(var(--spacing) * -1.5);
-  }
   .-bottom-16 {
     bottom: calc(var(--spacing) * -16);
   }
@@ -395,17 +392,11 @@
   .left-3 {
     left: calc(var(--spacing) * 3);
   }
-  .left-7 {
-    left: calc(var(--spacing) * 7);
-  }
   .isolate {
     isolation: isolate;
   }
   .-z-10 {
     z-index: calc(10 * -1);
-  }
-  .z-20 {
-    z-index: 20;
   }
   .z-50 {
     z-index: 50;
@@ -3661,6 +3652,79 @@ html.dark .alert-warn {
     50% {
       transform: translateY(-0.6rem) rotate(6deg);
     }
+  }
+}
+.tutorial-spotlight {
+  position: fixed;
+  z-index: 110;
+  pointer-events: none;
+  box-shadow: 0 0 0 150vmax color-mix(in srgb, #000000 58%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    box-shadow: 0 0 0 150vmax color-mix(in srgb, var(--color-vt-black) 58%, transparent);
+  }
+}
+.tutorial-checklist {
+  z-index: 111;
+}
+@media (forced-colors: none) {
+  .tutorial-checklist input:checked {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: calc(var(--radius-vt-sm) / 2);
+    background: var(--color-vt-wheat-yellow);
+    opacity: 1;
+  }
+  .tutorial-checklist input:checked::before {
+    content: '';
+    width: 75%;
+    height: 75%;
+    background: var(--color-vt-white);
+    clip-path: polygon(0 50%, 15% 35%, 38% 58%, 85% 11%, 100% 26%, 38% 89%);
+  }
+}
+.tutorial-bubble {
+  position: fixed;
+  z-index: 112;
+  width: min(26rem, 100% - 1.5rem);
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.tutorial-content {
+  overflow-y: auto;
+  max-height: 40dvh;
+  overscroll-behavior: contain;
+}
+.tutorial-inline .tutorial-spotlight {
+  z-index: 98;
+}
+.tutorial-inline .tutorial-bubble {
+  position: relative;
+  z-index: 99;
+  inset: auto;
+  transform: none;
+  width: 100%;
+  margin-bottom: var(--spacing-vt-4);
+  scroll-margin-top: 6rem;
+}
+.tutorial-inline .tutorial-content {
+  max-height: none;
+  overflow: visible;
+}
+.tutorial-arrow {
+  margin-left: -0.5rem;
+  bottom: -0.4375rem;
+}
+.tutorial-arrow-up {
+  bottom: auto;
+  top: -0.4375rem;
+  rotate: 225deg;
+}
+@media print {
+  [data-tutorial] {
+    display: none;
   }
 }
 @property --tw-rotate-x {
