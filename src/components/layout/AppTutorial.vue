@@ -67,7 +67,13 @@ async function toggleMinimized() {
             :aria-expanded="!progress.minimized"
             aria-controls="tutorial-instructions"
             @click="toggleMinimized"
-          >{{ t(progress.minimized ? 'tutorial_expand' : 'tutorial_minimize') }}</button>
+          >
+            <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9.5" />
+              <path :d="progress.minimized ? 'm8 14 4-4 4 4' : 'm8 10 4 4 4-4'" />
+            </svg>
+            {{ t(progress.minimized ? 'tutorial_expand' : 'tutorial_minimize') }}
+          </button>
           <div v-show="!progress.minimized" id="tutorial-instructions" role="status">
             <p class="m-0 font-bold">
               {{ t('tutorial_title') }} · {{ t(progress.role === 'citizen' ? 'idx_role_citizen' : 'idx_role_volunteer') }} ·
