@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
+import AppTutorial from '../components/layout/AppTutorial.vue'
 import IssueBooklet from '../components/issue/IssueBooklet.vue'
 import UiToast from '../components/ui/UiToast.vue'
 import IssueBriefingCarousel from '../components/issue/IssueBriefingCarousel.vue'
@@ -19,11 +20,14 @@ import { briefingMarkdown, copyTextWhenReady, type BriefingMarkdownField } from 
 import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
 import { useSubmitGuard } from '../composables/useSubmitGuard'
+import { useTutorial } from '../composables/useTutorial'
+import { provideTutorialHighlight, type TutorialTarget } from '../composables/useTutorialHighlight'
 import { useViewerRole } from '../composables/useViewerRole'
 import type { Briefing, Issue, Material, Opinion, OpinionVoteState } from '../db/queries'
 import { formatDate, useI18n } from '../l10n'
 import type { EmbedIssueData, EmbedQuery } from '../lib/issueEmbed'
 import { bookletBriefingSections } from '../lib/issueBooklet'
+import { eligibleTutorialIssue, startTutorial, tutorialStep } from '../lib/tutorial'
 import {
   parseIssueBriefingSlide,
   parseIssueCommentAction,
@@ -65,6 +69,17 @@ const toast = ref<{ show: (msg: string) => void } | null>(null)
 
 const issue = ref<Issue | null>(props.initialDetail?.issue ?? null)
 const { discussionToday, discussionEnded, markDiscussionEnded, consumeDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday, loadOpinions)
+const tutorial = useTutorial()
+const currentTutorial = computed(() => {
+  const current = tutorial.progress.value
+  return !props.embed && current?.issueId === props.issueId ? current : null
+})
+const tutorialDisplay = computed(() => currentTutorial.value ?? tutorial.completed.value)
+const guidedStep = computed(() => currentTutorial.value ? tutorialStep(currentTutorial.value) : undefined)
+const tutorialIssueUnavailable = computed(() => {
+  const current = currentTutorial.value
+  return Boolean(current && issue.value && (discussionEnded.value || !eligibleTutorialIssue(issue.value, current.role, discussionToday.value)))
+})
 const opinionDisabledReason = computed(() => (discussionEnded.value ? t('deadline_opinion_disabled') : undefined))
 const materialDisabledReason = computed(() => (discussionEnded.value ? t('deadline_material_disabled') : undefined))
 const briefingDisabledReason = computed(() => (discussionEnded.value ? t('deadline_briefing_disabled') : undefined))
@@ -96,6 +111,22 @@ const issueActionsTab = ref<HTMLButtonElement | null>(null)
 const currentNavigationUrl = ref<string | null>(null)
 const descriptionMarkdown = computed(() => (issue.value?.abuse_flagged === 3 ? '' : (issue.value?.description?.trim() ?? '')))
 
+watch([currentTutorial, issue, tutorialIssueUnavailable], ([current, currentIssue, unavailable]) => {
+  if (!current || !currentIssue || unavailable) return
+  if (tutorialStep(current) === 'enter') tutorial.advance(props.issueId, 'enter')
+})
+
+watch([activeStep, guidedStep, tutorialIssueUnavailable], ([step, target, unavailable]) => {
+  if (!unavailable && step === 'materials' && target === 'library') tutorial.advance(props.issueId, 'library')
+})
+
+watch([currentTutorial, materials], ([current, rows]) => {
+  if (guidedStep.value === 'submit' && current?.pendingReview && !tutorialIssueUnavailable.value &&
+    rows.some(material => material.id === current.pendingReview && material.abuse_flagged === 0)) {
+    tutorial.advance(props.issueId, 'submit')
+  }
+})
+
 const promptText = ref<Record<string, string>>({
   summarize: '',
   narrative: '',
@@ -109,6 +140,11 @@ const promptVisible = ref<Record<string, boolean>>({
 const summaryDraft = ref({ consensus: '', disputes: '', positions: '' })
 const narrative = ref('')
 const opinionInput = ref('')
+const postedOpinionId = ref<number | null>(null)
+const postedOpinionHref = computed(() => {
+  const id = postedOpinionId.value ?? currentTutorial.value?.opinionId
+  return id ? `/issues/${props.issueId}/comment/${id}` : undefined
+})
 // 意見送出請求進行中，忽略重複點擊。
 const { pending: opinionSubmitting, run: runOpinionSubmit } = useSubmitGuard()
 const { pending: summarySubmitting, run: runSummarySubmit } = useSubmitGuard()
@@ -291,6 +327,7 @@ function setIssueStep(step: IssueStep | null, replace = false) {
 function selectBriefingSlide(index: number) {
   carouselIndex.value = index
   setIssueStep(null)
+  if (index <= lastBriefingSlideIndex && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'background')
 }
 
 async function returnToIssueActions() {
@@ -434,6 +471,13 @@ async function loadOpinions(sort: 'recent' | 'responses' = opinionSort.value) {
     if (request !== opinionsRequest) return false
     opinions.value = rows
     viewerOpinionsReady.value = true
+    const pendingId = currentTutorial.value?.pendingReview
+    if (guidedStep.value === 'post' && pendingId && !tutorialIssueUnavailable.value && rows.some(opinion => opinion.id === pendingId && opinion.abuse_flagged === 0)) {
+      postedOpinionId.value = pendingId
+      tutorial.advance(props.issueId, 'post', pendingId)
+      setIssueStep('comments', true)
+      setIssueCommentAction('celebrate', true)
+    }
     return true
   } catch {
     if (request === opinionsRequest) opinionsError.value = true
@@ -445,6 +489,7 @@ async function loadOpinions(sort: 'recent' | 'responses' = opinionSort.value) {
 
 function updateOpinionVote(id: number, state: OpinionVoteState) {
   opinions.value = opinions.value.map(opinion => (opinion.id === id ? { ...opinion, ...state } : opinion))
+  if (!tutorialIssueUnavailable.value && state.my_vote != null && !state.is_author) tutorial.advance(props.issueId, 'vote')
 }
 
 async function refreshViewerOpinions() {
@@ -487,6 +532,12 @@ watch(carouselIndex, index => {
   if (current === index || (current === issueActionsSlide && viewerRole.value === 'citizen' && index === lastBriefingSlideIndex)) return
   updateNavigationUrl(writeIssueBriefingSlide(window.location.href, index))
 })
+
+function changeBriefingSlide(index: number) {
+  if (index === carouselIndex.value) return
+  carouselIndex.value = index
+  if (index <= lastBriefingSlideIndex && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'background')
+}
 
 watch(viewerRole, role => {
   dragThresholdReached.value = false
@@ -722,6 +773,7 @@ async function copyOpinionMd() {
   if (discussionEnded.value) return
   try {
     await navigator.clipboard.writeText(buildOpinionMd())
+    if (!tutorialIssueUnavailable.value) tutorial.markOpinionPromptCopied(props.issueId)
     toast.value?.show(t('op_toast_copy_ok'))
   } catch {
     toast.value?.show(t('op_toast_copy_fail'))
@@ -730,6 +782,7 @@ async function copyOpinionMd() {
 
 async function submitOpinion() {
   if (discussionEnded.value) return
+  if (guidedStep.value === 'post' && !currentTutorial.value?.copiedOpinionPrompt && !tutorialIssueUnavailable.value) return
   const discussionEndDate = issue.value?.discussion_end_date
   const summary = opinionInput.value.trim()
   if (!summary) {
@@ -760,8 +813,16 @@ async function submitOpinion() {
     toast.value?.show(t('login_expired_toast'))
     return
   }
-  if (await handleModerationResult(res, 'opinion')) return
+  const submitted = res.ok
+    ? (await res.clone().json().catch(() => null)) as { id?: number; moderation?: { hidden?: boolean } } | null
+    : null
+  if (await handleModerationResult(res, 'opinion')) {
+    if (submitted?.moderation?.hidden) tutorial.markReview(props.issueId, 'post', submitted.id)
+    return
+  }
   if (res.ok) {
+    if (typeof submitted?.id === 'number' && Number.isSafeInteger(submitted.id) && submitted.id > 0) postedOpinionId.value = submitted.id
+    if (!tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'post', submitted?.id)
     toast.value?.show(t('op_toast_submit_ok'))
     opinionInput.value = ''
     opinionTosAgreed.value = false
@@ -770,12 +831,75 @@ async function submitOpinion() {
     setIssueCommentAction('celebrate')
   } else toast.value?.show(t('op_toast_submit_fail'))
 }
+
+function finishTutorialSynthesis() {
+  if (activeStep.value === 'comments' && commentAction.value === 'browse' && commentView.value === 'synthesis' && !tutorialIssueUnavailable.value) {
+    tutorial.advance(props.issueId, 'synthesis')
+  }
+}
+
+function switchTutorialIssue() {
+  if (!currentTutorial.value) return
+  tutorial.save(startTutorial(currentTutorial.value.role))
+  window.location.assign('/')
+}
+
+const tutorialTarget = computed<TutorialTarget | undefined>(() => {
+  if (tutorialIssueUnavailable.value || currentTutorial.value?.pendingReview) return
+  const inOpinions = activeStep.value === 'comments'
+  switch (guidedStep.value) {
+    case 'background': return 'background'
+    case 'vote':
+      if (!inOpinions) return 'opinions'
+      if (commentAction.value !== 'browse') return 'browse'
+      return commentView.value === 'card' ? 'vote' : 'vote-card'
+    case 'post':
+      if (!inOpinions) return 'opinions'
+      if (commentAction.value === 'browse') return 'overview'
+      if (commentAction.value !== 'ai_help') return 'ai-help'
+      if (!currentTutorial.value?.copiedOpinionPrompt) return 'copy-opinion'
+      if (authState.value === 'anonymous' || sessionExpired.value) return 'login'
+      if (opinionInput.value.trim().length < 20) return 'opinion-editor'
+      return opinionTosAgreed.value ? 'post-opinion' : 'opinion-terms'
+    case 'share':
+      if (!inOpinions) return 'opinions'
+      if (commentAction.value === 'celebrate') return 'share-created'
+      return commentAction.value === 'browse' ? 'share-list' : 'browse'
+    case 'synthesis':
+      if (!props.opinionSynthesisEnabled) return
+      if (!inOpinions) return 'opinions'
+      if (commentAction.value !== 'browse') return 'browse'
+      return 'synthesis'
+    case 'library':
+      return viewerRole.value === 'volunteer' ? 'library' : 'volunteer-role'
+    case 'contribute':
+    case 'prompt':
+    case 'submit':
+      return activeStep.value === 'materials' ? 'contribute' : viewerRole.value === 'volunteer' ? 'library' : 'volunteer-role'
+    case 'citizen': return 'citizen-role'
+  }
+})
+const highlight = provideTutorialHighlight(() => tutorialTarget.value)
 </script>
 
 <template>
   <IssueEmbedPage v-if="embed" :issue-id="issueId" :embed="embed" />
   <div v-else :class="{ 'issue-carousel-page': !activeStep, 'issue-booklet-page': activeStep === 'booklet' }">
-    <AppHeader current="issue" :callback-url="loginCallbackUrl" />
+    <AppHeader
+      current="issue"
+      :callback-url="loginCallbackUrl"
+      @select-role="$event === 'citizen' && !tutorialIssueUnavailable && tutorial.handoffToCitizen(issueId)"
+    />
+
+    <div v-if="tutorialDisplay" class="page-container">
+      <AppTutorial
+        :progress="tutorialDisplay"
+        :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : guidedStep === 'synthesis' ? 'tutorial_synthesis_wait' : undefined"
+        :can-switch-issue="!!currentTutorial"
+        @exit="tutorial.save(null)"
+        @switch-issue="switchTutorialIssue"
+      />
+    </div>
 
     <IssueBooklet
       v-if="activeStep === 'booklet' && issue"
@@ -810,6 +934,7 @@ async function submitOpinion() {
               type="button"
               class="issue-briefing-tab"
               :aria-current="!activeStep && carouselIndex === index ? 'page' : undefined"
+              :data-tutorial-highlight="(index === 0 ? highlight('overview') : undefined) ?? (index === (carouselIndex === 0 ? 1 : 0) ? highlight('background') : undefined)"
               @click="selectBriefingSlide(index)"
             >
               {{ t(key) }}
@@ -820,18 +945,19 @@ async function submitOpinion() {
               type="button"
               class="issue-briefing-tab"
               :aria-current="!activeStep && carouselIndex === issueActionsSlide ? 'page' : undefined"
+              :data-tutorial-highlight="activeStep || carouselIndex !== issueActionsSlide ? highlight('library') : undefined"
               @click="selectBriefingSlide(issueActionsSlide)"
             >
               {{ t('issue_tab_actions') }}
             </button>
-            <button type="button" class="issue-briefing-tab" :aria-current="activeStep === 'comments' ? 'page' : undefined" @click="setIssueStep('comments')">
+            <button type="button" class="issue-briefing-tab" :aria-current="activeStep === 'comments' ? 'page' : undefined" :data-tutorial-highlight="highlight('opinions')" @click="setIssueStep('comments')">
               {{ t('issue_tab_opinions') }}
             </button>
           </nav>
 
           <IssueBriefingCarousel
             v-if="!activeStep"
-            v-model="carouselIndex"
+            :model-value="carouselIndex"
             :issue-id="issueId"
             :briefing="briefing"
             :description-markdown="descriptionMarkdown"
@@ -843,6 +969,7 @@ async function submitOpinion() {
             :material-disabled-reason="materialDisabledReason"
             :can-print-booklet="canPrintBooklet"
             @drag="handleCarouselDrag"
+            @update:model-value="changeBriefingSlide"
             @navigate="setIssueStep"
             @copy-markdown="copyBriefingMarkdown"
             @report="openReport('briefing', $event)"
@@ -851,7 +978,7 @@ async function submitOpinion() {
           <div v-else :class="{ 'issue-browse-back': activeStep === 'comments' && commentAction === 'browse' }">
             <!-- back to issue details -->
             <div class="mb-2 flex items-center gap-3">
-              <button type="button" class="btn btn-ghost btn-sm" @click="setIssueStep(null)">
+              <button type="button" class="btn btn-ghost btn-sm" :data-tutorial-highlight="['overview', 'background', 'opinions', 'library'].includes(tutorialTarget ?? '') ? 'mobile' : undefined" @click="setIssueStep(null)">
                 {{ t('contrib_back') }}
               </button>
             </div>
@@ -912,6 +1039,7 @@ async function submitOpinion() {
               v-if="commentAction === 'start' || commentAction === 'celebrate'"
               :action="commentAction"
               :opinion-count="opinions.length"
+              :posted-opinion-href="postedOpinionHref"
               :discussion-ended="discussionEnded"
               :opinion-disabled-reason="opinionDisabledReason"
               @change-action="setIssueCommentAction"
@@ -933,6 +1061,7 @@ async function submitOpinion() {
               :duplicate-name-requires-email="duplicateNameRequiresEmail"
               :email="session?.user.email || ''"
               :opinion-submitting="opinionSubmitting"
+              :tutorial-prompt-required="guidedStep === 'post' && !currentTutorial?.copiedOpinionPrompt && !tutorialIssueUnavailable"
               @change-action="setIssueCommentAction"
               @copy-opinion-md="copyOpinionMd"
               @download-opinion-md="downloadOpinionMd"
@@ -959,6 +1088,7 @@ async function submitOpinion() {
                 @sign-in-required="rememberOpinionPosition"
                 @discussion-ended="markDiscussionEnded"
                 @vote-from-synthesis="voteFromSynthesis"
+                @synthesis-ready="finishTutorialSynthesis"
               >
                 <IssueOpinionList
                   v-model:comment-search="commentSearch"
@@ -972,6 +1102,7 @@ async function submitOpinion() {
                   :auth-state="authState"
                   :login-callback-url="loginCallbackUrl"
                   :discussion-ended="discussionEnded"
+                  :tutorial-opinion-id="currentTutorial?.opinionId ?? undefined"
                   @search-input="syncCommentSearch"
                   @sort-change="loadOpinions()"
                   @toggle-flagged="toggleFlagged('opinion', $event)"

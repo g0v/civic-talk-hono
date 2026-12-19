@@ -3,6 +3,7 @@ import { computed, nextTick, ref, toRef } from 'vue'
 import type { Opinion, OpinionVoteState } from '../../db/queries'
 import { useAuth } from '../../composables/useAuth'
 import { useOpinionDeck } from '../../composables/useOpinionDeck'
+import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 import { formatDate, useI18n } from '../../l10n'
 import { renderSafeMarkdown } from '../../markdown/renderSafeMarkdown'
 import { writeIssueOpinionAnchor } from '../../lib/issueNavigation'
@@ -27,6 +28,7 @@ const emit = defineEmits<{
   'discussion-ended': []
 }>()
 const { t, locale } = useI18n()
+const highlight = useTutorialHighlight()
 const { authState, session } = useAuth()
 const ready = computed(() => props.ready && !props.error && authState.value !== 'loading')
 const viewerId = computed(() => session.value?.user.id ?? null)
@@ -87,7 +89,7 @@ function recordVote(state: OpinionVoteState, id: number) {
       <article v-if="current" :id="`opinion-${current.id}`" ref="card" tabindex="-1" class="card" :aria-label="t(discussionEnded ? 'deadline_card_view' : 'op_card_view')">
         <div v-if="current.abuse_flagged === 1 && expanded !== current.id" class="text-center">
           <p class="text-vt-fg-2">{{ t('flagged_warning') }}</p>
-          <button type="button" class="btn btn-secondary" @click="expanded = current.id">{{ t('flagged_expand_btn') }}</button>
+          <button type="button" class="btn btn-secondary" :data-tutorial-highlight="highlight('vote')" @click="expanded = current.id">{{ t('flagged_expand_btn') }}</button>
         </div>
         <template v-else>
           <p v-if="current.abuse_flagged === 1" class="mt-0 text-sm text-vt-fg-2">{{ t('flagged_warning') }}</p>

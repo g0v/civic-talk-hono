@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
+import AppTutorial from '../components/layout/AppTutorial.vue'
 import UiAuthorEmailLink from '../components/ui/UiAuthorEmailLink.vue'
 import UiAuthorName from '../components/ui/UiAuthorName.vue'
 import UiOpinionVote from '../components/ui/UiOpinionVote.vue'
@@ -9,8 +10,11 @@ import UiStatusBadge from '../components/ui/UiStatusBadge.vue'
 import { formatDate, useI18n } from '../l10n'
 import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
+import { useTutorial } from '../composables/useTutorial'
+import { provideTutorialHighlight } from '../composables/useTutorialHighlight'
 import type { Issue, Opinion, OpinionVoteState } from '../db/queries'
 import { renderSafeMarkdown } from '../markdown/renderSafeMarkdown'
+import { eligibleTutorialIssue, startTutorial, tutorialStep } from '../lib/tutorial'
 
 const props = defineProps<{
   issueId: number
@@ -27,7 +31,21 @@ const { authState, ensureAuthSession } = useAuth()
 
 const opinion = ref<Opinion | null>(props.initialData?.opinion ?? null)
 const issue = ref<Issue | null>(props.initialData?.issue ?? null)
-const { discussionEnded, markDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday, loadViewerOpinion)
+const { discussionToday, discussionEnded, markDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday, loadViewerOpinion)
+const tutorial = useTutorial()
+const currentTutorial = computed(() => {
+  const current = tutorial.progress.value
+  return current?.role === 'citizen' && current.issueId === props.issueId ? current : null
+})
+const tutorialIssueUnavailable = computed(() => !issue.value || discussionEnded.value || !eligibleTutorialIssue(issue.value, 'citizen', discussionToday.value))
+const highlight = provideTutorialHighlight(() => {
+  const current = currentTutorial.value
+  if (!current || tutorialIssueUnavailable.value) return
+  const step = tutorialStep(current)
+  if (step === 'vote') return 'vote'
+  if (step === 'share' && current.opinionId === props.opinionId && opinion.value?.abuse_flagged === 0) return 'share-link'
+  if (step === 'synthesis') return 'opinions'
+})
 const renderedSummary = computed(() => (opinion.value?.abuse_flagged === 3 ? '' : renderSafeMarkdown(opinion.value?.summary ?? null)))
 const loading = ref(!props.initialData)
 const notFound = ref(false)
@@ -73,6 +91,7 @@ async function loadViewerOpinion() {
 
 function updateOpinionVote(state: OpinionVoteState) {
   if (opinion.value) opinion.value = { ...opinion.value, ...state }
+  if (!tutorialIssueUnavailable.value && state.my_vote != null && !state.is_author) tutorial.advance(props.issueId, 'vote')
 }
 
 onMounted(async () => {
@@ -86,6 +105,9 @@ async function copyLink() {
   if (typeof navigator === 'undefined') return
   try {
     await navigator.clipboard.writeText(shareUrl.value)
+    if (currentTutorial.value?.opinionId === props.opinionId && opinion.value?.abuse_flagged === 0 && !tutorialIssueUnavailable.value) {
+      tutorial.advance(props.issueId, 'share')
+    }
     linkCopied.value = true
     setTimeout(() => {
       linkCopied.value = false
@@ -93,6 +115,11 @@ async function copyLink() {
   } catch {
     // clipboard 拒絕（非 https 環境）：fallback 至選取
   }
+}
+
+function switchTutorialIssue() {
+  tutorial.save(startTutorial('citizen'))
+  window.location.assign('/')
 }
 </script>
 
@@ -102,6 +129,14 @@ async function copyLink() {
 
     <main class="py-2">
       <div class="page-container">
+        <AppTutorial
+          v-if="currentTutorial"
+          :progress="currentTutorial"
+          :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : undefined"
+          can-switch-issue
+          @exit="tutorial.save(null)"
+          @switch-issue="switchTutorialIssue"
+        />
         <!-- 載入中 -->
         <div v-if="loading" class="empty">
           <div class="empty-icon">⏳</div>
@@ -157,14 +192,14 @@ async function copyLink() {
               <code class="flex-1 truncate rounded bg-gray-100 dark:bg-gray-800 px-3 py-1.5 text-xs text-muted">
                 {{ shareUrl }}
               </code>
-              <button type="button" class="btn btn-secondary btn-sm shrink-0" @click="copyLink">
+              <button type="button" class="btn btn-secondary btn-sm shrink-0" :data-tutorial-highlight="highlight('share-link')" @click="copyLink">
                 {{ linkCopied ? t('op_detail_link_copied') : t('op_detail_copy_link') }}
               </button>
             </div>
           </div>
 
           <!-- 返回連結 -->
-          <a :href="`/issues/${issue.id}#opinions`" class="btn btn-secondary btn-sm">
+          <a :href="`/issues/${issue.id}#opinions`" class="btn btn-secondary btn-sm" :data-tutorial-highlight="highlight('opinions')">
             {{ t('op_detail_back') }}
           </a>
         </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useViewerRole, type ViewerRole } from '../../composables/useViewerRole'
 import { useI18n } from '../../l10n'
+import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 
 withDefaults(
   defineProps<{
@@ -12,8 +13,15 @@ withDefaults(
 )
 
 const { t } = useI18n()
+const highlight = useTutorialHighlight()
 const { viewerRole, setViewerRole } = useViewerRole()
 const roles: ViewerRole[] = ['citizen', 'volunteer']
+const emit = defineEmits<{ selectRole: [role: ViewerRole] }>()
+
+function selectRole(role: ViewerRole) {
+  setViewerRole(role)
+  emit('selectRole', role)
+}
 </script>
 
 <template>
@@ -28,7 +36,8 @@ const roles: ViewerRole[] = ['citizen', 'volunteer']
         viewerRole === role ? 'border-vt-democratic-red bg-vt-democratic-red text-white' : 'border-vt-border bg-vt-bg-1 text-vt-fg-2 hover:bg-black/5 dark:hover:bg-white/10',
       ]"
       :aria-pressed="viewerRole === role"
-      @click="setViewerRole(role)"
+      :data-tutorial-highlight="highlight(role === 'citizen' ? 'citizen-role' : 'volunteer-role')"
+      @click="selectRole(role)"
     >
       {{ t(role === 'citizen' ? 'idx_role_citizen' : 'idx_role_volunteer') }}
     </button>

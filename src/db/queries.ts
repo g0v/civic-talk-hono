@@ -79,6 +79,14 @@ export async function listIssues(db: D1Database, requestUrl?: string | URL): Pro
   return (results ?? []).map(row => ({ ...issueFromRow(row), vote_count: voteCounts.get(row.id) ?? 0 }))
 }
 
+/** 首頁導覽只需要已公開、可正常操作的指定議題 ID，不擴張議題 API 投影。 */
+export async function listTutorialIssueIds(db: D1Database): Promise<number[]> {
+  const { results } = await db
+    .prepare(`SELECT id FROM ct_issues i WHERE tutorial = 1 AND abuse_flagged = 0 AND is_closed = 0 AND ${DISCUSSION_OPEN}`)
+    .all<{ id: number }>()
+  return results.map(({ id }) => id)
+}
+
 /** 管理端專用：回傳完整作者快照。呼叫端必須先確認請求者是管理員。 */
 export async function listIssuesWithAuthor(db: D1Database, requestUrl?: string | URL): Promise<IssueListItemWithAuthor[]> {
   const { results } = await db

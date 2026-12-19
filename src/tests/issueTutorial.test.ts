@@ -123,3 +123,19 @@ it('keeps the tutorial flag out of public projections and prevents non-admin or 
   expect(result).not.toHaveProperty('issue.tutorial')
   expect(sqlite.prepare('SELECT tutorial FROM ct_issues WHERE id = ?').get(issueId)).toEqual({ tutorial: 1 })
 })
+
+it('hydrates only the public, open, designated issue IDs on the homepage', async () => {
+  const insert = sqlite.prepare('INSERT INTO ct_issues (id, title, status, tutorial, is_closed, abuse_flagged, discussion_end_date) VALUES (?, ?, ?, ?, ?, ?, ?)')
+  insert.run(101, 'Designated', 'published', 1, 0, 0, null)
+  insert.run(102, 'Unmarked', 'published', 0, 0, 0, null)
+  insert.run(103, 'Closed', 'published', 1, 1, 0, null)
+  insert.run(104, 'Flagged', 'published', 1, 0, 1, null)
+  insert.run(105, 'Expired', 'published', 1, 0, 0, '2000-01-01')
+  const response = await request('/')
+  expect(response.status).toBe(200)
+  const state = /window\.__SSR_STATE__=(.*?)<\/script>/.exec(await response.text())
+  expect(state).not.toBeNull()
+  const data = JSON.parse(state?.[1] ?? '{}') as { tutorialIssueIds?: number[]; initialIssues?: Array<Record<string, unknown>> }
+  expect(data.tutorialIssueIds).toEqual([101])
+  expect(data.initialIssues?.some(issue => issue.id === 101 && !Object.hasOwn(issue, 'tutorial'))).toBe(true)
+})

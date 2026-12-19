@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Carousel, Navigation, Pagination, Slide } from 'vue3-carousel'
 import UiAuthorEmailLink from '../ui/UiAuthorEmailLink.vue'
 import UiAuthorName from '../ui/UiAuthorName.vue'
+import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 import IssueReadingMarkdown from './IssueReadingMarkdown.vue'
 import type { BriefingMarkdownField } from '../../client/clipboard'
 import type { AuthState } from '../../composables/useAuth'
@@ -11,7 +12,7 @@ import type { Briefing } from '../../db/queries'
 import { formatDate, useI18n } from '../../l10n'
 import type { IssueStep } from '../../lib/issueNavigation'
 
-defineProps<{
+const props = defineProps<{
   issueId: number
   briefing: Briefing | null
   descriptionMarkdown: string
@@ -33,6 +34,11 @@ defineEmits<{
 }>()
 
 const carouselIndex = defineModel<number>({ required: true })
+const highlight = useTutorialHighlight()
+const carouselHighlight = computed(() => {
+  if (highlight('background') !== undefined) return carouselIndex.value < props.lastBriefingSlideIndex ? 'next' : 'previous'
+  if (highlight('opinions') !== undefined || (highlight('library') !== undefined && carouselIndex.value < props.issueActionsSlide)) return 'next'
+})
 const { t, locale } = useI18n()
 const carouselI18n = computed(() => ({
   ariaGallery: t('issue_carousel_aria'),
@@ -44,7 +50,7 @@ const carouselI18n = computed(() => ({
 </script>
 
 <template>
-  <section class="issue-carousel-section">
+  <section class="issue-carousel-section" :data-tutorial-carousel="carouselHighlight">
     <Carousel
       v-model="carouselIndex"
       class="issue-carousel"
@@ -182,7 +188,7 @@ const carouselI18n = computed(() => ({
           <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('tab_volunteer') }}</h2>
           <div class="flex flex-col gap-3">
             <button type="button" class="btn btn-primary" @click="$emit('navigate', 'comments')">{{ t('tab_opinions') }}</button>
-            <button type="button" class="btn btn-secondary" @click="$emit('navigate', 'materials')">{{ t('tab_materials') }}</button>
+            <button type="button" class="btn btn-secondary" :data-tutorial-highlight="carouselIndex === issueActionsSlide ? highlight('library') : undefined" @click="$emit('navigate', 'materials')">{{ t('tab_materials') }}</button>
             <button type="button" class="btn btn-secondary min-h-11 border-vt-border-strong whitespace-normal" @click="$emit('navigate', 'volunteer')">{{ t('tab_volunteer') }}</button>
             <button
               type="button"
