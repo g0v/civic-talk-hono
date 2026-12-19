@@ -314,6 +314,37 @@ html.dark .alert-warn {
     display: none;
   }
 
+  .issue-briefing-tab {
+    border-bottom: var(--spacing-vt-0_5) solid transparent;
+    padding: var(--spacing-vt-3) var(--spacing-vt-2);
+    color: var(--color-vt-fg-2);
+    font-size: var(--text-vt-base);
+    cursor: pointer;
+  }
+
+  .issue-briefing-tab:hover,
+  .issue-briefing-tab[aria-current='page'] {
+    border-color: var(--color-vt-democratic-red);
+    color: var(--color-vt-democratic-red);
+  }
+
+  .issue-briefing-tab:focus-visible {
+    outline: var(--spacing-vt-0_5) solid var(--color-vt-democratic-red);
+    outline-offset: var(--spacing-vt-0_5);
+  }
+
+  @media (max-width: 600px) {
+    .issue-briefing-tabs-guided {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .issue-briefing-tabs-guided .issue-briefing-tab {
+      min-height: calc(var(--spacing-vt-8) + var(--spacing-vt-3));
+      padding-block: var(--spacing-vt-1);
+    }
+  }
+
   @media (min-width: 601px) {
     .issue-browse-back {
       display: none;
@@ -325,25 +356,6 @@ html.dark .alert-warn {
       margin-bottom: var(--spacing-vt-4);
       border-bottom: 1px solid var(--color-vt-border);
     }
-
-    .issue-briefing-tab {
-      border-bottom: var(--spacing-vt-0_5) solid transparent;
-      padding: var(--spacing-vt-3) var(--spacing-vt-2);
-      color: var(--color-vt-fg-2);
-      font-size: var(--text-vt-base);
-      cursor: pointer;
-    }
-
-    .issue-briefing-tab:hover,
-    .issue-briefing-tab[aria-current='page'] {
-      border-color: var(--color-vt-democratic-red);
-      color: var(--color-vt-democratic-red);
-    }
-
-    .issue-briefing-tab:focus-visible {
-      outline: var(--spacing-vt-0_5) solid var(--color-vt-democratic-red);
-      outline-offset: var(--spacing-vt-0_5);
-    }
   }
 
   @media (min-width: 768px) {
@@ -354,6 +366,10 @@ html.dark .alert-warn {
     .issue-briefing-tab {
       padding-inline: var(--spacing-vt-4);
     }
+  }
+
+  .issue-briefing-tabs-guided {
+    gap: var(--spacing-vt-3);
   }
 }
 

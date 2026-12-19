@@ -36,7 +36,6 @@ defineEmits<{
 const carouselIndex = defineModel<number>({ required: true })
 const highlight = useTutorialHighlight()
 const carouselHighlight = computed(() => {
-  if (highlight('background') !== undefined) return carouselIndex.value < props.lastBriefingSlideIndex ? 'next' : 'previous'
   if (highlight('opinions') !== undefined || (highlight('library') !== undefined && carouselIndex.value < props.issueActionsSlide)) return 'next'
 })
 const { t, locale } = useI18n()

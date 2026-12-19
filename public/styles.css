@@ -1070,6 +1070,12 @@
   .bg-vt-bg-1 {
     background-color: var(--color-vt-bg-1);
   }
+  .bg-vt-bg-1\/55 {
+    background-color: color-mix(in srgb, #ffffff 55%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-vt-bg-1) 55%, transparent);
+    }
+  }
   .bg-vt-bg-1\/88 {
     background-color: color-mix(in srgb, #ffffff 88%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1084,6 +1090,12 @@
   }
   .bg-vt-bg-2 {
     background-color: var(--color-vt-bg-2);
+  }
+  .bg-vt-bg-2\/45 {
+    background-color: color-mix(in srgb, #f8f8f8 45%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-vt-bg-2) 45%, transparent);
+    }
   }
   .bg-vt-border {
     background-color: var(--color-vt-border);
@@ -3576,6 +3588,31 @@ html.dark .alert-warn {
   .issue-briefing-tabs {
     display: none;
   }
+  .issue-briefing-tab {
+    border-bottom: var(--spacing-vt-0_5) solid transparent;
+    padding: var(--spacing-vt-3) var(--spacing-vt-2);
+    color: var(--color-vt-fg-2);
+    font-size: var(--text-vt-base);
+    cursor: pointer;
+  }
+  .issue-briefing-tab:hover, .issue-briefing-tab[aria-current='page'] {
+    border-color: var(--color-vt-democratic-red);
+    color: var(--color-vt-democratic-red);
+  }
+  .issue-briefing-tab:focus-visible {
+    outline: var(--spacing-vt-0_5) solid var(--color-vt-democratic-red);
+    outline-offset: var(--spacing-vt-0_5);
+  }
+  @media (max-width: 600px) {
+    .issue-briefing-tabs-guided {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .issue-briefing-tabs-guided .issue-briefing-tab {
+      min-height: calc(var(--spacing-vt-8) + var(--spacing-vt-3));
+      padding-block: var(--spacing-vt-1);
+    }
+  }
   @media (min-width: 601px) {
     .issue-browse-back {
       display: none;
@@ -3586,21 +3623,6 @@ html.dark .alert-warn {
       margin-bottom: var(--spacing-vt-4);
       border-bottom: 1px solid var(--color-vt-border);
     }
-    .issue-briefing-tab {
-      border-bottom: var(--spacing-vt-0_5) solid transparent;
-      padding: var(--spacing-vt-3) var(--spacing-vt-2);
-      color: var(--color-vt-fg-2);
-      font-size: var(--text-vt-base);
-      cursor: pointer;
-    }
-    .issue-briefing-tab:hover, .issue-briefing-tab[aria-current='page'] {
-      border-color: var(--color-vt-democratic-red);
-      color: var(--color-vt-democratic-red);
-    }
-    .issue-briefing-tab:focus-visible {
-      outline: var(--spacing-vt-0_5) solid var(--color-vt-democratic-red);
-      outline-offset: var(--spacing-vt-0_5);
-    }
   }
   @media (min-width: 768px) {
     .issue-briefing-tabs {
@@ -3609,6 +3631,9 @@ html.dark .alert-warn {
     .issue-briefing-tab {
       padding-inline: var(--spacing-vt-4);
     }
+  }
+  .issue-briefing-tabs-guided {
+    gap: var(--spacing-vt-3);
   }
 }
 @media (min-width: 601px) {

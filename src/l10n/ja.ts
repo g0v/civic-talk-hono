@@ -307,7 +307,7 @@ Civic Talk は、誰もが使える幅広い傾聴のためのプラットフォ
   tutorial_no_issue: '現在、対象となる議題がありません。終了するか、役割を切り替えてやり直してください。',
   tutorial_progress: 'ステップ {step} / {total}',
   tutorial_citizen_enter: '公開済みの議題を開きます。',
-  tutorial_citizen_background: '背景タブを開いて議題の背景を読みます。スマートフォンではカルーセルの矢印を使います。',
+  tutorial_citizen_background: '「合意点」「争点」「立場マップ」のいずれかのタブを開いて、議題の背景を読みます。',
   tutorial_citizen_vote: '意見の閲覧画面を開き、他の人の意見に投票します。スマートフォンでは最後の背景カードから次へ進みます。',
   tutorial_citizen_post: 'まず「概要」に切り替え、次に意見メニューに戻ってAIの支援機能を開きます（スマートフォンでは先に「続ける」を押します）。プロンプトをコピーして好きなAIと対話し、自分の意見を投稿します。',
   tutorial_citizen_share: '投稿完了画面か意見一覧から投稿した意見を開き、「リンクをコピー」を押します。',

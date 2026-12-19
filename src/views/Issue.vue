@@ -29,6 +29,7 @@ import type { EmbedIssueData, EmbedQuery } from '../lib/issueEmbed'
 import { bookletBriefingSections } from '../lib/issueBooklet'
 import { eligibleTutorialIssue, startTutorial, tutorialStep } from '../lib/tutorial'
 import {
+  isIssueBackgroundSlide,
   parseIssueBriefingSlide,
   parseIssueCommentAction,
   parseIssueCommentView,
@@ -327,7 +328,11 @@ function setIssueStep(step: IssueStep | null, replace = false) {
 function selectBriefingSlide(index: number) {
   carouselIndex.value = index
   setIssueStep(null)
-  if (index <= lastBriefingSlideIndex && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'background')
+  completeTutorialBackground(index)
+}
+
+function completeTutorialBackground(index: number) {
+  if (isIssueBackgroundSlide(index) && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'background')
 }
 
 async function returnToIssueActions() {
@@ -536,7 +541,7 @@ watch(carouselIndex, index => {
 function changeBriefingSlide(index: number) {
   if (index === carouselIndex.value) return
   carouselIndex.value = index
-  if (index <= lastBriefingSlideIndex && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'background')
+  completeTutorialBackground(index)
 }
 
 watch(viewerRole, role => {
@@ -927,14 +932,18 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
             @copy-rss-url="copyRssUrl"
           />
 
-          <nav class="issue-briefing-tabs" :aria-label="t('issue_tabs_aria')">
+          <nav
+            class="issue-briefing-tabs"
+            :class="{ 'issue-briefing-tabs-guided': tutorialTarget === 'background' || (!activeStep && guidedStep === 'vote' && tutorialTarget === 'opinions') }"
+            :aria-label="t('issue_tabs_aria')"
+          >
             <button
               v-for="(key, index) in briefingTabKeys"
               :key="key"
               type="button"
               class="issue-briefing-tab"
               :aria-current="!activeStep && carouselIndex === index ? 'page' : undefined"
-              :data-tutorial-highlight="(index === 0 ? highlight('overview') : undefined) ?? (index === (carouselIndex === 0 ? 1 : 0) ? highlight('background') : undefined)"
+              :data-tutorial-highlight="index === 0 ? highlight('overview') : isIssueBackgroundSlide(index) ? highlight('background') : undefined"
               @click="selectBriefingSlide(index)"
             >
               {{ t(key) }}

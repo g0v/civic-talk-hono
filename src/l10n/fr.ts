@@ -308,7 +308,7 @@ Une fois la discussion terminée, il n’est plus possible de modifier la descri
   tutorial_no_issue: 'Aucun sujet ne convient actuellement. Quittez le tutoriel ou changez de rôle pour recommencer.',
   tutorial_progress: 'Étape {step} sur {total}',
   tutorial_citizen_enter: 'Ouvrez un sujet publié.',
-  tutorial_citizen_background: 'Lisez le contexte dans les onglets ou, sur mobile, à l’aide des flèches du carrousel.',
+  tutorial_citizen_background: 'Choisissez l’onglet Consensus, Désaccords ou Carte des positions pour lire le contexte.',
   tutorial_citizen_vote: 'Ouvrez les avis (sur mobile, avancez après la dernière fiche de contexte), parcourez-les et votez sur l’avis d’une autre personne.',
   tutorial_citizen_post: 'Revenez d’abord à l’onglet « Aperçu », puis revenez au menu des avis et ouvrez l’aide de l’IA (sur mobile, choisissez d’abord « Continuer »). Copiez son invite dans l’outil de votre choix, puis publiez votre propre avis.',
   tutorial_citizen_share: 'Ouvrez votre nouvel avis depuis la confirmation ou la liste, puis choisissez « Copier le lien ».',

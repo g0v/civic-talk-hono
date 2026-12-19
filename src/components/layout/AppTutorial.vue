@@ -40,13 +40,14 @@ const current = computed(() => labels.value[props.progress.completed])
       ></div>
       <div
         ref="bubble"
-        class="tutorial-bubble rounded-xl border-2 border-vt-wheat-yellow bg-vt-bg-1 text-sm shadow-sm"
+        class="tutorial-bubble rounded-xl border-2 border-vt-wheat-yellow text-sm shadow-sm"
+        :class="inline ? 'bg-vt-bg-1' : 'bg-vt-bg-1/55'"
         :style="placement ? { top: placement.top + 'px', left: placement.left + 'px', bottom: 'auto', transform: 'none' } : undefined"
       >
         <span
           v-if="placement?.arrow !== undefined"
           aria-hidden="true"
-          class="tutorial-arrow absolute size-3 rotate-45 rounded-br-sm border-r-2 border-b-2 border-vt-wheat-yellow bg-vt-bg-1"
+          class="tutorial-arrow absolute size-3 rotate-45 rounded-br-sm border-r-2 border-b-2 border-vt-wheat-yellow bg-vt-bg-1/55"
           :class="{ 'tutorial-arrow-up': placement.flip }"
           :style="{ left: placement.arrow + 'px' }"
         ></span>
@@ -57,7 +58,7 @@ const current = computed(() => labels.value[props.progress.completed])
               {{ current ? t('tutorial_progress', { step: progress.completed + 1, total: labels.length }) : t('tutorial_done') }}
             </p>
             <p v-if="current" class="mt-1 mb-0">{{ t(current) }}</p>
-            <p class="mt-2 mb-0 rounded-sm px-2 py-1" :class="progress.fallback ? 'border-2 border-vt-wheat-yellow bg-vt-wheat-yellow/20 font-bold' : 'bg-vt-bg-2 text-vt-fg-2'">
+            <p class="mt-2 mb-0 rounded-sm px-2 py-1" :class="progress.fallback ? 'border-2 border-vt-wheat-yellow bg-vt-wheat-yellow/20 font-bold' : 'bg-vt-bg-2/45 text-vt-fg-2'">
               {{ t(progress.fallback ? 'tutorial_fallback' : 'tutorial_warning') }}
             </p>
             <p v-if="notice || progress.pendingReview" class="mt-2 mb-0 font-semibold">{{ t(notice ?? 'tutorial_pending_review') }}</p>
