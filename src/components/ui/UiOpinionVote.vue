@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import UiSignInButtons from './UiSignInButtons.vue'
 import { useAuth } from '../../composables/useAuth'
+import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 import type { Opinion, OpinionVoteState, OpinionVoteValue } from '../../db/queries'
 import { useI18n } from '../../l10n'
 
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { authState } = useAuth()
+const highlight = useTutorialHighlight()
 const pending = ref(false)
 const signInVisible = ref(false)
 const error = ref('')
@@ -41,6 +43,11 @@ const canVote = computed(() => eligible.value && props.opinion.can_vote !== fals
 const showVoteButtons = computed(() => props.discussionEnded || authState.value === 'anonymous' || canVote.value)
 const isAuthor = computed(() => props.opinion.is_author === true)
 const voted = computed(() => props.opinion.my_vote !== null && props.opinion.my_vote !== undefined)
+
+function highlightChoice(value: OpinionVoteValue) {
+  if (signInVisible.value || isAuthor.value || props.opinion.my_vote === value || (value === 0 && authState.value !== 'signed-in')) return
+  return highlight('vote')
+}
 
 function voteLabel(value: OpinionVoteValue) {
   if (value === 1) return t('vote_agree')
@@ -125,6 +132,7 @@ async function choose(value: OpinionVoteValue) {
           class="btn btn-jade-green min-h-12 gap-2 sm:order-1"
           :title="t(discussionEnded ? 'deadline_vote_disabled' : 'vote_agree')"
           :disabled="pending || discussionEnded || !canVote"
+          :data-tutorial-highlight="highlightChoice(1)"
           @click="choose(1)"
         >
           <svg class="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -138,6 +146,7 @@ async function choose(value: OpinionVoteValue) {
           class="btn btn-primary min-h-12 gap-2 sm:order-2"
           :title="t(discussionEnded ? 'deadline_vote_disabled' : 'vote_disagree')"
           :disabled="pending || discussionEnded || !canVote"
+          :data-tutorial-highlight="highlightChoice(-1)"
           @click="choose(-1)"
         >
           <svg class="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
@@ -149,6 +158,7 @@ async function choose(value: OpinionVoteValue) {
           class="btn btn-secondary col-span-2 min-h-12 gap-2 justify-self-center sm:order-3 sm:col-span-1 sm:justify-self-stretch"
           :title="t(discussionEnded ? 'deadline_vote_disabled' : 'op_card_pass')"
           :disabled="pending || discussionEnded || !canVote"
+          :data-tutorial-highlight="highlightChoice(0)"
           @click="choose(0)"
         >
           <svg class="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -175,6 +185,7 @@ async function choose(value: OpinionVoteValue) {
             :class="{ 'ring-2 ring-green-600': opinion.my_vote === 1 }"
             :title="voteActionTitle(1)"
             :disabled="pending || discussionEnded"
+            :data-tutorial-highlight="highlightChoice(1)"
             @click="choose(1)"
           >
             {{ voteLabel(1) }}<span v-if="hasDistribution" class="ml-1">{{ opinion.vote_agree }}</span>
@@ -186,6 +197,7 @@ async function choose(value: OpinionVoteValue) {
             :class="{ 'ring-2 ring-red-600': opinion.my_vote === -1 }"
             :title="voteActionTitle(-1)"
             :disabled="pending || discussionEnded"
+            :data-tutorial-highlight="highlightChoice(-1)"
             @click="choose(-1)"
           >
             {{ voteLabel(-1) }}<span v-if="hasDistribution" class="ml-1">{{ opinion.vote_disagree }}</span>
@@ -197,6 +209,7 @@ async function choose(value: OpinionVoteValue) {
             :class="{ 'ring-2 ring-amber-600': opinion.my_vote === 0 }"
             :title="voteActionTitle(0)"
             :disabled="pending || discussionEnded"
+            :data-tutorial-highlight="highlightChoice(0)"
             @click="choose(0)"
           >
             {{ voteLabel(0) }}<span v-if="hasDistribution" class="ml-1">{{ opinion.vote_pass }}</span>

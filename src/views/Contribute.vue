@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
+import AppTutorial from '../components/layout/AppTutorial.vue'
 import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
 import UiToast from '../components/ui/UiToast.vue'
 import UiModerationAppealNotice from '../components/ui/UiModerationAppealNotice.vue'
@@ -10,6 +11,10 @@ import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
 import { useIssueDiscussionDeadline } from '../composables/useIssueDiscussionDeadline'
+import { useTutorial } from '../composables/useTutorial'
+import { provideTutorialHighlight } from '../composables/useTutorialHighlight'
+import type { Issue, Material } from '../db/queries'
+import { eligibleTutorialIssue, startTutorial, tutorialStep } from '../lib/tutorial'
 import { MATERIAL_CONTENT_MAX_CHARS, materialContentLength, normalizeMaterialContent } from '../lib/materialContent'
 import {
   buildFactCheckRequestBody,
@@ -26,13 +31,27 @@ import {
 const props = defineProps<{
   issueId: number
   issueTitle?: string
+  issueInfo?: Pick<Issue, 'status' | 'abuse_flagged' | 'is_closed' | 'description'>
   initialDiscussionEndDate?: string | null
   initialDiscussionToday?: string
 }>()
 
 const { t } = useI18n()
 const issue = ref({ id: props.issueId, discussion_end_date: props.initialDiscussionEndDate ?? null })
-const { discussionEnded, consumeDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday)
+const { discussionToday, discussionEnded, consumeDiscussionEnded } = useIssueDiscussionDeadline(issue, props.initialDiscussionToday)
+const tutorial = useTutorial()
+const currentTutorial = computed(() => {
+  const current = tutorial.progress.value
+  return current?.issueId === props.issueId && current.role === 'volunteer' ? current : null
+})
+const guidedStep = computed(() => currentTutorial.value ? tutorialStep(currentTutorial.value) : undefined)
+const tutorialIssueUnavailable = computed(() => !props.issueInfo || discussionEnded.value || !eligibleTutorialIssue(
+  { ...props.issueInfo, discussion_end_date: issue.value.discussion_end_date }, 'volunteer', discussionToday.value
+))
+const canCopyCollectionPrompt = computed(() => !!title.value && (props.issueInfo?.abuse_flagged ?? 0) < 2)
+watch([guidedStep, tutorialIssueUnavailable], ([step, unavailable]) => {
+  if (step === 'contribute' && !unavailable) tutorial.advance(props.issueId, 'contribute')
+})
 const materialDisabledReason = computed(() => (discussionEnded.value ? t('deadline_material_disabled') : undefined))
 const title = ref(props.issueTitle ?? '')
 const sourceName = ref('')
@@ -233,6 +252,7 @@ async function checkFact() {
 onMounted(() => {
   void loadTitle()
   void ensureAuthSession()
+  void checkTutorialMaterialReview()
 })
 
 async function loadTitle() {
@@ -249,6 +269,7 @@ async function loadTitle() {
 
 async function submitMaterial() {
   if (discussionEnded.value || submitting.value || contentTooLong.value) return
+  if (guidedStep.value === 'prompt' && !tutorialIssueUnavailable.value) return
   const text = normalizeMaterialContent(content.value)
   if (missingFields.value.length) {
     toast.value?.show(missingFields.value.join(' '))
@@ -307,8 +328,9 @@ async function submitMaterial() {
       toast.value?.show(t('contrib_toast_fail'))
       return
     }
-    const data = (await res.json().catch(() => ({}))) as { moderation?: { hidden?: boolean; policy_code?: string; rationale?: string; report_id?: number | null } }
+    const data = (await res.json().catch(() => ({}))) as { id?: number; moderation?: { hidden?: boolean; policy_code?: string; rationale?: string; report_id?: number | null } }
     if (data.moderation?.hidden) {
+      if (!tutorialIssueUnavailable.value) tutorial.markReview(props.issueId, 'submit', data.id)
       moderationNotice.value = {
         appealType: 'rejected_submission',
         reportId: data.moderation.report_id ?? undefined,
@@ -318,6 +340,7 @@ async function submitMaterial() {
       toast.value?.show(t('moderation_hidden_title'))
       return
     }
+    if (Number.isSafeInteger(data.id) && !tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'submit')
     toast.value?.show(t('contrib_toast_ok'))
     setTimeout(() => {
       window.location.href = `/issues/${props.issueId}`
@@ -328,17 +351,73 @@ async function submitMaterial() {
     submitting.value = false
   }
 }
+
+async function copyMaterialCollectionPrompt() {
+  if (!canCopyCollectionPrompt.value) return
+  try {
+    await navigator.clipboard.writeText(t('mat_collection_prompt', {
+      title: title.value,
+      description: props.issueInfo?.description?.trim() || t('mat_collection_no_description'),
+    }))
+    if (!tutorialIssueUnavailable.value) tutorial.advance(props.issueId, 'prompt')
+    toast.value?.show(t('vol_toast_copied'))
+  } catch {
+    toast.value?.show(t('mat_collection_copy_failed'))
+  }
+}
+
+async function checkTutorialMaterialReview() {
+  const pendingId = currentTutorial.value?.pendingReview
+  if (!pendingId || guidedStep.value !== 'submit' || tutorialIssueUnavailable.value) return
+  try {
+    const res = await fetch(`/api/issues/${props.issueId}`)
+    if (!res.ok) return
+    const detail = await res.json() as { materials?: Material[] }
+    if (detail.materials?.some(material => material.id === pendingId && material.abuse_flagged === 0)) {
+      tutorial.advance(props.issueId, 'submit')
+    }
+  } catch {
+    toast.value?.show(t('contrib_toast_fail'))
+  }
+}
+
+function switchTutorialIssue() {
+  tutorial.save(startTutorial('volunteer'))
+  window.location.assign('/')
+}
+
+const highlight = provideTutorialHighlight(() => {
+  if (tutorialIssueUnavailable.value || currentTutorial.value?.pendingReview) return
+  if (guidedStep.value === 'citizen') return 'citizen-role'
+  if (guidedStep.value === 'submit' && (authState.value === 'anonymous' || sessionExpired.value)) return 'login'
+})
+const enteringMaterial = computed(() => guidedStep.value === 'submit' && !tutorialIssueUnavailable.value && !currentTutorial.value?.pendingReview && !sessionExpired.value)
 </script>
 
 <template>
   <div>
-    <AppHeader current="contribute" :back-href="backHref" :back-label="t('contrib_back')" />
+    <AppHeader
+      current="contribute"
+      :back-href="backHref"
+      :back-label="t('contrib_back')"
+      @select-role="$event === 'citizen' && !tutorialIssueUnavailable && tutorial.handoffToCitizen(issueId)"
+    />
 
     <main class="py-9">
       <div class="page-container">
         <h1 class="page-title">{{ t('contrib_title') }}</h1>
         <p class="page-subtitle">{{ t('contrib_issue_prefix') }}{{ title || t('loading') }}</p>
         <p v-if="discussionEnded" id="contribute-deadline" class="alert alert-warn mb-5" role="status">{{ materialDisabledReason }}</p>
+
+        <button
+          type="button"
+          class="btn btn-wheat-yellow mb-5 min-h-11 text-vt-black"
+          :data-tutorial-highlight="guidedStep === 'prompt' && !tutorialIssueUnavailable ? '' : undefined"
+          :disabled="!canCopyCollectionPrompt"
+          @click="copyMaterialCollectionPrompt"
+        >
+          {{ t('mat_collection_copy_btn') }}
+        </button>
 
         <div class="alert alert-info mb-7">
           <strong>{{ t('contrib_alert_strong') }}</strong>
@@ -353,6 +432,16 @@ async function submitMaterial() {
             {{ t('contrib_reference_links') }}
           </button>
         </div>
+
+        <AppTutorial
+          v-if="currentTutorial"
+          :progress="currentTutorial"
+          :notice="tutorialIssueUnavailable ? 'tutorial_no_issue' : undefined"
+          :inline-on-mobile="enteringMaterial && authState === 'signed-in'"
+          can-switch-issue
+          @exit="tutorial.save(null)"
+          @switch-issue="switchTutorialIssue"
+        />
 
         <!-- 讀取 session 中：SSR 與 hydration 首幀共用這個骨架 -->
         <div v-if="authState === 'loading'" class="card">
@@ -373,7 +462,7 @@ async function submitMaterial() {
           </div>
         </div>
 
-        <div v-else class="card">
+        <div v-else class="card" :data-tutorial-spotlight="enteringMaterial ? '' : undefined">
           <!-- 填表期間 session 過期：表單留著（內容不能丟），只在上面補一列重新登入 -->
           <div v-if="sessionExpired && !discussionEnded" class="alert alert-warn mb-5">
             <p class="mt-0 mb-3">{{ t('login_expired_hint') }}</p>
@@ -395,7 +484,7 @@ async function submitMaterial() {
               <span>{{ t('contrib_label_source') }}</span>
               <span class="label-hint">{{ t('contrib_hint_source') }}</span>
             </label>
-            <input id="material-source-name" v-model="sourceName" type="text" required :placeholder="t('contrib_ph_source')" />
+            <input id="material-source-name" v-model="sourceName" type="text" required :placeholder="t('contrib_ph_source')" :data-tutorial-highlight="enteringMaterial && !sourceName.trim() ? '' : undefined" />
           </div>
           <div class="form-group">
             <label for="material-source-url">
@@ -411,6 +500,7 @@ async function submitMaterial() {
               :readonly="factCheckLocked"
               :aria-readonly="factCheckLocked"
               :class="{ 'opacity-60': factCheckLocked }"
+              :data-tutorial-highlight="enteringMaterial && sourceName.trim() && !sourceUrl.trim() ? '' : undefined"
             />
           </div>
           <div class="form-group">
@@ -425,7 +515,7 @@ async function submitMaterial() {
               <option value="neutral">{{ t('contrib_stance_neutral') }}</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="form-group" :data-tutorial-highlight="enteringMaterial && sourceName.trim() && sourceUrl.trim() && contentLength < 30 && !factCheckLocked ? '' : undefined">
             <label for="material-content">{{ t('contrib_label_content') }}</label>
             <UiMarkdownEditor
               ref="contentInput"
@@ -448,6 +538,7 @@ async function submitMaterial() {
               class="btn btn-secondary"
               :class="{ 'opacity-50': contentTooLong }"
               :disabled="discussionEnded || factChecking || contentTooLong || missingFields.length > 0"
+              :data-tutorial-highlight="enteringMaterial && contentLength >= 30 ? '' : undefined"
               :title="materialDisabledReason"
               :aria-describedby="discussionEnded ? 'contribute-deadline' : contentTooLong ? 'material-content-hint' : undefined"
               @click="checkFact"
@@ -468,13 +559,13 @@ async function submitMaterial() {
           </div>
           <div class="form-group">
             <label class="flex items-start gap-2 font-normal">
-              <input v-model="licenseOk" type="checkbox" class="mt-1 w-auto" />
+              <input v-model="licenseOk" type="checkbox" class="mt-1 w-auto" :data-tutorial-highlight="enteringMaterial && factCheckResult && factCheckAllowsPosting(factCheckResult) && !licenseOk ? '' : undefined" />
               <span>{{ t('contrib_license') }}</span>
             </label>
           </div>
           <div class="form-group">
             <label class="flex items-start gap-2 font-normal">
-              <input v-model="tosAgreed" type="checkbox" class="mt-1 w-auto" />
+              <input v-model="tosAgreed" type="checkbox" class="mt-1 w-auto" :data-tutorial-highlight="enteringMaterial && factCheckResult && factCheckAllowsPosting(factCheckResult) && licenseOk && !tosAgreed ? '' : undefined" />
               <span
                 >{{ t('tos_agree_prefix') }}<a href="/terms" target="_blank" class="underline">{{ t('tos_terms_link') }}</a
                 >{{ t('tos_agree_mid') }}<a href="/privacy" target="_blank" class="underline">{{ t('tos_privacy_link') }}</a
@@ -494,15 +585,17 @@ async function submitMaterial() {
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button v-if="factCheckResult" type="button" class="btn btn-secondary" @click="editFactCheckInput">
+            <button v-if="factCheckResult" type="button" class="btn btn-secondary" :data-tutorial-highlight="enteringMaterial && !factCheckAllowsPosting(factCheckResult) ? '' : undefined" @click="editFactCheckInput">
               {{ t('contrib_factcheck_edit') }}
             </button>
             <button
               type="button"
               class="btn btn-primary"
               :class="{ 'opacity-50': contentTooLong }"
+              :data-tutorial-highlight="enteringMaterial && licenseOk && tosAgreed ? '' : undefined"
               :disabled="
-                discussionEnded || submitting || contentTooLong || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey
+                discussionEnded || submitting || contentTooLong || missingFields.length > 0 || !factCheckResult || !factCheckAllowsPosting(factCheckResult) || checkedFactCheckKey !== factCheckKey ||
+                (guidedStep === 'prompt' && !tutorialIssueUnavailable)
               "
               :title="materialDisabledReason"
               :aria-describedby="discussionEnded ? 'contribute-deadline' : contentTooLong ? 'material-content-hint' : missingFields.length ? 'material-required-hints' : undefined"

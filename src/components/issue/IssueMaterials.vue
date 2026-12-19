@@ -3,6 +3,7 @@ import UiAuthorEmailLink from '../ui/UiAuthorEmailLink.vue'
 import UiAuthorName from '../ui/UiAuthorName.vue'
 import IssueLongTextContent from './IssueLongTextContent.vue'
 import type { AuthState } from '../../composables/useAuth'
+import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 import type { Issue, Material } from '../../db/queries'
 import { formatDate, useI18n } from '../../l10n'
 
@@ -25,6 +26,7 @@ defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const highlight = useTutorialHighlight()
 
 function stanceLabel(s: string) {
   if (s === 'pro') return t('stance_pro')
@@ -52,7 +54,7 @@ function stanceClass(s: string) {
         <button v-if="discussionEnded" type="button" class="btn btn-primary btn-sm min-h-11 whitespace-normal" disabled :title="materialDisabledReason" aria-describedby="materials-deadline">
           {{ t('mat_submit_btn') }}
         </button>
-        <a v-else :href="`/contribute/${issueId}`" class="btn btn-primary btn-sm min-h-11 whitespace-normal">{{ t('mat_submit_btn') }}</a>
+        <a v-else :href="`/contribute/${issueId}`" class="btn btn-primary btn-sm min-h-11 whitespace-normal" :data-tutorial-highlight="highlight('contribute')">{{ t('mat_submit_btn') }}</a>
       </div>
     </div>
     <p v-if="discussionEnded" id="materials-deadline" class="alert alert-warn mb-4" role="status">{{ materialDisabledReason }}</p>
