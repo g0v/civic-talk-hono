@@ -9,6 +9,7 @@ const props = defineProps<{
   notice?: MessageKey
   canSwitchIssue?: boolean
   inlineOnMobile?: boolean
+  hideArrow?: boolean
 }>()
 const emit = defineEmits<{ exit: []; switchIssue: []; setMinimized: [minimized: boolean] }>()
 
@@ -52,7 +53,7 @@ async function toggleMinimized() {
         :style="!progress.minimized && placement ? { top: placement.top + 'px', left: placement.left + 'px', bottom: 'auto', transform: 'none' } : undefined"
       >
         <span
-          v-if="!progress.minimized && placement?.arrow !== undefined"
+          v-if="!progress.minimized && !hideArrow && placement?.arrow !== undefined"
           aria-hidden="true"
           class="tutorial-arrow absolute size-3 rotate-45 rounded-br-sm border-r-2 border-b-2 border-vt-wheat-yellow bg-vt-bg-1"
           :class="{ 'tutorial-arrow-up': placement.flip }"
