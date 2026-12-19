@@ -3655,13 +3655,20 @@ html.dark .alert-warn {
   }
 }
 .tutorial-spotlight {
+  --tutorial-shade: color-mix(in srgb, #000000 58%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    --tutorial-shade: color-mix(in srgb, var(--color-vt-black) 58%, transparent);
+  }
   position: fixed;
   z-index: 110;
   pointer-events: none;
-  box-shadow: 0 0 0 150vmax color-mix(in srgb, #000000 58%, transparent);
-  @supports (color: color-mix(in lab, red, red)) {
-    box-shadow: 0 0 0 150vmax color-mix(in srgb, var(--color-vt-black) 58%, transparent);
-  }
+  box-shadow: 0 0 0 150vmax var(--tutorial-shade);
+}
+.tutorial-spotlight-away {
+  inset: 0;
+  border-radius: 0;
+  background: var(--tutorial-shade);
+  box-shadow: none;
 }
 .tutorial-checklist {
   z-index: 111;

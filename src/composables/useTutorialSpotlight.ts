@@ -24,12 +24,21 @@ function findTargets() {
 type Bounds = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 
 export function visibleTutorialBounds(rects: Bounds[], viewport: Bounds): Bounds | undefined {
-  if (!rects.length) return
-  const left = Math.max(viewport.left, Math.min(...rects.map(rect => rect.left)))
-  const right = Math.min(viewport.right, Math.max(...rects.map(rect => rect.right)))
-  const top = Math.max(viewport.top, Math.min(...rects.map(rect => rect.top)))
-  const bottom = Math.min(viewport.bottom, Math.max(...rects.map(rect => rect.bottom)))
-  if (right > left && bottom > top) return { left, right, top, bottom }
+  let visible: Bounds | undefined
+  for (const rect of rects) {
+    const left = Math.max(viewport.left, rect.left)
+    const right = Math.min(viewport.right, rect.right)
+    const top = Math.max(viewport.top, rect.top)
+    const bottom = Math.min(viewport.bottom, rect.bottom)
+    if (right <= left || bottom <= top) continue
+    visible = visible ? {
+      left: Math.min(visible.left, left),
+      right: Math.max(visible.right, right),
+      top: Math.min(visible.top, top),
+      bottom: Math.max(visible.bottom, bottom),
+    } : { left, right, top, bottom }
+  }
+  return visible
 }
 
 export function placeTutorialBubble(target: Bounds, bubble: { width: number; height: number }, viewport: Bounds) {
@@ -41,7 +50,16 @@ export function placeTutorialBubble(target: Bounds, bubble: { width: number; hei
   const below = viewport.bottom - target.bottom - gap - margin
   const flip = above < bubble.height && below > above
   const height = Math.min(bubble.height, flip ? below : above)
-  if (height < 96) return
+  if (height < 96 || !visibleTutorialBounds([target], viewport)) {
+    // 目標離開畫面或空間不夠時，停靠在視窗內，不用箭頭指向畫面外。
+    const availableHeight = viewport.bottom - viewport.top
+    const dockedHeight = Math.min(bubble.height, availableHeight * 0.4)
+    return {
+      left,
+      top: target.bottom <= viewport.top ? viewport.top + margin : viewport.bottom - margin - dockedHeight,
+      height: dockedHeight,
+    }
+  }
   return {
     left,
     top: flip ? target.bottom + gap : target.top - gap - height,
@@ -56,7 +74,7 @@ export function useTutorialSpotlight(inlineOnMobile: () => boolean | undefined) 
   const inline = computed(() => mobile.value && !!inlineOnMobile())
   const bubble = ref<HTMLElement>()
   const content = ref<HTMLElement>()
-  const spotlight = ref<Bounds>()
+  const spotlight = ref<Bounds | null>()
   const placement = ref<ReturnType<typeof placeTutorialBubble>>()
   let cleanup: (() => void) | undefined
 
@@ -107,14 +125,18 @@ export function useTutorialSpotlight(inlineOnMobile: () => boolean | undefined) 
       }
 
       const available = { ...screen, top: limit }
-      const target = visibleTutorialBounds(group.map(element => element.getBoundingClientRect()), available)
+      const rects = group.map(element => element.getBoundingClientRect())
+      const target = visibleTutorialBounds(rects, available)
       // 素材表單整區保持明亮，泡泡仍指向目前欄位。查核中即使沒有可操作的欄位也保留亮區。
       const area = document.querySelector('[data-tutorial-spotlight]')
-      spotlight.value = area ? visibleTutorialBounds([area.getBoundingClientRect()], available) : target
-      placement.value = !inline.value && target ? placeTutorialBubble(target, {
+      spotlight.value = area
+        ? visibleTutorialBounds([area.getBoundingClientRect()], available) ?? null
+        : target ?? (first ? null : undefined)
+      const anchor = target ?? rects[0]
+      placement.value = !inline.value && anchor ? placeTutorialBubble(anchor, {
         width: bubble.value.offsetWidth,
         height: content.value.scrollHeight + 4,
-      }, screen) : undefined
+      }, available) : undefined
     }
 
     function schedule() {

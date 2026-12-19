@@ -159,10 +159,12 @@ const filteredAndSortedIssues = computed(() => {
   const ordered = sortByOrder(issues.value, sortOrder.value)
   return ordered.sort((a, b) => Number(selectableIssues.value.has(b.id)) - Number(selectableIssues.value.has(a.id)))
 })
-const highlightedIssueId = computed(() => {
-  if (!tutorial.value) return
-  const id = tutorial.value.issueId
-  return id !== null && selectableIssues.value.has(id) ? id : filteredAndSortedIssues.value.find(issue => selectableIssues.value.has(issue.id))?.id
+const highlightedIssueIds = computed(() => {
+  const current = tutorial.value
+  if (!current) return new Set<number>()
+  if (current.issueId !== null && selectableIssues.value.has(current.issueId)) return new Set([current.issueId])
+  const count = current.role === 'citizen' && current.completed === 0 ? 3 : 1
+  return new Set(filteredAndSortedIssues.value.filter(issue => selectableIssues.value.has(issue.id)).slice(0, count).map(issue => issue.id))
 })
 const tagSuggestions = computed(() => collectHomeTagSuggestions(issues.value))
 const selectedIssue = computed(() => issues.value.find(issue => issue.id === selectedIssueId.value) ?? null)
@@ -695,7 +697,7 @@ async function copyRssUrl() {
                 :today="discussionToday"
                 :guided="!!tutorial"
                 :disabled="!!tutorial && !selectableIssues.has(issue.id)"
-                :data-tutorial-highlight="issue.id === highlightedIssueId ? '' : undefined"
+                :data-tutorial-highlight="highlightedIssueIds.has(issue.id) ? '' : undefined"
                 @select="showIssuePreview"
               />
               <div class="flex justify-center">

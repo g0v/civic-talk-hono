@@ -28,14 +28,15 @@ const current = computed(() => labels.value[props.progress.completed])
         </li>
       </ol>
       <div
-        v-if="spotlight"
+        v-if="spotlight !== undefined"
         aria-hidden="true"
         class="tutorial-spotlight rounded-xl"
-        :style="{
+        :class="{ 'tutorial-spotlight-away': spotlight === null }"
+        :style="spotlight ? {
           left: spotlight.left - 8 + 'px', top: spotlight.top - 8 + 'px',
           width: spotlight.right - spotlight.left + 16 + 'px',
           height: spotlight.bottom - spotlight.top + 16 + 'px',
-        }"
+        } : undefined"
       ></div>
       <div
         ref="bubble"
@@ -43,7 +44,7 @@ const current = computed(() => labels.value[props.progress.completed])
         :style="placement ? { top: placement.top + 'px', left: placement.left + 'px', bottom: 'auto', transform: 'none' } : undefined"
       >
         <span
-          v-if="placement"
+          v-if="placement?.arrow !== undefined"
           aria-hidden="true"
           class="tutorial-arrow absolute size-3 rotate-45 rounded-br-sm border-r-2 border-b-2 border-vt-wheat-yellow bg-vt-bg-1"
           :class="{ 'tutorial-arrow-up': placement.flip }"
