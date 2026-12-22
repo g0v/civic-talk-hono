@@ -520,6 +520,7 @@ Vérifiez la licence ou les conditions d’utilisation de la source avant de cho
   opinion_synthesis_insufficient: 'La répartition en groupes commence dès que 4 personnes remplissent les critères. Vous pouvez y contribuer en donnant votre avis ou en votant.',
   opinion_synthesis_unclustered: 'Les votes n’ont pas fait apparaître de groupes distincts. Toutes les personnes remplissant les critères sont présentées ensemble ci-dessous.',
   opinion_synthesis_aggregate_size: 'Nombre de personnes remplissant les critères : {count}',
+  opinion_synthesis_aggregate_badge: 'Vue combinée · {count} personnes remplissant les critères',
   opinion_synthesis_aggregate_map:
     'La zone colorée rassemble les personnes remplissant les critères. Cela ne signifie pas qu’elles ont toutes voté de la même manière. Chaque point représente un avis public suffisamment soutenu par des votes effectivement exprimés, et non une personne ni un vote. Les contours et l’emplacement des points sont illustratifs.',
   opinion_synthesis_aggregate_no_statistics: 'Aucun avis public n’atteint actuellement le seuil requis pour afficher des statistiques.',
@@ -537,6 +538,7 @@ Vérifiez la licence ou les conditions d’utilisation de la source avant de cho
   opinion_synthesis_map:
     'Les zones colorées représentent les groupes de vote. Chaque point correspond à un avis public avec lequel le groupe tend à être d’accord, et non à une personne ni à un vote. Les contours et l’emplacement des points sont illustratifs. Seul l’effectif des petits groupes est indiqué.',
   opinion_synthesis_group_size: 'Groupe {id} : {count} personnes',
+  opinion_synthesis_count_only: 'Effectif uniquement',
   opinion_synthesis_my_group: 'Votre groupe de vote : {id}',
   opinion_synthesis_statistics: 'Statistiques de vote',
   opinion_synthesis_no_statistics: 'Aucune statistique comparant les groupes ne peut encore être publiée.',

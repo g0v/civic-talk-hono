@@ -539,6 +539,7 @@ Prüfe zuerst die Lizenz oder die Nutzungsbedingungen der Quelle. Entscheide dan
   opinion_synthesis_insufficient: 'Die Gruppenbildung beginnt, sobald mindestens 4 Teilnehmende die Voraussetzungen erfüllen. Hilf mit, indem du eine Stellungnahme teilst oder abstimmst.',
   opinion_synthesis_unclustered: 'In den Abstimmungsdaten sind keine klar getrennten Gruppen erkennbar. Teilnehmende, die die Voraussetzungen erfüllen, werden unten gemeinsam dargestellt.',
   opinion_synthesis_aggregate_size: '{count} Teilnehmende erfüllen die Voraussetzungen',
+  opinion_synthesis_aggregate_badge: 'Gemeinsame Darstellung · {count} Teilnehmende erfüllen die Voraussetzungen',
   opinion_synthesis_aggregate_map:
     'Die farbige Fläche zeigt alle Teilnehmenden, die die Voraussetzungen erfüllen. Das bedeutet nicht, dass sie gleich abgestimmt haben. Jeder Punkt steht für eine öffentliche Stellungnahme mit ausreichend tatsächlich abgegebenen Zustimmungen, nicht für eine Person oder Stimme. Umriss und Positionen dienen der Veranschaulichung.',
   opinion_synthesis_aggregate_no_statistics: 'Derzeit erfüllt keine öffentliche Stellungnahme die Voraussetzungen für die Anzeige von Statistiken.',
@@ -557,6 +558,7 @@ Prüfe zuerst die Lizenz oder die Nutzungsbedingungen der Quelle. Entscheide dan
   opinion_synthesis_map:
     'Die farbigen Flächen stehen für Abstimmungsgruppen. Jeder Punkt steht für eine öffentliche Stellungnahme, der die Gruppe eher zugestimmt hat, nicht für eine Person oder eine Stimme. Umrisse und Positionen der Punkte dienen nur der Veranschaulichung. Bei kleinen Gruppen wird nur die Größe angegeben.',
   opinion_synthesis_group_size: 'Gruppe {id}: {count} Teilnehmende',
+  opinion_synthesis_count_only: 'Nur Gruppengröße',
   opinion_synthesis_my_group: 'Deine Abstimmungsgruppe: {id}',
   opinion_synthesis_statistics: 'Abstimmungsstatistik',
   opinion_synthesis_no_statistics: 'Noch können keine gruppenübergreifenden Statistiken öffentlich angezeigt werden.',
