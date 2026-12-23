@@ -519,6 +519,7 @@ Civic Talk は、誰もが使える幅広い傾聴のためのプラットフォ
   opinion_synthesis_insufficient: '条件を満たす参加者が 4 人以上になるとグループ分けが始まります。意見の投稿や投票にご参加ください。',
   opinion_synthesis_unclustered: '現在の投票データからは明確なグループに分けられないため、条件を満たした参加者をまとめて表示します。',
   opinion_synthesis_aggregate_size: '条件を満たした参加者：{count} 人',
+  opinion_synthesis_aggregate_badge: 'まとめて表示 · 条件を満たした参加者 {count} 人',
   opinion_synthesis_aggregate_map:
     '色のついた領域は条件を満たした参加者全体を表し、全員の投票が一致したことを示すものではありません。点は、実際の投票で十分な支持を得た公開意見を示し、個人や票数を表しません。輪郭や点の位置は模式的なものです。',
   opinion_synthesis_aggregate_no_statistics: '現時点では、統計の表示条件を満たす公開意見はありません。',
@@ -536,6 +537,7 @@ Civic Talk は、誰もが使える幅広い傾聴のためのプラットフォ
   opinion_synthesis_map:
     '色のついた領域は投票グループを表します。小さな点は、そのグループが賛同する傾向のある公開意見で、個人や票数ではありません。輪郭や点の位置は模式的なものです。小規模なグループは人数だけを表示します。',
   opinion_synthesis_group_size: 'グループ {id}：{count} 人',
+  opinion_synthesis_count_only: '人数のみ表示',
   opinion_synthesis_my_group: 'あなたの投票グループ：{id}',
   opinion_synthesis_statistics: '投票統計',
   opinion_synthesis_no_statistics: '現在、公開できるグループ間の統計はありません。',

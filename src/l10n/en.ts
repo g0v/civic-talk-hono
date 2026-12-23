@@ -518,6 +518,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   opinion_synthesis_insufficient: 'Clustering starts when at least 4 participants qualify. Help by sharing an opinion or voting.',
   opinion_synthesis_unclustered: 'The voting data did not yield distinct groups. Qualified participants are shown together below.',
   opinion_synthesis_aggregate_size: 'Qualified participants: {count}',
+  opinion_synthesis_aggregate_badge: 'Combined view · {count} qualified participants',
   opinion_synthesis_aggregate_map:
     'The colored area shows qualified participants together. It does not mean they all voted alike. Each dot is a public opinion with enough support from actual votes, not a person or a vote. The outline and dot positions are illustrative.',
   opinion_synthesis_aggregate_no_statistics: 'No public opinion currently meets the threshold for displaying statistics.',
@@ -535,6 +536,7 @@ Check the source’s license or terms of use before deciding whether to reproduc
   opinion_synthesis_map:
     'Colored areas represent voting groups. Each dot is a public opinion the group tended to agree with, not a person or a vote. Outlines and dot positions are illustrative. Small groups are listed by size only.',
   opinion_synthesis_group_size: 'Group {id}: {count} participants',
+  opinion_synthesis_count_only: 'Count only',
   opinion_synthesis_my_group: 'Your voting group: {id}',
   opinion_synthesis_statistics: 'Voting statistics',
   opinion_synthesis_no_statistics: 'No cross-group statistics can be shown publicly yet.',

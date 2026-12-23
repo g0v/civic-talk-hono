@@ -440,6 +440,9 @@
   .my-auto {
     margin-block: auto;
   }
+  .ms-1 {
+    margin-inline-start: var(--spacing);
+  }
   .ms-2 {
     margin-inline-start: calc(var(--spacing) * 2);
   }
@@ -944,6 +947,9 @@
   .rounded-lg {
     border-radius: var(--radius-lg);
   }
+  .rounded-md {
+    border-radius: var(--radius-md);
+  }
   .rounded-pill {
     border-radius: var(--radius-pill);
   }
@@ -1099,6 +1105,9 @@
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-vt-democratic-red) 5%, transparent);
     }
+  }
+  .bg-vt-fg-1 {
+    background-color: var(--color-vt-fg-1);
   }
   .bg-vt-jade-green {
     background-color: var(--color-vt-jade-green);
@@ -1520,6 +1529,9 @@
   }
   .text-teal {
     color: var(--color-teal);
+  }
+  .text-vt-bg-2 {
+    color: var(--color-vt-bg-2);
   }
   .text-vt-black {
     color: var(--color-vt-black);
