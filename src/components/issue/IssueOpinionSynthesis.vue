@@ -4,6 +4,7 @@ import { renderSVG } from 'uqr'
 import { useAuth } from '../../composables/useAuth'
 import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 import { formatDate, useI18n } from '../../l10n'
+import { describeSynthesisStatistic, statisticKeys, type SynthesisStatistic } from '../../lib/issueOpinionSynthesisStatistics'
 import IssueOpinionSynthesisMap from './IssueOpinionSynthesisMap.vue'
 
 const props = defineProps<{ readonly issueId: number; readonly discussionEnded?: boolean; readonly booklet?: boolean }>()
@@ -19,11 +20,6 @@ const statusKeys = {
   clustered: 'opinion_synthesis_clustered',
   capacity: 'opinion_synthesis_capacity',
 } as const
-const statisticKeys = {
-  common_agree: 'opinion_synthesis_common_agree',
-  common_disagree: 'opinion_synthesis_common_disagree',
-  tension: 'opinion_synthesis_tension',
-} as const
 const reportKeys = {
   unavailable: 'opinion_synthesis_report_unavailable',
   pending: 'opinion_synthesis_report_pending',
@@ -37,8 +33,6 @@ const sectionKeys = {
 } as const
 
 type Group = { readonly id: number; readonly size: number; readonly x: number | null; readonly y: number | null }
-type GroupSignal = { readonly id: number; readonly direction: 'agree' | 'disagree' }
-type Statistic = { readonly opinionId: number; readonly body: string; readonly kind: keyof typeof statisticKeys; readonly groups: readonly GroupSignal[] }
 type ReportSection = { readonly kind: keyof typeof sectionKeys; readonly text: string; readonly opinionIds: readonly number[] }
 type Synthesis = {
   readonly status: keyof typeof statusKeys
@@ -46,7 +40,7 @@ type Synthesis = {
   readonly votesRequired: number
   readonly groups: readonly Group[]
   readonly myGroup: number | null
-  readonly statistics: readonly Statistic[]
+  readonly statistics: readonly SynthesisStatistic[]
   readonly reportStatus: keyof typeof reportKeys
   readonly report: { readonly sections: readonly ReportSection[]; readonly generatedAt: number } | null
 }
@@ -115,6 +109,7 @@ watch(visibleReport, report => {
 }, { flush: 'post' })
 const failed = ref(false)
 const aggregate = computed(() => result.value?.status === 'unclustered')
+const statistics = computed(() => result.value?.statistics.map(item => describeSynthesisStatistic(item, aggregate.value)) ?? [])
 const myGroup = computed(() => {
   const current = result.value
   if (props.booklet || !viewerId.value || current?.status !== 'clustered') return null
@@ -243,14 +238,14 @@ onMounted(() => {
       <template v-if="result.groups.length">
         <section aria-labelledby="opinion-synthesis-statistics" class="space-y-3">
           <h4 id="opinion-synthesis-statistics" class="m-0 font-serif text-base">{{ t('opinion_synthesis_statistics') }}</h4>
-          <p v-if="!result.statistics.length" class="m-0 text-vt-fg-2">{{ t(aggregate ? 'opinion_synthesis_aggregate_no_statistics' : 'opinion_synthesis_no_statistics') }}</p>
+          <p v-if="!statistics.length" class="m-0 text-vt-fg-2">{{ t(aggregate ? 'opinion_synthesis_aggregate_no_statistics' : 'opinion_synthesis_no_statistics') }}</p>
           <ul v-else class="m-0 list-none divide-y divide-vt-border p-0">
-            <li v-for="item in result.statistics" :key="`${item.opinionId}-${item.kind}`" class="space-y-2 py-3">
+            <li v-for="item in statistics" :key="`${item.opinionId}-${item.kind}`" class="space-y-2 py-3">
               <p class="m-0 text-sm font-medium">
-                {{ t(aggregate && item.kind !== 'tension' ? (item.kind === 'common_agree' ? 'opinion_synthesis_aggregate_agree' : 'opinion_synthesis_aggregate_disagree') : statisticKeys[item.kind]) }}
+                {{ t(item.label) }}
               </p>
               <p class="m-0 whitespace-pre-wrap">{{ item.body }}</p>
-              <ul v-if="!aggregate && item.groups.length" class="m-0 list-inside list-disc text-sm text-vt-fg-2">
+              <ul v-if="item.groups.length" class="m-0 list-inside list-disc text-sm text-vt-fg-2">
                 <li v-for="group in item.groups" :key="group.id">
                   {{ t(group.direction === 'agree' ? 'opinion_synthesis_group_agree' : 'opinion_synthesis_group_disagree', { id: group.id }) }}
                 </li>
