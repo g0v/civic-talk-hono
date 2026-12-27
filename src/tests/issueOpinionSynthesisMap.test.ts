@@ -7,8 +7,8 @@ import { analyzeOpinionVotes } from '../opinions/synthesisMath'
 
 type Vote = Parameters<typeof analyzeOpinionVotes>[1][number]
 
-async function renderMap(first: number, second = 0) {
-  const opinions = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, body: `Public opinion ${i + 1}`, authorId: null }))
+async function renderMap(first: number, second = 0, opinionCount = 10) {
+  const opinions = Array.from({ length: opinionCount }, (_, i) => ({ id: i + 1, body: `Public opinion ${i + 1}`, authorId: null }))
   const votes = Array.from({ length: first + second }, (_, i) =>
     opinions.map<Vote>(({ id }, j) => {
       const value = second ? (i >= first && j < 5 ? -1 : 1) : (j === i % 10 ? 0 : 1)
@@ -29,7 +29,7 @@ async function renderMap(first: number, second = 0) {
   return {
     figure,
     labels: Array.from(figure?.matchAll(/<text\b[^>]*>([^<]+)<\/text>/g) ?? [], match => match[1]),
-    areas: figure?.match(/<polygon\b/g)?.length ?? 0,
+    areas: figure?.match(/<(?:ellipse|polygon)\b/g)?.length ?? 0,
     opinions: figure?.match(/<circle\b/g)?.length ?? 0,
     legend: Array.from(html.matchAll(/<li>([\s\S]*?)<\/li>/g), match => match[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()),
   }
@@ -41,6 +41,27 @@ describe('opinion synthesis map', () => {
     expect(view.figure).toContain(`合併呈現 · ${count} 位達標者`)
     expect(view.figure).toContain('不代表所有人的投票一致')
     expect(view).toMatchObject({ labels: [], areas: 1, opinions: 10 })
+  })
+
+  it('keeps clearance around the whole disc of every public opinion at full map capacity', async () => {
+    const { figure, opinions } = await renderMap(16, 0, 16)
+    expect(opinions).toBe(16)
+    const cloud = figure?.match(/<ellipse\b[^>]*\brx="([^"]+)"[^>]*\bry="([^"]+)"/)
+    expect(cloud).not.toBeNull()
+    const rx = Number(cloud?.[1])
+    const ry = Number(cloud?.[2])
+    const dots = Array.from(figure?.matchAll(/<circle\b[^>]*\bcx="([^"]+)"[^>]*\bcy="([^"]+)"[^>]*\br="([^"]+)"/g) ?? [])
+    expect(dots).toHaveLength(16)
+    for (const [, cx, cy, radius] of dots) {
+      // 檢查整圈，而非只測圓心；留白需涵蓋輪廓筆畫。
+      for (let sample = 0; sample < 24; sample++) {
+        const angle = sample * Math.PI / 12
+        const clearance = Number(radius) + 15
+        const x = Number(cx) + clearance * Math.cos(angle)
+        const y = Number(cy) + clearance * Math.sin(angle)
+        expect(Math.hypot(x / rx, y / ry)).toBeLessThan(1)
+      }
+    }
   })
 
   it('labels both drawable groups without presenting them as an aggregate', async () => {

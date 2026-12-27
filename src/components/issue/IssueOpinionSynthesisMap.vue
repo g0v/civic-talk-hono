@@ -41,6 +41,8 @@ const opinionSlots = [
   [-53, -36],
 ] as const
 
+const opinionRadius = 4.5
+
 const mapGroups = computed(() => {
   const groups = props.groups.filter(hasPublicCenter)
   if (!groups.length) return []
@@ -63,6 +65,18 @@ const mapGroups = computed(() => {
       .map((opinion, index) => ({ id: opinion.opinionId, body: opinion.body, x: opinionSlots[index][0], y: opinionSlots[index][1] })),
   }))
 })
+
+const aggregateCloud = computed(() => {
+  const rx = 118
+  const ry = 61
+  const clearance = opinionRadius + 16
+  // 橢圓正規化後，以較短軸換算安全距離，確保整顆點在雲內並留白。
+  const scale = (mapGroups.value[0]?.opinions ?? []).reduce(
+    (extent, { x, y }) => Math.max(extent, Math.hypot(x / rx, y / ry) + clearance / ry),
+    1
+  )
+  return { rx: rx * scale, ry: ry * scale }
+})
 </script>
 
 <template>
@@ -78,9 +92,20 @@ const mapGroups = computed(() => {
         </p>
         <svg :viewBox="aggregate ? '0 36 440 182' : '0 0 440 218'" role="img" aria-labelledby="opinion-synthesis-map-caption" class="block w-full">
           <g v-for="(group, index) in mapGroups" :key="group.id" :class="index % 2 === 0 ? 'text-vt-jade-green' : 'text-vt-wheat-yellow'" :transform="`translate(${group.x},${group.y})`">
+            <ellipse
+              v-if="aggregate"
+              :rx="aggregateCloud.rx"
+              :ry="aggregateCloud.ry"
+              fill="currentColor"
+              fill-opacity=".16"
+              stroke="currentColor"
+              stroke-opacity=".64"
+              stroke-width="1.5"
+            />
             <polygon
+              v-else
               points="-90,-12 -70,-53 -22,-68 34,-64 76,-43 89,6 71,47 18,65 -35,61 -78,36"
-              :transform="aggregate ? 'scale(1.6 1)' : index % 2 === 0 ? undefined : 'scale(-1 1)'"
+              :transform="index % 2 === 0 ? undefined : 'scale(-1 1)'"
               fill="currentColor"
               fill-opacity=".16"
               stroke="currentColor"
@@ -88,7 +113,7 @@ const mapGroups = computed(() => {
               stroke-width="1.5"
               stroke-linejoin="round"
             />
-            <circle v-for="opinion in group.opinions" :key="opinion.id" :cx="opinion.x" :cy="opinion.y" r="4.5" fill="currentColor">
+            <circle v-for="opinion in group.opinions" :key="opinion.id" :cx="opinion.x" :cy="opinion.y" :r="opinionRadius" fill="currentColor">
               <title>{{ opinion.body }}</title>
             </circle>
             <text v-if="!aggregate" y="-77" text-anchor="middle" class="fill-vt-fg-1 text-sm font-semibold">
