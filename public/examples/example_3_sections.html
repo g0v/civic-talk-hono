@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>長者健保修法｜三段式範例</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --text: #1f2933;
+    --muted: #52606d;
+    --border: #d9e2ec;
+    --root: #1e293b;
+    --pro: #2e7d32;
+    --pro-bg: #eef7ef;
+    --con: #c62828;
+    --con-bg: #fdeeee;
+    --clr: #455a64;
+    --clr-bg: #f1f5f9;
+    --ai: #b45309;
+    --ai-bg: #fef9c3;
+    --ai-border: #eab308;
+    --link: #1d4ed8;
+    --accent: #172f49;
+    --accent-text: #fff;
+    --focus: #2464bb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111922;
+      --surface: #192534;
+      --text: #edf2f8;
+      --muted: #b7c6d7;
+      --border: #46566a;
+      --clr-bg: #233243;
+      --root: #233b53;
+      --pro-bg: #142e25;
+      --con-bg: #402327;
+      --ai-bg: #352a16;
+      --link: #a6cdff;
+      --accent: #c5deff;
+      --accent-text: #132a42;
+      --focus: #a6cdff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: clamp(1.25rem, 4vw, 2.75rem) max(clamp(1rem, 4vw, 2rem), calc((100% - 76rem) / 2));
+  }
+  .title-block h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.5rem); line-height: 1.25; text-wrap: balance; }
+  .title-block p { margin: .5rem 0 0; color: var(--muted); max-width: 42em; text-wrap: pretty; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.25rem; }
+  button { font: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .action-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 7px; min-height: 44px; padding: .375rem .75rem; font-size: .875rem; font-weight: 600; cursor: pointer;
+  }
+  .action-btn:hover, .segmented-track button:hover, .chip:hover { background: var(--clr-bg); }
+  .action-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .segmented-group {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+    background: var(--clr-bg); border: 1px solid var(--border); border-radius: 8px; padding: 3px 3px 3px 9px;
+  }
+  .segmented-label { font-size: .875rem; font-weight: 600; color: var(--muted); }
+  .segmented-track { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
+  .segmented-track button {
+    border: none; background: var(--surface); color: var(--text); border-radius: 5px;
+    min-height: 44px; padding: .25rem .625rem; font-size: .875rem; font-weight: 600; cursor: pointer;
+  }
+  .segmented-track button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+  .legend {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: .75rem max(clamp(1rem, 4vw, 2rem), calc((100% - 76rem) / 2));
+    background: var(--clr-bg); border-bottom: 1px solid var(--border);
+    font-size: .875rem; color: var(--muted);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .dash-sample { width: 18px; height: 12px; border: 1.5px dashed var(--muted); border-radius: 3px; flex: none; }
+  body.news-only .legend-ai { display: none; }
+
+  main { max-width: 80rem; margin-inline: auto; padding: 1.5rem clamp(1rem, 4vw, 2rem) 3rem; }
+  .issue-index { margin-block: 1.25rem 2rem; }
+  .issue-index h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
+  .issue-index ol { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding-inline-start: 0; list-style: none; }
+  .issue-index a {
+    display: flex; align-items: center; min-height: 44px;
+    padding: .375rem .75rem; border: 1px solid var(--border); border-radius: 7px;
+    color: var(--link); background: var(--surface); text-underline-offset: .18em;
+  }
+
+  /* 核心議題 */
+  .root-card {
+    background: var(--root); color: #fff; border-radius: 12px; padding: clamp(1rem, 3vw, 1.75rem);
+  }
+  .root-card .badges .badge { background: rgba(255,255,255,.16); color: #f8fafc; }
+  .root-card h2 { margin: .375rem 0; font-size: clamp(1.25rem, 3vw, 1.65rem); line-height: 1.4; text-wrap: pretty; }
+  .root-card p { margin: 0; color: #e2e8f0; }
+  .root-card .refs { color: #cbd5e1; border-top-color: rgba(226,232,240,.28); }
+  .root-card .refs a { color: #93c5fd; }
+
+  /* 爭點列 */
+  .issue {
+    border-top: 1px solid var(--border);
+    padding-block: 1.5rem; margin-bottom: 1rem; scroll-margin: .5rem;
+  }
+  .issue-head { margin-bottom: 1.25rem; }
+  .issue-topic { font-size: .875rem; font-weight: 700; color: var(--muted); }
+  .issue-head h2 { margin: .25rem 0; font-size: clamp(1.125rem, 2.5vw, 1.5rem); line-height: 1.45; text-wrap: balance; width: fit-content; }
+  .issue-head p { margin: .375rem 0 0; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .col { display: flex; flex-direction: column; gap: .625rem; min-width: 0; }
+  .col-label { margin: 0; padding: .375rem .75rem; border-radius: 6px; font-size: 1rem; color: #fff; }
+  .col.pro .col-label { background: var(--pro); }
+  .col.clr .col-label { background: var(--clr); }
+  .col.con .col-label { background: var(--con); }
+  .col-empty { margin: 0; color: var(--muted); padding: .75rem; border: 1px dashed var(--border); border-radius: 8px; }
+
+  /* 卡片 */
+  .card {
+    border: 1px solid var(--border); border-radius: 9px; padding: .75rem; background: var(--surface);
+  }
+  .card.pro { background: var(--pro-bg); }
+  .card.con { background: var(--con-bg); }
+  .card.dashed { border-style: dashed; border-color: var(--muted); }
+  .card.hl { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 5px; }
+  .badge { font-size: .8125rem; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--clr-bg); color: var(--text); }
+  .badge.relation, .badge.reply { background: var(--surface); border: 1px solid var(--border); }
+  .badge.reply { border-style: dashed; }
+  .code { font-size: .8125rem; font-weight: 700; color: var(--muted); }
+  .card h4 { margin: .375rem 0; font-size: 1rem; line-height: 1.45; text-wrap: balance; }
+  .short, .body { margin: 0; font-size: .9375rem; }
+  .details-toggle { cursor: pointer; color: var(--link); min-height: 44px; padding-block: .625rem; font-size: .875rem; }
+  .details-toggle:hover { text-decoration: underline; text-underline-offset: .18em; }
+  .card:has(details[open]) .short { display: none; }
+  .refs { margin-top: .75rem; padding-top: .5rem; border-top: 1px solid var(--border); font-size: .875rem; color: var(--muted); }
+  .refs ul { margin: 3px 0 0; padding-left: 15px; }
+  .refs li { margin: 2px 0; }
+  .refs a { color: var(--link); text-decoration: underline; text-underline-offset: .18em; }
+
+  /* 待釐清 */
+  .clarify-item {
+    background: var(--clr-bg); border: 1px solid var(--border); border-radius: 9px; padding: .75rem;
+    font-size: .9375rem;
+  }
+  .clarify-item p { margin: 0; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; align-items: center; }
+  .chips .chips-label { font-size: .875rem; color: var(--muted); }
+  .chip {
+    min-width: 44px; min-height: 44px; font-size: .875rem; font-weight: 700; border-radius: 7px;
+    padding: .25rem .625rem; cursor: pointer; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+  }
+  .clarify-item .note { margin-top: .375rem; font-size: .875rem; color: var(--muted); }
+  body.news-only .clarify-item, body.news-only .col.clr, body.news-only .ai-banner { display: none; }
+  body.news-only .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* AI 橫幅 */
+  .ai-banner {
+    margin-top: 1.25rem; background: var(--ai-bg); border: 1px dashed var(--ai-border);
+    border-radius: 9px; padding: .875rem;
+  }
+  .ai-banner .badge { background: var(--ai); color: #fff; }
+  .ai-banner p { margin: .375rem 0 0; font-size: .9375rem; }
+  .ai-banner .ai-note { font-size: .8125rem; color: var(--muted); }
+
+  @media (width < 56rem) {
+    main { max-width: 42rem; }
+    .cols, body.news-only .cols { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  }
+  @media print {
+    .toolbar, .issue-index, .chips, .details-toggle, .card .short { display: none; }
+    .card details::details-content { content-visibility: visible; }
+    .issue-head, .col-label { break-after: avoid; }
+    .card, .clarify-item, .ai-banner { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>長者健保修法｜三段式範例</h1>
+    <p>每個爭點分成「支持」、「待釐清」與「反對」。先比較主張，再展開「內文與來源」；也可點選待釐清區的編號，跳到對應紀錄。</p>
+  </div>
+  <div class="toolbar">
+    <button type="button" class="action-btn" id="btn-expand" onclick="toggleExpandAll()">展開全部內文</button>
+    <button type="button" class="action-btn" id="btn-news-only" aria-pressed="false" onclick="toggleNewsOnly()">只顯示新聞卡片</button>
+    <div class="segmented-group" role="group" aria-label="資料來源顯示">
+      <span class="segmented-label">來源名稱：</span>
+      <div class="segmented-track">
+        <button type="button" id="opt-ref-short" aria-pressed="true" onclick="setRefMode('short')">簡潔</button>
+        <button type="button" id="opt-ref-full" aria-pressed="false" onclick="setRefMode('full')">完整</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="legend" role="group" aria-label="圖例">
+  <span class="legend-item"><span class="dot" style="background:#2e7d32"></span>支持</span>
+  <span class="legend-item"><span class="dot" style="background:#455a64"></span>待釐清</span>
+  <span class="legend-item"><span class="dot" style="background:#c62828"></span>反對</span>
+  <span class="legend-item legend-ai"><span class="dot" style="background:#eab308"></span>AI 調和建議</span>
+  <span class="legend-item"><span class="dash-sample"></span>虛線框：補充或行政處置</span>
+</div>
+
+<main id="main">
+  <noscript><p>請啟用 JavaScript 以瀏覽爭點、立場及資料來源。</p></noscript>
+  <div id="root-mount"></div>
+  <nav class="issue-index" aria-labelledby="index-title" hidden>
+    <h2 id="index-title">爭點索引</h2>
+    <ol id="issue-index"></ol>
+  </nav>
+  <div id="issues-mount"></div>
+</main>
+
+<script>
+const AI_DISCLAIMER = "由 AI 生成，供討論參考，不代表已達成共識。";
+
+const TREE_DATA = {
+  id: "root",
+  stance: "root",
+  label: "核心議題",
+  date: "2026/10/16 三讀",
+  title: "65歲以上且綜所稅率未達20%長者，健保費改由中央全額補助",
+  body: "老福法第22條修正後，政院於 11/06 決定不副署，目前未上路。",
+  refs: [
+    { short: "中央社（2026/10/16）", full: "中央社：三讀通過紀錄（2026/10/16）", url: "https://www.cna.com.tw/news/aipl/202610160206.aspx" },
+    { short: "中央社（2026/11/06）", full: "中央社：政院不副署決定（2026/11/06）", url: "https://www.cna.com.tw/news/aipl/202611060260.aspx" }
+  ],
+  collapsed: false,
+  children: [
+    {
+      id: "issue-1",
+      stance: "subissue",
+      date: "城鄉公平性",
+      title: "補助該維持各縣市因地制宜，或由中央統一拉齊？",
+      body: "比較水平分配：各地補助規則不同，應由地方自理或中央買單？",
+      aiConsensus: "訂定全國一致的最低保障基準由中央托底，各縣市若要加碼則須自行公開財源並與統籌分配款連動檢討。",
+      collapsed: true,
+      children: [
+        {
+          id: "n-1-1",
+          stance: "pro",
+          date: "2026/10/16–10/21",
+          relation: "首發支持",
+          title: "拉齊各縣市落差，避免區域差別待遇",
+          body: "逾半縣市已補貼長者健保差額，統一改由中央負擔可消除城鄉差距。",
+          refs: [
+            { short: "央廣（2026/10/16）", full: "央廣：老盟談全國統一（2026/10/16）", url: "https://www.rti.org.tw/news?uid=3&pid=238052" },
+            { short: "聯合報社論（2026/10/21）", full: "聯合報社論：拉齊縣市落差（2026/10/21）", url: "https://udn.com/news/story/7338/9827277" }
+          ],
+          collapsed: true,
+          children: [
+            {
+              id: "n-1-2",
+              stance: "con",
+              date: "2026/11/02–11/10",
+              relation: "直接反駁",
+              title: "地方已增統籌財源，不該把加碼支票丟回中央",
+              body: "財劃法修法已替地方多爭取 4,700 億元，各縣市自己開出的加碼承諾應由地方財政承擔。",
+              refs: [
+                { short: "社福總盟（2026/11/02）", full: "社福總盟：孫一信談財劃法4,700億（2026/11/02）", url: "https://www.facebook.com/eduniontaiwan/posts/%E5%BC%B1%E5%8B%A2%E9%95%B7%E8%80%85%E9%86%AB%E7%99%82%E8%A3%9C%E5%8A%A9%E4%B8%8D%E8%83%BD%E5%88%AA%E5%81%A5%E4%BF%9D%E8%B2%A1%E5%8B%99%E5%81%A5%E5%85%A8%E4%B8%8D%E6%87%89%E6%94%BE%E6%A3%84%E8%80%81%E4%BA%BA%E7%A6%8F%E5%88%A9%E6%B3%95%E9%8C%AF%E8%AA%A4%E4%BF%AE%E6%B3%95%E4%B8%8D%E6%87%89%E4%B8%8A%E8%B7%AF%E5%8F%B0%E7%81%A3%E7%A4%BE%E6%9C%83%E7%A6%8F%E5%88%A9%E7%B8%BD%E7%9B%9F%E7%A7%98%E6%9B%B8%E9%95%B7%E5%AD%AB%E4%B8%80%E4%BF%A1%E7%99%BC%E8%A8%80%E5%AE%8C%E6%95%B4%E6%96%B0%E8%81%9E%E7%A8%BF%E8%AB%8B%E8%A6%8B%E7%95%99%E8%A8%80%E5%AD%AB%E4%B8%80%E4%BF%A1%E5%85%A9%E5%B9%B4%E5%89%8D%E8%A8%80%E8%80%85%E8%AB%84%E8%AB%84%E5%85%A9%E5%B9%B4%E5%BE%8C%E8%81%BD%E8%80%85%E8%97%90%E8%97%90%E7%A4%BE%E6%9C%83%E7%A6%8F%E5%88%A9/1544587454369794/" },
+                { short: "中央社（2026/11/10）", full: "中央社：卓榮泰談統籌稅款增加（2026/11/10）", url: "https://www.cna.com.tw/news/aipl/202611100035.aspx" }
+              ],
+              collapsed: true,
+              children: []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: "issue-2",
+      stance: "subissue",
+      date: "財源與世代負擔",
+      title: "每年近 400 億至 628.6 億元經費，是否轉嫁青壯年？",
+      body: "比較垂直分配：補助財源由誰負擔，是否擠壓醫療與社福預算？",
+      aiConsensus: "改採分階段試算並設立獨立專款預算上限，同步公開對護理人力、點值與新藥給付的影響評估，避免排擠既有醫療資源。",
+      collapsed: true,
+      children: [
+        {
+          id: "n-2-1",
+          stance: "con",
+          date: "2026/10/16",
+          relation: "首發質疑",
+          title: "加重青壯年與財政負擔，恐排擠社福預算",
+          body: "約 403 萬名長者符合資格，年增支出近 400 億元，2049 年推估升至 628.6 億元。",
+          refs: [
+            { short: "經濟日報（2026/10/16）", full: "經濟日報：增支近400億試算（2026/10/16）", url: "https://money.udn.com/money/story/7307/9819821" },
+            { short: "TVBS（2026/10/16）", full: "TVBS：衛福部試算保費與稅負（2026/10/16）", url: "https://health.tvbs.com.tw/medical/366750" }
+          ],
+          collapsed: true,
+          children: [
+            {
+              id: "n-2-2a",
+              stance: "pro",
+              date: "2026/10/21",
+              relation: "直接反駁（基金）",
+              title: "改由中央公務預算補助，不侵蝕健保基金",
+              body: "中央編預算代繳屬於外部財源投入，不會直接掏空健保基金運作。",
+              refs: [
+                { short: "聯合報社論（2026/10/21）", full: "聯合報社論：不影響健保基金（2026/10/21）", url: "https://udn.com/news/story/7338/9827277" }
+              ],
+              collapsed: true,
+              children: []
+            },
+            {
+              id: "n-2-2b",
+              stance: "pro",
+              date: "2026/11/05–11/07",
+              relation: "直接反駁（扶養）",
+              title: "代繳父母保費可減輕三明治世代扶養壓力",
+              body: "藍營立委主張中央分擔長輩保費，能直接替同時養老育幼的子女減壓。",
+              refs: [
+                { short: "美麗島電子報（2026/11/05）", full: "美麗島電子報：洪孟楷談三明治世代（2026/11/05）", url: "https://my-formosa.com.tw/article/444abe78-dac9-5c27-b5e2-7c1046255faf" },
+                { short: "公庫（2026/11/07）", full: "公庫：許宇甄批推回扶養重擔（2026/11/07）", url: "https://www.civilmedia.tw/archives/142041" }
+              ],
+              collapsed: true,
+              children: [
+                {
+                  id: "n-2-3",
+                  stance: "con",
+                  date: "2026/11/04–11/05",
+                  relation: "醫界再反駁",
+                  title: "七大醫團憂排擠護理人力、點值與新藥預算",
+                  body: "醫師公會全聯會、台灣醫院協會、台灣醫務管理學會等 7 個醫事團體聯名呼籲正視健保財務與世代公平疑慮、審慎再議。",
+                  refs: [
+                    { short: "ETtoday健康雲（2026/11/04）", full: "ETtoday健康雲：七大醫團聲明（2026/11/04）", url: "https://health.ettoday.net/news/3266057" }
+                  ],
+                  collapsed: true,
+                  children: []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: "issue-3",
+      stance: "subissue",
+      date: "排富與弱勢",
+      title: "稅率未達 20% 是否合理排富？",
+      body: "以綜所稅率切門檻，能否反映真實經濟能力並維持量能付費？",
+      aiConsensus: "改用「所得＋非自住資產」並依級距部分補助取代全額一刀切，讓資源優先集中到真正現金流與資產都偏弱勢的長者。",
+      collapsed: true,
+      children: [
+        {
+          id: "n-3-1",
+          stance: "con",
+          date: "2026/10/16–10/19",
+          relation: "首發質疑",
+          title: "涵蓋逾八成長者，恐排擠弱勢資源",
+          body: "只用稅率一刀切過於粗糙，可能壓縮中低收入族群的社福配置。",
+          refs: [
+            { short: "經濟日報（2026/10/16）", full: "經濟日報：優先照顧弱勢原則（2026/10/16）", url: "https://money.udn.com/money/story/7307/9819821" },
+            { short: "中央社（2026/10/19）", full: "中央社：石崇良談門檻粗糙（2026/10/19）", url: "https://www.cna.com.tw/news/ahel/202610190038.aspx" }
+          ],
+          collapsed: true,
+          children: [
+            {
+              id: "n-3-2",
+              stance: "pro",
+              date: "2026/10/16–10/20",
+              relation: "直接反駁",
+              title: "已設稅率排富門檻，弱勢另有多軌保障",
+              body: "限定未達申報標準或稅率未達 20% 才補助，弱勢族群另有社救法等保障。",
+              refs: [
+                { short: "中央社（2026/10/16）", full: "中央社：民眾黨團說明門檻（2026/10/16）", url: "https://www.cna.com.tw/news/aipl/202610160206.aspx" },
+                { short: "自由時報（2026/10/20）", full: "自由時報：藍白引述既有保障（2026/10/20）", url: "https://news.ltn.com.tw/news/politics/paper/1775183" }
+              ],
+              collapsed: true,
+              children: [
+                {
+                  id: "n-3-3a",
+                  stance: "con",
+                  date: "2026/10/28–11/06",
+                  relation: "再反駁（資產）",
+                  title: "僅看稅率忽略資產與免稅收入，甚至出現逆分配",
+                  body: "長者平均財富高且部分退休給付免稅，全額補助反而讓高投保金額者領更多。",
+                  refs: [
+                    { short: "三立新聞網（2026/10/28）", full: "三立新聞網：連賢明談平均財富（2026/10/28）", url: "https://health.setn.com/news/1929716" },
+                    { short: "ETtoday永續雲（2026/11/06）", full: "ETtoday永續雲：社福總盟談上限差異（2026/11/06）", url: "https://esg.ettoday.net/news/3267775" }
+                  ],
+                  collapsed: true,
+                  children: []
+                },
+                {
+                  id: "n-3-3b",
+                  stance: "con",
+                  date: "2026/11/05",
+                  relation: "再反駁（所得）",
+                  title: "年所得 155.8 萬以下可全補，青年中位數不到 60 萬",
+                  body: "衛福部次長呂建德引述民間監督健保聯盟試算，65 至 69 歲單身長者年所得 155.8 萬元以下即免繳，高於年輕受薪族年薪中位數（不到 60 萬元）。",
+                  refs: [
+                    { short: "遠見雜誌（2026/11/05）", full: "遠見雜誌：呂建德引述155.8萬試算（2026/11/05）", url: "https://www.gvm.com.tw/article/134306" }
+                  ],
+                  collapsed: true,
+                  children: []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: "issue-4",
+      stance: "subissue",
+      date: "憲政與程序",
+      title: "立法程序與財源是否合憲合法？",
+      body: "大幅增加歲出的修法是否符合預算法與憲法權力分立要求？",
+      aiConsensus: "建立重大歲出法案的強制財務影響評估與院際協商時限，讓財源爭議回到公開數據審查而非僵持於不副署程序。",
+      collapsed: true,
+      children: [
+        {
+          id: "n-4-1",
+          stance: "con",
+          date: "2026/10/16–11/05",
+          relation: "首發質疑",
+          title: "未先徵詢政院並指明財源",
+          body: "政院主張修法違反憲法第 70 條與預算法第 91 條的徵詢及財源義務。",
+          refs: [
+            { short: "經濟日報（2026/10/16）", full: "經濟日報：卓榮泰談憲法70條（2026/10/16）", url: "https://money.udn.com/money/story/7307/9819821" },
+            { short: "行政院新聞稿（2026/11/05）", full: "行政院新聞稿：修法三大問題（2026/11/05）", url: "https://www.ey.gov.tw/Page/9277F759E41CCD91/92740cf4-2585-4cc7-8593-d6d9ffd90f9b" }
+          ],
+          collapsed: true,
+          children: [
+            {
+              id: "n-4-2",
+              stance: "pro",
+              date: "2026/10/21–11/05",
+              relation: "轉移焦點／補充",
+              edgeStyle: "dashed",
+              title: "改由公務預算支應占比低，並批政院累計9度拒副署",
+              body: "社論指中央增支占總預算不到 1%；國民黨團批評行政院已累計 9 度拒絕副署立法院三讀法案，表態堅持修法立場。",
+              refs: [
+                { short: "聯合報社論（2026/11/01）", full: "聯合報社論：支出占總預算比例（2026/11/01）", url: "https://udn.com/news/story/7338/9849517" },
+                { short: "美麗島電子報（2026/11/05）", full: "美麗島電子報：藍營回應不副署（2026/11/05）", url: "https://my-formosa.com.tw/article/444abe78-dac9-5c27-b5e2-7c1046255faf" }
+              ],
+              collapsed: true,
+              children: [
+                {
+                  id: "n-4-3",
+                  stance: "con",
+                  date: "2026/11/06–12/07",
+                  relation: "反對派行政處置",
+                  edgeStyle: "dashed",
+                  title: "政院依憲法第37條不副署，總統表態支持",
+                  body: "卓榮泰強調維護憲政與財政紀律優先於選情，賴清德亦於 11/11 公開支持不副署決定。",
+                  refs: [
+                    { short: "中央社（2026/11/10）", full: "中央社：卓榮泰談憲政秩序（2026/11/10）", url: "https://www.cna.com.tw/news/aipl/202611100035.aspx" },
+                    { short: "中央社（2026/11/11）", full: "中央社：賴清德挺政院不副署（2026/11/11）", url: "https://www.cna.com.tw/news/aipl/202611110213.aspx" },
+                    { short: "卓榮泰臉書（2026/12/07）", full: "卓榮泰臉書：依憲法第37條不副署（2026/12/07）", url: "https://www.facebook.com/JungTaiCho/posts/%E6%B3%95%E6%A1%88%E7%82%BA%E4%BD%95%E4%B8%8D%E5%89%AF%E7%BD%B2%E8%A1%8C%E6%94%BF%E9%99%A2%E4%B8%8D%E8%83%BD%E5%B0%87%E9%8C%AF%E5%B0%B1%E9%8C%AF/1758043452357456/" }
+                  ],
+                  collapsed: true,
+                  children: []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: "issue-5",
+      stance: "subissue",
+      date: "條文與漏洞",
+      title: "三讀條文是否誤刪弱勢醫療補助法源？",
+      body: "再修正動議刪掉部分負擔與未給付醫療費用文字後，既有制度能否接住？",
+      aiConsensus: "優先提出技術性補正條文恢復部分負擔與未給付醫療費用授權，並清查 6.6 萬名中低收入老人與 11 縣市子法的銜接落差。",
+      collapsed: true,
+      children: [
+        {
+          id: "n-5-1",
+          stance: "con",
+          date: "2026/10/18–10/19",
+          relation: "首發質疑",
+          title: "刪掉部分負擔與未給付醫療費，子法恐失據",
+          body: "三讀後僅留健保費補助，原本涵蓋假牙、水晶體與支架等項目的子法面臨法源缺口。",
+          refs: [
+            { short: "中央社（2026/10/19）", full: "中央社：弱勢醫療補助影響（2026/10/19）", url: "https://www.cna.com.tw/news/ahel/202610190105.aspx" },
+            { short: "數位時代（2026/10/23）", full: "數位時代：條文變動解析（2026/10/23）", url: "https://www.bnext.com.tw/article/92775/elderly-welfare-act-nhi-premium-subsidy-cut" }
+          ],
+          collapsed: true,
+          children: [
+            {
+              id: "n-5-2",
+              stance: "pro",
+              date: "2026/10/19–10/20",
+              relation: "直接反駁",
+              title: "弱勢另有健保法與社救法，保障不會消失",
+              body: "許宇甄與民眾黨團主張健保法第36、49條及社救法第18至20條仍有獨立依據。",
+              refs: [
+                { short: "三立新聞網（2026/10/19）", full: "三立新聞網：民眾黨團回應（2026/10/19）", url: "https://www.setn.com/news/1924935" },
+                { short: "自由時報（2026/10/20）", full: "自由時報：許宇甄引述健保法與社救法（2026/10/20）", url: "https://news.ltn.com.tw/news/politics/paper/1775224" }
+              ],
+              collapsed: true,
+              children: [
+                {
+                  id: "n-5-3a",
+                  stance: "con",
+                  date: "2026/10/18–11/06",
+                  relation: "再反駁（法源與門檻）",
+                  title: "原提案仍留兩項，11縣市辦法恐失授權",
+                  body: "委員會原案仍保留相關文字，刪除後恐衝擊 11 縣市依老福法訂定的補助規定。",
+                  refs: [
+                    { short: "獨立評論（2026/11/05）", full: "獨立評論：孫一信拆解修法過程（2026/11/05）", url: "https://opinion.cw.com.tw/blog/profile/52/article/17941" },
+                    { short: "ETtoday永續雲（2026/11/06）", full: "ETtoday永續雲：11縣市補助法源（2026/11/06）", url: "https://esg.ettoday.net/news/3267775" }
+                  ],
+                  collapsed: true,
+                  children: []
+                },
+                {
+                  id: "n-5-3b",
+                  stance: "con",
+                  date: "2026/10/22–11/07",
+                  relation: "再反駁（資格縫隙）",
+                  title: "約 6.6 萬名中低收入老人不在社救法範圍內",
+                  body: "所得落在最低生活費 1.5 至 2.5 倍間的族群未納社救法，恐出現補助落差。",
+                  refs: [
+                    { short: "經民連（2026/10/22）", full: "經民連：6.6萬中低收入老人（2026/10/22）", url: "https://www.edunion.org.tw/newsrelease/20261022/" },
+                    { short: "中央社（2026/10/29）", full: "中央社：石崇良談遺漏風險（2026/10/29）", url: "https://www.cna.com.tw/news/aipl/202610290137.aspx" },
+                    { short: "公庫（2026/11/07）", full: "公庫：經民連回應不副署（2026/11/07）", url: "https://www.civilmedia.tw/archives/142041" }
+                  ],
+                  collapsed: true,
+                  children: []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+// 卡片預設顯示的一句內文（完整內文點開後顯示）
+const SHORT = {
+  "n-1-1": "逾半縣市已自行補貼，中央統一可消除差距",
+  "n-1-2": "財劃法已替地方多爭取 4,700 億元",
+  "n-2-1": "年增近 400 億元，2049 年推估 628.6 億元",
+  "n-2-2a": "中央編預算代繳，屬於外部財源",
+  "n-2-2b": "替同時養老育幼的子女減輕壓力",
+  "n-2-3": "7 個醫事團體聯名呼籲審慎再議",
+  "n-3-1": "只用稅率一刀切，過於粗糙",
+  "n-3-2": "弱勢另有社救法等保障",
+  "n-3-3a": "長者平均財富高，部分退休給付免稅",
+  "n-3-3b": "衛福部次長引述民間監督健保聯盟試算",
+  "n-4-1": "政院：違反憲法第 70 條、預算法第 91 條",
+  "n-4-2": "社論指中央增支占總預算不到 1%",
+  "n-4-3": "總統 11/11 公開支持不副署",
+  "n-5-1": "假牙、水晶體、支架等子法恐失法源",
+  "n-5-2": "健保法第 36、49 條與社救法第 18–20 條仍在",
+  "n-5-3a": "委員會原案仍保留，刪除後衝擊 11 縣市",
+  "n-5-3b": "所得在最低生活費 1.5–2.5 倍者未納入"
+};
+
+// 待釐清：雙方說法互相衝突、需要查證的地方（只整理現有卡片內容）
+const CLARIFY = {
+  "issue-1": [
+    { q: "縣市自行加碼的補助，該由地方還是中央出錢？", codes: ["1-1", "1-2"], note: "1-1 主張中央統一負擔；1-2 指地方已多 4,700 億財源" }
+  ],
+  "issue-2": [
+    { q: "改用中央公務預算代繳，是否仍會排擠護理人力、點值與新藥預算？", codes: ["2-2a", "2-3"], note: "2-2a 說不侵蝕健保基金；2-3 醫團擔心排擠" }
+  ],
+  "issue-3": [
+    { q: "只看綜所稅率，能否反映資產與免稅收入？", codes: ["3-2", "3-3a"], note: "3-2 說已設排富門檻；3-3a 說會出現逆分配" },
+    { q: "年所得 155.8 萬元以下可全補，門檻是否過高？", codes: ["3-3b"], note: "支持方尚無回應" }
+  ],
+  "issue-4": [
+    { q: "修法前是否必須先徵詢行政院、指明財源？", codes: ["4-1", "4-2"], note: "4-1 引憲法第 70 條、預算法第 91 條；4-2 改談支出占比與不副署次數" }
+  ],
+  "issue-5": [
+    { q: "健保法與社救法能否涵蓋約 6.6 萬名中低收入老人？", codes: ["5-2", "5-3b"], note: "5-2 說保障不會消失；5-3b 說不在社救法範圍內" },
+    { q: "11 縣市依老福法訂的補助辦法，是否失去授權？", codes: ["5-3a"], note: "支持方尚無回應" }
+  ]
+};
+
+const TOPIC_OF = (issue) => issue.date;   // 原資料把主題放在 date 欄位
+let refDisplayMode = "short";
+let newsOnlyMode = false;
+
+function indexToLetters(index) {
+  let result = ""; let n = index;
+  while (n >= 0) { result = String.fromCharCode(97 + (n % 26)) + result; n = Math.floor(n / 26) - 1; }
+  return result;
+}
+
+// 依原版規則編號，並記下每張卡回應哪一張
+function flattenIssue(issue, issueNum) {
+  const out = [];
+  function walk(parent, depth, parentCode) {
+    const kids = parent.children || [];
+    kids.forEach((child, i) => {
+      const suffix = kids.length > 1 ? indexToLetters(i) : "";
+      const code = `${issueNum}-${depth}${suffix}`;
+      out.push({ node: child, code, replyTo: parentCode });
+      walk(child, depth + 1, code);
+    });
+  }
+  walk(issue, 1, null);
+  return out;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function buildRefs(refs) {
+  const box = el("div", "refs");
+  box.appendChild(el("div", null, "來源："));
+  const ul = el("ul");
+  refs.forEach((r) => {
+    const li = el("li");
+    const a = el("a", null, refDisplayMode === "short" ? r.short : r.full);
+    a.href = r.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.dataset.short = r.short; a.dataset.full = r.full;
+    li.appendChild(a); ul.appendChild(li);
+  });
+  box.appendChild(ul);
+  return box;
+}
+
+function highlight(codes, on) {
+  codes.forEach((c) => {
+    document.querySelectorAll(`.card[data-code="${c}"]`).forEach((n) => n.classList.toggle("hl", on));
+  });
+}
+
+function buildCard(item) {
+  const n = item.node;
+  const card = el("article", `card ${n.stance}${n.edgeStyle === "dashed" ? " dashed" : ""}`);
+  card.dataset.code = item.code;
+
+  const badges = el("div", "badges");
+  badges.appendChild(el("span", "code", item.code));
+  if (n.date) badges.appendChild(el("span", "badge", n.date));
+  if (n.relation) badges.appendChild(el("span", "badge relation", n.relation));
+  if (item.replyTo) badges.appendChild(el("span", "badge reply", `回應 ${item.replyTo}`));
+  card.appendChild(badges);
+
+  card.appendChild(el("h4", null, n.title));
+  card.appendChild(el("p", "short", SHORT[n.id] || n.body || ""));
+
+  const details = el("details");
+  const summary = el("summary", "details-toggle", "內文與來源");
+  summary.setAttribute("aria-label", `內文與來源：${n.title}`);
+  details.appendChild(summary);
+  if (n.body) details.appendChild(el("p", "body", n.body));
+  if (n.refs && n.refs.length) details.appendChild(buildRefs(n.refs));
+  details.addEventListener("toggle", syncExpandButton);
+  card.appendChild(details);
+
+  if (item.replyTo) {
+    card.addEventListener("mouseenter", () => highlight([item.replyTo], true));
+    card.addEventListener("mouseleave", () => highlight([item.replyTo], false));
+  }
+  return card;
+}
+
+function buildColumn(kind, label) {
+  const col = el("div", `col ${kind}`);
+  col.appendChild(el("h3", "col-label", label));
+  return col;
+}
+
+function buildIssue(issue, idx) {
+  const num = idx + 1;
+  const sec = el("section", "issue");
+  sec.id = issue.id;
+
+  const head = el("div", "issue-head");
+  head.appendChild(el("span", "issue-topic", `爭點 ${num}｜${TOPIC_OF(issue)}`));
+  head.appendChild(el("h2", null, issue.title));
+  if (issue.body) head.appendChild(el("p", null, issue.body));
+  sec.appendChild(head);
+
+  const items = flattenIssue(issue, num);
+
+  const cols = el("div", "cols");
+  const pro = buildColumn("pro", "支持");
+  const clr = buildColumn("clr", "待釐清");
+  const con = buildColumn("con", "反對");
+
+  items.filter((it) => it.node.stance === "pro").forEach((it) => pro.appendChild(buildCard(it)));
+  items.filter((it) => it.node.stance === "con").forEach((it) => con.appendChild(buildCard(it)));
+  [pro, con].forEach((c) => { if (c.children.length === 1) c.appendChild(el("p", "col-empty", "本範例未收錄相關紀錄。")); });
+
+  (CLARIFY[issue.id] || []).forEach((c) => {
+    const box = el("div", "clarify-item");
+    box.appendChild(el("p", null, c.q));
+    const chips = el("div", "chips");
+    chips.appendChild(el("span", "chips-label", "查看紀錄："));
+    c.codes.forEach((code) => {
+      const chip = el("button", "chip", code);
+      chip.type = "button";
+      chip.setAttribute("aria-label", `查看紀錄 ${code}`);
+      chip.addEventListener("mouseenter", () => highlight([code], true));
+      chip.addEventListener("mouseleave", () => highlight([code], false));
+      chip.addEventListener("focus", () => highlight([code], true));
+      chip.addEventListener("blur", () => highlight([code], false));
+      chip.addEventListener("click", () => {
+        const target = document.querySelector(`.card[data-code="${code}"]`);
+        if (!target) return;
+        target.querySelector("details").open = true;
+        target.querySelector("summary").focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start" });
+      });
+      chips.appendChild(chip);
+    });
+    box.appendChild(chips);
+    if (c.note) box.appendChild(el("div", "note", c.note));
+    clr.appendChild(box);
+  });
+  if (clr.children.length === 1) clr.appendChild(el("p", "col-empty", "本範例未列出待釐清問題。"));
+
+  cols.appendChild(pro); cols.appendChild(clr); cols.appendChild(con);
+  sec.appendChild(cols);
+
+  if (issue.aiConsensus) {
+    const ai = el("div", "ai-banner");
+    ai.appendChild(el("span", "badge", "AI 調和建議"));
+    const txt = el("div");
+    txt.appendChild(el("p", null, issue.aiConsensus));
+    txt.appendChild(el("p", "ai-note", AI_DISCLAIMER));
+    ai.appendChild(txt);
+    sec.appendChild(ai);
+  }
+  return sec;
+}
+
+function buildRoot(r) {
+  const box = el("div", "root-card");
+  const badges = el("div", "badges");
+  badges.appendChild(el("span", "badge", r.label));
+  badges.appendChild(el("span", "badge", r.date));
+  box.appendChild(badges);
+  box.appendChild(el("h2", null, r.title));
+  box.appendChild(el("p", null, r.body));
+  if (r.refs) box.appendChild(buildRefs(r.refs));
+  return box;
+}
+
+function render() {
+  document.getElementById("root-mount").replaceChildren(buildRoot(TREE_DATA));
+  const mount = document.getElementById("issues-mount");
+  const issues = TREE_DATA.children || [];
+  mount.replaceChildren(...issues.map(buildIssue));
+  const index = document.getElementById("issue-index");
+  index.replaceChildren(...issues.map((issue, i) => {
+    const entry = el("li");
+    const link = el("a", null, `${i + 1}. ${TOPIC_OF(issue)}`);
+    link.href = `#${issue.id}`;
+    entry.appendChild(link);
+    return entry;
+  }));
+  index.closest("nav").hidden = issues.length === 0;
+}
+
+function setRefMode(mode) {
+  refDisplayMode = mode;
+  document.getElementById("opt-ref-short").setAttribute("aria-pressed", String(mode === "short"));
+  document.getElementById("opt-ref-full").setAttribute("aria-pressed", String(mode === "full"));
+  document.querySelectorAll(".refs a").forEach((a) => { a.textContent = mode === "short" ? a.dataset.short : a.dataset.full; });
+}
+
+function toggleNewsOnly() {
+  newsOnlyMode = !newsOnlyMode;
+  document.getElementById("btn-news-only").setAttribute("aria-pressed", String(newsOnlyMode));
+  document.body.classList.toggle("news-only", newsOnlyMode);
+}
+
+function toggleExpandAll() {
+  const cards = [...document.querySelectorAll(".card details")];
+  const open = !cards.every((card) => card.open);
+  cards.forEach((card) => { card.open = open; });
+  syncExpandButton();
+}
+
+function syncExpandButton() {
+  const cards = [...document.querySelectorAll(".card details")];
+  const allOpen = cards.length > 0 && cards.every((card) => card.open);
+  document.getElementById("btn-expand").textContent = allOpen ? "收合全部內文" : "展開全部內文";
+}
+
+render();
+</script>
+</body>
+</html>
