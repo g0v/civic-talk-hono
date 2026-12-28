@@ -6,6 +6,7 @@ import AppTutorial from '../components/layout/AppTutorial.vue'
 import IssueBooklet from '../components/issue/IssueBooklet.vue'
 import UiToast from '../components/ui/UiToast.vue'
 import IssueBriefingCarousel from '../components/issue/IssueBriefingCarousel.vue'
+import IssueBriefingPrompt from '../components/issue/IssueBriefingPrompt.vue'
 import IssueEmbedPage from '../components/issue/IssueEmbedPage.vue'
 import IssueMaterials from '../components/issue/IssueMaterials.vue'
 import IssueOpinionActions from '../components/issue/IssueOpinionActions.vue'
@@ -985,7 +986,11 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
             @copy-markdown="copyBriefingMarkdown"
             @report="openReport('briefing', $event)"
             @open-booklet="openIssueBooklet"
-          />
+          >
+            <template #overview-actions>
+              <IssueBriefingPrompt v-if="issue.abuse_flagged === 0" :issue="issue" :materials="materials" :briefing="briefing" />
+            </template>
+          </IssueBriefingCarousel>
           <div v-else :class="{ 'issue-browse-back': activeStep === 'comments' && commentAction === 'browse' }">
             <!-- back to issue details -->
             <div class="mb-2 flex items-center gap-3">
