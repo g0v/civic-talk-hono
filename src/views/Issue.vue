@@ -6,6 +6,7 @@ import AppTutorial from '../components/layout/AppTutorial.vue'
 import IssueBooklet from '../components/issue/IssueBooklet.vue'
 import UiToast from '../components/ui/UiToast.vue'
 import IssueBriefingCarousel from '../components/issue/IssueBriefingCarousel.vue'
+import IssueBriefingPrompt from '../components/issue/IssueBriefingPrompt.vue'
 import IssueEmbedPage from '../components/issue/IssueEmbedPage.vue'
 import IssueMaterials from '../components/issue/IssueMaterials.vue'
 import IssueOpinionActions from '../components/issue/IssueOpinionActions.vue'
@@ -932,7 +933,11 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
             :discussion-today="discussionToday"
             :discussion-ended="discussionEnded"
             @copy-rss-url="copyRssUrl"
-          />
+          >
+            <template #briefing-action>
+              <IssueBriefingPrompt v-if="!activeStep" :issue="issue" :materials="materials" :briefing="briefing" />
+            </template>
+          </IssuePageHeading>
 
           <nav
             class="issue-briefing-tabs"
