@@ -935,7 +935,7 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
             @copy-rss-url="copyRssUrl"
           >
             <template #briefing-action>
-              <IssueBriefingPrompt v-if="!activeStep && publicBriefing" :issue="issue" :materials="materials" :briefing="publicBriefing" />
+              <IssueBriefingPrompt v-if="!activeStep && publicBriefing?.narrative?.trim()" :issue="issue" :materials="materials" :briefing="publicBriefing" />
             </template>
           </IssuePageHeading>
 

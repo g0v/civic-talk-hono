@@ -102,6 +102,8 @@ describe('issue explainer prompt', () => {
 
   it.each([
     { name: 'no briefing', currentBriefing: null },
+    { name: 'a summary without a narrative', currentBriefing: { ...briefing, narrative: null } },
+    { name: 'a whitespace-only narrative', currentBriefing: { ...briefing, narrative: ' \n\t' } },
     { name: 'a flagged briefing', currentBriefing: { ...briefing, abuse_flagged: 1 } },
     { name: 'a hidden briefing', currentBriefing: { ...briefing, abuse_flagged: 2 } },
     { name: 'a briefing awaiting moderation', currentBriefing: { ...briefing, abuse_flagged: 3 } },
