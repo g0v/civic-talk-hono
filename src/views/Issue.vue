@@ -89,8 +89,8 @@ const materials = ref<Material[]>(props.initialDetail?.materials ?? [])
 const eligibleMaterialCount = computed(() => materials.value.reduce((count, material) => count + Number(material.abuse_flagged === 0), 0))
 const canSummarize = computed(() => eligibleMaterialCount.value >= 2)
 const briefing = ref<Briefing | null>(props.initialDetail?.briefing ?? null)
-const bookletBriefing = computed(() => (issue.value?.abuse_flagged === 0 && briefing.value?.abuse_flagged === 0 ? briefing.value : null))
-const canPrintBooklet = computed(() => bookletBriefingSections.every(({ field }) => Boolean(bookletBriefing.value?.[field]?.trim())))
+const publicBriefing = computed(() => (issue.value?.abuse_flagged === 0 && briefing.value?.abuse_flagged === 0 ? briefing.value : null))
+const canPrintBooklet = computed(() => bookletBriefingSections.every(({ field }) => Boolean(publicBriefing.value?.[field]?.trim())))
 const opinions = ref<Array<Opinion & Partial<OpinionVoteState>>>(props.initialDetail?.opinions ?? [])
 const opinionSort = ref<'recent' | 'responses'>('recent')
 const opinionsLoading = ref(false)
@@ -912,7 +912,7 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
     <IssueBooklet
       v-if="activeStep === 'booklet' && issue"
       :issue="issue"
-      :briefing="bookletBriefing"
+      :briefing="publicBriefing"
       :can-print="canPrintBooklet"
       :report-enabled="opinionSynthesisEnabled"
       @back="returnToIssueActions"
@@ -935,7 +935,7 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
             @copy-rss-url="copyRssUrl"
           >
             <template #briefing-action>
-              <IssueBriefingPrompt v-if="!activeStep" :issue="issue" :materials="materials" :briefing="briefing" />
+              <IssueBriefingPrompt v-if="!activeStep && publicBriefing" :issue="issue" :materials="materials" :briefing="publicBriefing" />
             </template>
           </IssuePageHeading>
 

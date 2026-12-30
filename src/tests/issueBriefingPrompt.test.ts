@@ -93,11 +93,23 @@ describe('issue explainer prompt', () => {
     })
   })
 
-  it('lets anonymous readers open the dialog on a closed issue without a briefing', async () => {
+  it('lets anonymous readers open the dialog on a closed issue with a public briefing', async () => {
     const html = await renderIssue(issue)
     expect(html).toMatch(/<button\b[^>]*aria-haspopup="dialog"[^>]*>建立議題懶人包<\/button>/)
     const promptDialog = html.match(/<dialog\b[^>]*aria-labelledby="issue-briefing-prompt-title"[^>]*>([\s\S]*?)<\/dialog>/)?.[1]
     expect(promptDialog).toMatch(/<input\b(?=[^>]*\btype="radio")(?=[^>]*\bchecked\b)[^>]*>\s*三段式/)
+  })
+
+  it.each([
+    { name: 'no briefing', currentBriefing: null },
+    { name: 'a flagged briefing', currentBriefing: { ...briefing, abuse_flagged: 1 } },
+    { name: 'a hidden briefing', currentBriefing: { ...briefing, abuse_flagged: 2 } },
+    { name: 'a briefing awaiting moderation', currentBriefing: { ...briefing, abuse_flagged: 3 } },
+  ] satisfies { name: string; currentBriefing: Briefing | null }[])('does not offer the prompt with $name', async ({ currentBriefing }) => {
+    const { t } = createI18n('zh-TW')
+    const html = await renderIssue(issue, { currentBriefing })
+    expect(html).toContain(t('issue_embed_action'))
+    expect(html).not.toContain(t('briefing_prompt_title'))
   })
 
   it('does not offer the prompt for an issue awaiting moderation', async () => {
@@ -125,10 +137,14 @@ describe('issue explainer prompt', () => {
   })
 })
 
-function renderIssue(currentIssue: Issue, navigation?: { initialBriefingSlide?: number; initialStep?: IssueStep }) {
+function renderIssue(currentIssue: Issue, { currentBriefing = briefing, ...navigation }: {
+  currentBriefing?: Briefing | null
+  initialBriefingSlide?: number
+  initialStep?: IssueStep
+} = {}) {
   return renderPage(IssueView, {
     issueId: currentIssue.id,
     ...navigation,
-    initialDetail: { issue: currentIssue, materials: [], briefing: null, opinions: [] },
+    initialDetail: { issue: currentIssue, materials: [], briefing: currentBriefing, opinions: [] },
   }, { title: currentIssue.title ?? '' })
 }
