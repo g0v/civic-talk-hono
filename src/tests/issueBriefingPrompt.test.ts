@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Briefing, Issue, Material } from '../db/queries'
 import { createI18n, supportedLocales } from '../l10n'
+import type { IssueStep } from '../lib/issueNavigation'
 import { briefingPromptLayouts, buildIssueBriefingPrompt } from '../lib/issueBriefingPrompt'
 import { renderPage } from '../ssr/render'
 import IssueView from '../views/Issue.vue'
@@ -103,15 +104,31 @@ describe('issue explainer prompt', () => {
     expect(await renderIssue({ ...issue, title: null, description: null, abuse_flagged: 3 })).not.toContain('建立議題懶人包')
   })
 
-  it('keeps the prompt out of later slides and their keyboard navigation', async () => {
-    expect(await renderIssue(issue, 1)).not.toContain('建立議題懶人包')
+  it.each([0, 1])('puts the explainer action after Embed and before the carousel on slide %s', async initialBriefingSlide => {
+    const html = await renderIssue(issue, { initialBriefingSlide })
+    const { t } = createI18n('zh-TW')
+    const carouselStart = html.indexOf(`aria-label="${t('issue_carousel_aria')}"`)
+    expect(carouselStart).toBeGreaterThan(0)
+
+    const dialogTriggers = [...html.slice(0, carouselStart).matchAll(/<button\b[^>]*aria-haspopup="dialog"[^>]*>\s*([^<]+?)\s*<\/button>/g)]
+      .map(([, label]) => label)
+      .filter(label => label === t('issue_embed_action') || label === t('briefing_prompt_title'))
+    expect(dialogTriggers).toEqual([t('issue_embed_action'), t('briefing_prompt_title')])
+    expect(html.slice(carouselStart)).not.toContain(t('briefing_prompt_title'))
+  })
+
+  it.each(['comments', 'materials', 'volunteer'] as const)('does not add the explainer action to the %s subpage', async initialStep => {
+    const html = await renderIssue(issue, { initialStep })
+    const { t } = createI18n('zh-TW')
+    expect(html).toContain(t('issue_embed_action'))
+    expect(html).not.toContain(t('briefing_prompt_title'))
   })
 })
 
-function renderIssue(currentIssue: Issue, initialBriefingSlide = 0) {
+function renderIssue(currentIssue: Issue, navigation?: { initialBriefingSlide?: number; initialStep?: IssueStep }) {
   return renderPage(IssueView, {
     issueId: currentIssue.id,
-    initialBriefingSlide,
+    ...navigation,
     initialDetail: { issue: currentIssue, materials: [], briefing: null, opinions: [] },
   }, { title: currentIssue.title ?? '' })
 }

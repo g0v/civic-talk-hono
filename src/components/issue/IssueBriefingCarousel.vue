@@ -64,7 +64,6 @@ const carouselI18n = computed(() => ({
     >
       <Slide :index="0">
         <article class="issue-briefing-card card w-full">
-          <slot v-if="carouselIndex === 0" name="overview-actions" />
           <div v-if="descriptionMarkdown" class="mb-4">
             <h2 class="mt-0 mb-3 font-serif text-xl">{{ t('idx_label_desc') }}</h2>
             <IssueReadingMarkdown :source="descriptionMarkdown" />

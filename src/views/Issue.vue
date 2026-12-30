@@ -933,7 +933,11 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
             :discussion-today="discussionToday"
             :discussion-ended="discussionEnded"
             @copy-rss-url="copyRssUrl"
-          />
+          >
+            <template #briefing-action>
+              <IssueBriefingPrompt v-if="!activeStep" :issue="issue" :materials="materials" :briefing="briefing" />
+            </template>
+          </IssuePageHeading>
 
           <nav
             class="issue-briefing-tabs"
@@ -986,11 +990,7 @@ const highlight = provideTutorialHighlight(() => tutorialTarget.value)
             @copy-markdown="copyBriefingMarkdown"
             @report="openReport('briefing', $event)"
             @open-booklet="openIssueBooklet"
-          >
-            <template #overview-actions>
-              <IssueBriefingPrompt v-if="issue.abuse_flagged === 0" :issue="issue" :materials="materials" :briefing="briefing" />
-            </template>
-          </IssueBriefingCarousel>
+          />
           <div v-else :class="{ 'issue-browse-back': activeStep === 'comments' && commentAction === 'browse' }">
             <!-- back to issue details -->
             <div class="mb-2 flex items-center gap-3">
