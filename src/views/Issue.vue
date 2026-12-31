@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
 import IssueBooklet from '../components/issue/IssueBooklet.vue'
@@ -10,6 +10,7 @@ import IssueMaterials from '../components/issue/IssueMaterials.vue'
 import IssueOpinionActions from '../components/issue/IssueOpinionActions.vue'
 import IssueOpinionBrowser from '../components/issue/IssueOpinionBrowser.vue'
 import IssueOpinionComposer from '../components/issue/IssueOpinionComposer.vue'
+import IssueOpinionDeck from '../components/issue/IssueOpinionDeck.vue'
 import IssueOpinionList from '../components/issue/IssueOpinionList.vue'
 import IssuePageHeading from '../components/issue/IssuePageHeading.vue'
 import IssueReportDialog from '../components/issue/IssueReportDialog.vue'
@@ -83,6 +84,11 @@ const opinionsError = ref(false)
 const loading = ref(!props.initialDetail)
 const activeStep = ref<IssueStep | null>(props.initialStep ?? null)
 const commentAction = ref<IssueCommentAction>(props.initialCommentAction ?? 'start')
+// #221 單頁版型：公開 API 尚未提供新版欄位，先在 dev 以 13 號議題的範例資料呈現；其餘沿用舊版輪播。
+// 志願者的操作入口仍在輪播第五張，因此只套用於公民角色。
+const IssueOnePage = import.meta.env.DEV ? defineAsyncComponent(() => import('../components/issue/IssueOnePage.vue')) : null
+const showOnePage = computed(() => IssueOnePage !== null && props.issueId === 13 && !activeStep.value && viewerRole.value === 'citizen')
+const onePageBrowsing = computed(() => commentAction.value === 'browse' || (discussionEnded.value && commentAction.value !== 'celebrate'))
 const selectedCommentView = ref<IssueCommentView>(props.initialCommentView ?? 'card')
 const commentView = computed(() => (selectedCommentView.value === 'synthesis' && !props.opinionSynthesisEnabled ? 'card' : selectedCommentView.value))
 const opinionBrowser = ref<InstanceType<typeof IssueOpinionBrowser> | null>(null)
@@ -329,6 +335,13 @@ async function voteFromSynthesis() {
   opinionBrowser.value?.focusCardToggle()
 }
 
+function openAllOpinions() {
+  setIssueStep('comments')
+  setIssueCommentAction('browse', true)
+  selectedCommentView.value = 'list'
+  updateNavigationUrl(writeIssueCommentView(window.location.href, 'list'), true)
+}
+
 function syncCommentSearch() {
   if (typeof window !== 'undefined') updateNavigationUrl(writeIssueCommentSearch(window.location.href, commentSearch.value), true)
 }
@@ -472,6 +485,8 @@ watch(activeStep, () => {
 })
 
 watch(commentAction, () => {
+  // 單頁版型的意見欄在閱讀途中切換，不能把讀者帶回頁首。
+  if (showOnePage.value) return
   if (typeof window !== 'undefined') window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
 })
 
@@ -485,6 +500,13 @@ watch(carouselIndex, index => {
   if (typeof window === 'undefined' || activeStep.value) return
   const current = parseIssueBriefingSlide(window.location.search)
   if (current === index || (current === issueActionsSlide && viewerRole.value === 'citizen' && index === lastBriefingSlideIndex)) return
+  // 單頁版型捲動時只更新目前網址，不逐節新增瀏覽紀錄；登入後可回到同一節。
+  if (showOnePage.value) {
+    const url = new URL(window.location.href)
+    if (url.hash.startsWith('#one-page-')) url.hash = ''
+    updateNavigationUrl(writeIssueBriefingSlide(url.href, index), true)
+    return
+  }
   updateNavigationUrl(writeIssueBriefingSlide(window.location.href, index))
 })
 
@@ -774,7 +796,7 @@ async function submitOpinion() {
 
 <template>
   <IssueEmbedPage v-if="embed" :issue-id="issueId" :embed="embed" />
-  <div v-else :class="{ 'issue-carousel-page': !activeStep, 'issue-booklet-page': activeStep === 'booklet' }">
+  <div v-else :class="{ 'issue-carousel-page': !activeStep && !showOnePage, 'issue-booklet-page': activeStep === 'booklet' }">
     <AppHeader current="issue" :callback-url="loginCallbackUrl" />
 
     <IssueBooklet
@@ -785,8 +807,8 @@ async function submitOpinion() {
       :report-enabled="opinionSynthesisEnabled"
       @back="returnToIssueActions"
     />
-    <main v-else class="py-2" :class="{ 'issue-main-carousel': !activeStep }">
-      <div class="page-container" :class="{ 'issue-container-carousel': !activeStep }">
+    <main v-else class="py-2" :class="{ 'issue-main-carousel': !activeStep && !showOnePage }">
+      <div class="page-container" :class="{ 'issue-container-carousel': !activeStep && !showOnePage }">
         <div v-if="loading && !issue" class="empty">
           <div class="empty-icon">⏳</div>
           {{ t('loading') }}
@@ -800,10 +822,11 @@ async function submitOpinion() {
             :active-step="activeStep"
             :discussion-today="discussionToday"
             :discussion-ended="discussionEnded"
+            :one-page="showOnePage"
             @copy-rss-url="copyRssUrl"
           />
 
-          <nav class="issue-briefing-tabs" :aria-label="t('issue_tabs_aria')">
+          <nav v-if="!showOnePage" class="issue-briefing-tabs" :aria-label="t('issue_tabs_aria')">
             <button
               v-for="(key, index) in briefingTabKeys"
               :key="key"
@@ -829,8 +852,71 @@ async function submitOpinion() {
             </button>
           </nav>
 
+          <component :is="IssueOnePage" v-if="showOnePage" :issue-id="issueId" :section="carouselIndex" @section-change="carouselIndex = $event">
+            <div class="mb-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="opinion-view-toggle btn btn-secondary btn-sm min-h-11"
+                :aria-pressed="!onePageBrowsing"
+                :disabled="discussionEnded"
+                :title="opinionDisabledReason"
+                @click="setIssueCommentAction('commit')"
+              >
+                {{ t('op_start_commit') }}
+              </button>
+              <button type="button" class="opinion-view-toggle btn btn-secondary btn-sm min-h-11" :aria-pressed="onePageBrowsing" @click="setIssueCommentAction('browse')">
+                {{ t('op_start_browse', { count: opinions.length }) }}
+              </button>
+            </div>
+            <template v-if="onePageBrowsing">
+              <IssueOpinionDeck
+                :opinions="opinions"
+                :ready="viewerOpinionsReady && !opinionsLoading"
+                :error="opinionsError"
+                :callback-url="loginCallbackUrl"
+                :initial-opinion-id="pendingOpinionId"
+                :discussion-ended="discussionEnded"
+                :discussion-end-date="issue.discussion_end_date"
+                @update="updateOpinionVote"
+                @compose="setIssueCommentAction('commit')"
+                @retry="loadOpinions()"
+                @sign-in-required="rememberOpinionPosition"
+                @discussion-ended="markDiscussionEnded"
+              />
+              <button type="button" class="btn btn-ghost btn-sm mt-3" @click="openAllOpinions">{{ t('one_page_all_opinions') }}</button>
+            </template>
+            <IssueOpinionActions
+              v-else-if="commentAction === 'celebrate'"
+              action="celebrate"
+              :opinion-count="opinions.length"
+              :discussion-ended="discussionEnded"
+              :opinion-disabled-reason="opinionDisabledReason"
+              @change-action="setIssueCommentAction"
+            />
+            <IssueOpinionComposer
+              v-else
+              v-model:opinion-input="opinionInput"
+              v-model:opinion-tos-agreed="opinionTosAgreed"
+              v-model:opinion-show-email="opinionShowEmail"
+              :comment-action="commentAction === 'ai_help' ? 'ai_help' : 'commit'"
+              :opinion-count="opinions.length"
+              :discussion-ended="discussionEnded"
+              :opinion-disabled-reason="opinionDisabledReason"
+              :auth-state="authState"
+              :login-callback-url="loginCallbackUrl"
+              :session-expired="sessionExpired"
+              :moderation-notice="opinionModerationNotice"
+              :duplicate-name-requires-email="duplicateNameRequiresEmail"
+              :email="session?.user.email || ''"
+              :opinion-submitting="opinionSubmitting"
+              @change-action="setIssueCommentAction"
+              @copy-opinion-md="copyOpinionMd"
+              @download-opinion-md="downloadOpinionMd"
+              @submit="runOpinionSubmit(submitOpinion)"
+            />
+          </component>
           <IssueBriefingCarousel
-            v-if="!activeStep"
+            v-else-if="!activeStep"
             v-model="carouselIndex"
             :issue-id="issueId"
             :briefing="briefing"
@@ -907,7 +993,7 @@ async function submitOpinion() {
           />
 
           <!-- Opinions -->
-          <section v-show="activeStep === 'comments'">
+          <section v-if="!showOnePage" v-show="activeStep === 'comments'">
             <IssueOpinionActions
               v-if="commentAction === 'start' || commentAction === 'celebrate'"
               :action="commentAction"
@@ -989,7 +1075,7 @@ async function submitOpinion() {
       </div>
     </main>
 
-    <AppFooter :compact="!activeStep" />
+    <AppFooter :compact="!activeStep && !showOnePage" />
     <UiToast ref="toast" />
 
     <!-- 回報濫用 Modal -->

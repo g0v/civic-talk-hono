@@ -5,6 +5,7 @@
 @import './appFoundation.css';
 @import './appComponents.css';
 @import './appOverrides.css';
+@import './issueOnePage.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Utilities only need to scan Vue templates; component CSS below is always emitted. */
