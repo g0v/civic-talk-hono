@@ -51,6 +51,7 @@ export interface IssueWithAuthor extends Issue {
 }
 
 export interface IssueListItemWithAuthor extends IssueListItem {
+  tutorial: 0 | 1 | null
   author_id: string | null
   show_email: AuthorVisibility
   terms_version: string | null

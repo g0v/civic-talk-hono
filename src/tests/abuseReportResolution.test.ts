@@ -7,12 +7,12 @@ import type { AuthContext } from '../auth/authorization'
 import { registerApiRoutes } from '../api/routes'
 import type * as Authorization from '../auth/authorization'
 
-const auth = vi.hoisted(() => ({ context: null as AuthContext | null, banUser: vi.fn(), unbanUser: vi.fn() }))
+const auth = vi.hoisted(() => ({ context: null as AuthContext | null, getUser: vi.fn(), banUser: vi.fn(), unbanUser: vi.fn() }))
 vi.mock('../auth/authorization', async importOriginal => ({
   ...(await importOriginal<typeof Authorization>()),
   tryGetAuthContext: async () => auth.context,
 }))
-vi.mock('../auth/createAuth', () => ({ createAuth: () => ({ api: { banUser: auth.banUser, unbanUser: auth.unbanUser } }) }))
+vi.mock('../auth/createAuth', () => ({ createAuth: () => ({ api: { getUser: auth.getUser, banUser: auth.banUser, unbanUser: auth.unbanUser } }) }))
 
 const migrations = readdirSync(new URL('../../migrations/', import.meta.url))
   .filter(name => name.endsWith('.sql'))
@@ -55,6 +55,7 @@ beforeEach(() => {
     ['reporter', false],
     ['poster', true],
   ])
+  auth.getUser.mockReset().mockResolvedValue({ banned: true })
   auth.banUser.mockReset().mockImplementation(async ({ body }: { body: { userId: string } }) => {
     accounts.set(body.userId, true)
   })
@@ -62,7 +63,10 @@ beforeEach(() => {
     accounts.set(body.userId, false)
   })
 })
-afterEach(() => sqlite.close())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  sqlite.close()
+})
 
 function seedReport(target: Target = 'material', source: 'user' | 'ai' = 'user', reason = 'spam') {
   const ai = source === 'ai'
@@ -74,11 +78,11 @@ function seedReport(target: Target = 'material', source: 'user' | 'ai' = 'user',
   sqlite.prepare(`UPDATE ${targets[target]} SET abuse_flagged = ? WHERE id = 1`).run(ai ? 3 : 1)
 }
 
-function resolve(body: object, id = 1) {
+function resolve(body: object, id = 1, resource = 'abuse-reports') {
   const app = new Hono()
   registerApiRoutes(app as never)
   return app.request(
-    `/api/admin/abuse-reports/${id}/resolve`,
+    `/api/admin/${resource}/${id}/resolve`,
     {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -191,6 +195,45 @@ describe('濫用回報不停權裁判', () => {
       expectNoAccountChanges(before)
     })
   }
+
+  it('本機搭配遠端登入時，禁止預設停權但仍可只處置本機內容', async () => {
+    vi.stubEnv('DEV', true)
+    vi.stubEnv('MODE', 'dev-with-auth')
+    auth.context!.role = 'super-admin'
+    seedReport()
+    const before = new Map(accounts)
+
+    expect((await resolve({ action: 'false_report' })).status).toBe(403)
+    expect(state()).toEqual({ review_status: 'pending', pending_target_key: 'material:1', flag: 1 })
+    expect((await resolve({ action: 'false_report', banUser: false })).status).toBe(200)
+    expect(state()).toEqual({ review_status: 'resolved_false', pending_target_key: null, flag: 0 })
+    expectNoAccountChanges(before)
+  })
+
+  it.each(['uphold', 'overturn'])('本機搭配遠端登入時，不允許以本機停權申訴變更遠端帳號：%s', async action => {
+    vi.stubEnv('DEV', true)
+    vi.stubEnv('MODE', 'dev-with-auth')
+    auth.context!.role = 'super-admin'
+    sqlite.exec(`INSERT INTO ct_moderation_appeals (id, user_id, user_email, appeal_type, message)
+      VALUES (1, 'poster', 'poster@example.com', 'account_ban', '請複核停權')`)
+    const before = new Map(accounts)
+
+    expect((await resolve({ action }, 1, 'moderation/appeals')).status).toBe(403)
+    expect(sqlite.prepare('SELECT status FROM ct_moderation_appeals WHERE id = 1').get()?.status).toBe('pending')
+    expect(auth.getUser).not.toHaveBeenCalled()
+    expectNoAccountChanges(before)
+  })
+
+  it('正式建置即使使用同名 mode 仍保留管理權限', async () => {
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('MODE', 'dev-with-auth')
+    auth.context!.role = 'super-admin'
+    seedReport()
+
+    expect((await resolve({ action: 'false_report' })).status).toBe(200)
+    expect(accounts.get('reporter')).toBe(true)
+    expect(state().review_status).toBe('resolved_false')
+  })
 
   for (const access of ['anonymous', 'user', 'banned'] as const) {
     it(`${access} 不能使用不停權裁判`, async () => {

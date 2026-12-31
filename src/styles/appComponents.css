@@ -704,6 +704,7 @@
       flex-shrink: 0;
     }
 
+    .feedback-modal[open] .feedback-panel,
     .feedback-modal[open] form,
     .feedback-modal[open] fieldset,
     .feedback-modal[open] .feedback-description-group {
@@ -714,11 +715,12 @@
     }
 
     /* 短螢幕、長網址或錯誤提示超出空間時，仍可捲到完整表單與操作按鈕。 */
-    .feedback-modal[open] form {
+    .feedback-modal[open] .feedback-panel {
       overflow-y: auto;
       overscroll-behavior: contain;
     }
 
+    .feedback-modal[open] form,
     .feedback-modal[open] fieldset,
     .feedback-modal[open] .feedback-description-group {
       flex: 1 0 auto;

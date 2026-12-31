@@ -1,6 +1,7 @@
 // 驗證議題分頁、瀏覽模式與網址狀態的往返。
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  isIssueBackgroundSlide,
   parseIssueBriefingSlide,
   parseIssueCommentAction,
   parseIssueCommentView,
@@ -74,6 +75,16 @@ describe('issue step URL navigation', () => {
     expect(parseIssueBriefingSlide('?tab=actions')).toBe(4)
     expect(parseIssueBriefingSlide('?tab=unknown')).toBe(0)
     expect(parseIssueBriefingSlide('')).toBe(0)
+  })
+
+  it.each([
+    ['?tab=overview', false],
+    ['?tab=consensus', true],
+    ['?tab=disputes', true],
+    ['?tab=positions', true],
+    ['?tab=actions', false],
+  ])('recognizes %s as a choice for completing the background step: %s', (search, expected) => {
+    expect(isIssueBackgroundSlide(parseIssueBriefingSlide(search))).toBe(expected)
   })
 
   it('round-trips a briefing tab without losing the step, unrelated query or hash', () => {

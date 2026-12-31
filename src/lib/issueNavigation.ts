@@ -25,6 +25,11 @@ export function writeIssueCommentView(url: string, view: IssueCommentView): stri
 
 const ISSUE_BRIEFING_TABS = ['overview', 'consensus', 'disputes', 'positions', 'actions'] as const
 
+export function isIssueBackgroundSlide(index: number): boolean {
+  const tab = ISSUE_BRIEFING_TABS[index]
+  return tab === 'consensus' || tab === 'disputes' || tab === 'positions'
+}
+
 export function parseIssueBriefingSlide(search: string): number {
   const tab = new URLSearchParams(search).get('tab')
   const index = ISSUE_BRIEFING_TABS.findIndex(value => value === tab)
