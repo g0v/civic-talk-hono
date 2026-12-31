@@ -1,5 +1,11 @@
 # 依賴安全修補
 
+## 2026-12-31：WebSocket 安全修補
+
+`npm audit` 回報 **9 個 high 受影響套件**，根因是 `ws@8.23.0` 的四份阻斷服務公告：[GHSA-rx28-c24h-x234](https://github.com/advisories/GHSA-rx28-c24h-x234)、[GHSA-w7p6-25gg-jppr](https://github.com/advisories/GHSA-w7p6-25gg-jppr)、[GHSA-8862-65x6-997w](https://github.com/advisories/GHSA-8862-65x6-997w) 與 [GHSA-25qv-j4h4-x525](https://github.com/advisories/GHSA-25qv-j4h4-x525)。其餘八筆是 Cloudflare 與 Vite+／Vitest 工具鏈的間接回報。
+
+既有 `overrides.ws` 從 `8.23.0` 更新至同系列修補版 `8.23.4`。不採用 audit 建議的工具鏈降級，不修改應用程式或 UI。lockfile 只有 `ws` 變動；授權 TSV 已重產，仍為 354 筆，MIT 標記不變。`npm audit`（含開發依賴）與 `npm audit --omit=dev` 均回報 **0 vulnerabilities**。
+
 ## 2026-12-30：Better Auth／Hono／semver／Vite+ 安全修補
 
 `npm audit` 原先列出 **4 個受影響套件**（2 high、1 moderate、1 low），更新後為 **0 vulnerabilities**。套件數不等於公告數。
