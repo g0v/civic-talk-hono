@@ -104,7 +104,10 @@ onBeforeUnmount(stopTitle)
       <button type="button" class="btn btn-secondary btn-sm min-h-11 whitespace-normal" @click="$emit('copyRssUrl')">
         {{ t('issue_rss_subscribe') }}
       </button>
-      <IssueEmbedHelp v-if="issue.abuse_flagged === 0" :issue-id="issueId" />
+      <template v-if="issue.abuse_flagged === 0">
+        <IssueEmbedHelp :issue-id="issueId" />
+        <slot name="briefing-action" />
+      </template>
     </div>
   </div>
 </template>
