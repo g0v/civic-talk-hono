@@ -53,7 +53,7 @@
     },
     "tinypool": "2.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
-    "ws": "8.23.0"
+    "ws": "8.23.4"
   },
   "devEngines": {
     "packageManager": {
