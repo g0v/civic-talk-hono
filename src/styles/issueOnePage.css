@@ -1,0 +1,563 @@
+/* 單頁版型（#221）：目錄、內文、意見欄。中文 18px、行高 1.85、每行至多約 36 字。 */
+/*
+ * 議題標題：碰到頁首時播放一次固定時長的動畫，不綁捲動距離。
+ * 標題縮小並停住、作者與按鈕同時淡出，最後底線淡入收尾。狀態由 IssuePageHeading 切換。
+ */
+.one-page-heading {
+  --title-duration: 400ms;
+  --title-ease: var(--ease-vt);
+
+  /* 讓標題以整個頁面為範圍停駐，而不是只在標題區塊內。 */
+  display: contents;
+}
+
+.one-page-heading .one-page-title {
+  position: sticky;
+  top: 5.625rem;
+  z-index: 81;
+  margin-block: var(--spacing-vt-8) var(--spacing-vt-4);
+  font-size: clamp(var(--text-vt-4xl), 4.25vw, var(--text-vt-5xl));
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  transform-origin: left top;
+  transition:
+    transform var(--title-duration) var(--title-ease),
+    opacity var(--title-duration) var(--title-ease);
+}
+
+.one-page-heading-compact .one-page-title {
+  pointer-events: none;
+  transform: scale(var(--title-ratio, 1));
+}
+
+.one-page-heading > [data-title-meta] {
+  transition: opacity calc(var(--title-duration) * 0.7) var(--title-ease);
+}
+
+/* 以鍵盤移到這些按鈕時仍要看得見。 */
+.one-page-heading-compact > [data-title-meta]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.one-page-heading > [data-title-meta]:last-child {
+  margin-bottom: var(--spacing-vt-6);
+}
+
+/* 小標題的底色與底線；單行標題直接沿用縮小後的大標題，過長的標題才換成截為一行的版本。 */
+.one-page-pinned {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 80;
+  visibility: hidden;
+  padding-top: 5rem;
+  background: var(--color-bg);
+}
+
+.one-page-heading-compact .one-page-pinned {
+  visibility: visible;
+}
+
+.one-page-pinned::after {
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 1px solid var(--color-vt-border);
+  content: '';
+  opacity: 0;
+  transition: opacity var(--duration-vt-base) var(--ease-vt);
+}
+
+/* 進場時等標題縮好才出現；還原時立即消失。 */
+.one-page-heading-compact .one-page-pinned::after {
+  opacity: 1;
+  transition-delay: calc(var(--title-duration) - 100ms);
+}
+
+.one-page-pinned p {
+  overflow: hidden;
+  margin-block: 0;
+  padding-block: var(--spacing-vt-2);
+  font-family: var(--font-vt-serif);
+  font-size: var(--text-vt-xl);
+  font-weight: 700;
+  line-height: 1.4;
+  opacity: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity var(--title-duration) var(--title-ease);
+}
+
+/* 先淡出大標題、再淡入單行版，兩份文字不重疊；還原時順序相反。 */
+.one-page-heading-multiline .one-page-title {
+  transition:
+    transform var(--title-duration) var(--title-ease),
+    opacity calc(var(--title-duration) * 0.5) var(--title-ease) calc(var(--title-duration) * 0.5);
+}
+
+.one-page-heading-multiline .one-page-pinned p {
+  transition: opacity calc(var(--title-duration) * 0.5) var(--title-ease);
+}
+
+.one-page-heading-compact.one-page-heading-multiline .one-page-title {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.one-page-heading-compact.one-page-heading-multiline .one-page-pinned p {
+  opacity: 1;
+  transition-delay: calc(var(--title-duration) * 0.5);
+}
+
+/* 減少動態效果：直接切換，不播放動畫。 */
+@media (prefers-reduced-motion: reduce) {
+  .one-page-heading.one-page-heading :is(.one-page-title, .one-page-pinned p),
+  .one-page-heading > [data-title-meta] {
+    transition: none;
+  }
+
+  .one-page-pinned::after {
+    transition: none;
+  }
+}
+
+.one-page {
+  /* 頁首 5rem ＋ 固定小標題約 2.75rem ＋ 間距。 */
+  --one-page-top: 9rem;
+  display: grid;
+  gap: var(--spacing-vt-6);
+  padding-block: var(--spacing-vt-4) var(--spacing-vt-16);
+}
+
+.one-page-main {
+  min-width: 0;
+  color: var(--color-vt-fg-1);
+  font-size: var(--text-vt-lg);
+  line-height: 1.85;
+  line-break: strict;
+  overflow-wrap: anywhere;
+}
+
+.one-page-main :is(h2, h3, h4, p, ul) {
+  margin: 0;
+}
+
+.one-page-main :is(h2, h3) {
+  font-family: var(--font-vt-serif);
+  font-weight: 700;
+  text-wrap: pretty;
+}
+
+.one-page-main h2 {
+  font-size: var(--text-vt-3xl);
+  line-height: 1.4;
+}
+
+.one-page-main h3 {
+  margin-bottom: var(--spacing-vt-3);
+  font-size: var(--text-vt-xl);
+  line-height: 1.55;
+}
+
+.one-page-main h4 {
+  margin-bottom: var(--spacing-vt-2);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.one-page-section {
+  position: relative;
+  scroll-margin-top: calc(var(--one-page-top) + 3.5rem);
+}
+
+.one-page-section + .one-page-section {
+  margin-top: var(--spacing-vt-16);
+  border-top: 1px solid var(--color-vt-fg-3);
+  padding-top: var(--spacing-vt-12);
+}
+
+/* 行長限制放在內容上，讓右側的素材依據能以整欄定位。 */
+.one-page-section > *,
+.one-page-main .one-page-note {
+  max-width: 40.5rem;
+}
+
+/* 概覽右側的素材依據：讀概覽時陪在旁邊，進入共識後讓位給意見欄。手機則接在概覽之後。 */
+.one-page-basis {
+  margin-top: var(--spacing-vt-12);
+}
+
+.one-page-basis > section {
+  display: grid;
+  gap: var(--spacing-vt-2);
+  border-inline-start: 1px solid var(--color-vt-border);
+  padding-inline-start: var(--spacing-vt-6);
+  color: var(--color-vt-fg-2);
+  font-size: var(--text-vt-sm);
+  line-height: 1.6;
+}
+
+.one-page-basis .one-page-basis-title {
+  color: var(--color-vt-fg-1);
+  font-weight: 700;
+}
+
+.one-page-main .one-page-basis ul {
+  display: grid;
+  gap: var(--spacing-vt-2);
+  padding: 0;
+  list-style: none;
+}
+
+.one-page-basis a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-vt-fg-3);
+  text-underline-offset: 0.25em;
+}
+
+.one-page-basis a:hover {
+  color: var(--color-vt-fg-1);
+}
+
+@media (width >= 680px) {
+  .one-page-basis {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(100% + var(--spacing-vt-8));
+    width: 18rem;
+    margin: 0;
+    transition:
+      opacity var(--duration-vt-base) var(--ease-vt),
+      visibility var(--duration-vt-base);
+  }
+
+  .one-page-basis > section {
+    position: sticky;
+    top: calc(var(--one-page-top) + 2.5rem);
+  }
+
+  .one-page-basis-hidden {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+@media (width >= 1080px) {
+  .one-page-basis {
+    inset-inline-start: calc(100% + var(--spacing-vt-12));
+    width: 22rem;
+  }
+
+  .one-page-basis > section {
+    top: var(--one-page-top);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .one-page-basis {
+    transition: none;
+  }
+}
+
+/* 小節名稱：與目錄同名，捲動時不看目錄也知道讀到哪一節。 */
+.one-page-main .one-page-label {
+  margin-bottom: var(--spacing-vt-2);
+  color: var(--color-vt-democratic-red);
+  font-size: var(--text-vt-base);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.one-page-main .one-page-lead {
+  margin-top: var(--spacing-vt-4);
+  color: var(--color-vt-fg-2);
+}
+
+.one-page-item {
+  margin-top: var(--spacing-vt-12);
+}
+
+/* 立場：淺色底塊是「在乎的是」，下方分支是支持它的論點（陣列，一則或多則皆可）。 */
+.one-page-main .one-page-role {
+  color: var(--color-vt-fg-2);
+  font-size: var(--text-vt-sm);
+  line-height: 1.6;
+}
+
+.one-page-concern {
+  border-radius: var(--radius-vt-lg);
+  padding: var(--spacing-vt-4) var(--spacing-vt-6);
+  background: var(--color-vt-green-tint);
+}
+
+.one-page-main .one-page-concern-text {
+  margin-top: var(--spacing-vt-1);
+  font-family: var(--font-vt-serif);
+  line-height: 1.75;
+}
+
+/* 分支線：由底塊往下延伸，每則論點各接一條，最後一則收尾。 */
+.one-page-main .one-page-arguments-label {
+  margin-inline-start: var(--spacing-vt-6);
+  border-inline-start: 1px solid var(--color-vt-jade-green);
+  padding: var(--spacing-vt-4) 0 var(--spacing-vt-3) var(--spacing-vt-6);
+}
+
+.one-page-main .one-page-arguments {
+  margin-inline-start: var(--spacing-vt-6);
+  padding: 0;
+  list-style: none;
+}
+
+.one-page-arguments > li {
+  position: relative;
+  padding: 0 0 var(--spacing-vt-6) var(--spacing-vt-6);
+}
+
+.one-page-arguments > li:last-child {
+  padding-bottom: 0;
+}
+
+.one-page-arguments > li::before,
+.one-page-arguments > li:not(:last-child)::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border-inline-start: 1px solid var(--color-vt-jade-green);
+  content: '';
+}
+
+.one-page-arguments > li::before {
+  width: var(--spacing-vt-4);
+  height: 0.9em;
+  border-block-end: 1px solid var(--color-vt-jade-green);
+  border-end-start-radius: var(--radius-vt-lg);
+}
+
+.one-page-arguments > li:not(:last-child)::after {
+  height: 100%;
+}
+
+.one-page-main :is(.one-page-points, .markdown-content ul) {
+  display: grid;
+  gap: var(--spacing-vt-3);
+  padding-inline-start: 1.2em;
+  list-style: disc;
+}
+
+.one-page-main li + li {
+  margin-top: 0;
+}
+
+.one-page-main li::marker {
+  color: var(--color-vt-jade-green);
+}
+
+.one-page-main .markdown-content {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.one-page-main .markdown-content > * + * {
+  margin-top: 1em;
+}
+
+/* 引用標記：上標、小字、低調的玉綠；line-height 0 避免撐開行距。 */
+.one-page-cite {
+  margin-inline: 0.15em 0.1em;
+  color: var(--color-vt-jade-green);
+  font-family: var(--font-vt-sans);
+  font-size: 0.68em;
+  font-weight: 500;
+  line-height: 0;
+  vertical-align: 0.35em;
+  white-space: nowrap;
+}
+
+.one-page-main .one-page-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-vt-1) var(--spacing-vt-3);
+  margin-top: var(--spacing-vt-4);
+  color: var(--color-vt-fg-2);
+  font-size: var(--text-vt-sm);
+  line-height: 1.6;
+}
+
+.one-page-sources a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.one-page-main .one-page-note {
+  margin-top: var(--spacing-vt-12);
+  border-top: 1px solid var(--color-vt-border);
+  padding-top: var(--spacing-vt-4);
+  color: var(--color-vt-fg-2);
+  font-size: var(--text-vt-sm);
+}
+
+/* 目錄：窄版是頂部橫列，寬版是左側直欄。 */
+.one-page-nav {
+  position: sticky;
+  top: 7.75rem;
+  z-index: 10;
+  display: flex;
+  gap: var(--spacing-vt-4);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-vt-border);
+  background: var(--color-bg);
+}
+
+.one-page-nav a {
+  flex: none;
+  border-bottom: 2px solid transparent;
+  padding-block: var(--spacing-vt-3);
+  color: var(--color-vt-fg-2);
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.one-page-nav a:is(:hover, [aria-current]) {
+  border-color: var(--color-vt-democratic-red);
+  color: var(--color-vt-democratic-red);
+}
+
+/* 概覽時隱藏意見欄但保留欄位寬度，出現時內文不會位移；正在輸入時不收起。 */
+.one-page-opinions {
+  transition:
+    opacity var(--duration-vt-base) var(--ease-vt),
+    visibility var(--duration-vt-base);
+}
+
+.one-page-opinions-hidden:not(:focus-within) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .one-page-opinions {
+    transition: none;
+  }
+}
+
+/* 意見欄元件原本依視窗寬度排版；在窄欄內改為直向。 */
+.one-page-opinions .card {
+  margin-bottom: 0;
+  padding: var(--spacing-vt-4);
+}
+
+.one-page-opinions .card > .flex {
+  flex-direction: column;
+}
+
+.one-page-sheet-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  padding-inline: var(--spacing-vt-4);
+  font-family: var(--font-vt-serif);
+  font-size: var(--text-vt-lg);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.one-page-sheet-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.one-page-opinions-open .one-page-sheet-toggle svg {
+  rotate: 180deg;
+}
+
+/* 手機：固定在畫面底部，閱讀時隨時可以展開。 */
+@media (width < 680px) {
+  .one-page {
+    padding-bottom: 0;
+  }
+
+  .one-page-opinions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 90;
+    border-top: 1px solid var(--color-vt-border-strong);
+    background: var(--color-vt-bg-1);
+  }
+
+  .one-page-opinions-body {
+    display: none;
+    max-height: 70dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--spacing-vt-4) var(--spacing-vt-6);
+  }
+
+  .one-page-opinions-open .one-page-opinions-body {
+    display: block;
+  }
+
+  /* 頁尾不被底部面板遮住。 */
+  body:has(.one-page) footer {
+    padding-bottom: 52px;
+  }
+}
+
+@media (width >= 680px) {
+  .one-page {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    column-gap: var(--spacing-vt-8);
+    align-items: start;
+  }
+
+  .one-page-nav {
+    grid-column: 1 / -1;
+  }
+
+  .one-page-sheet-toggle {
+    display: none;
+  }
+
+  .one-page-opinions {
+    position: sticky;
+    top: calc(var(--one-page-top) + 2.5rem);
+    max-height: calc(100dvh - var(--one-page-top) - 3.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-inline-start: 1px solid var(--color-vt-border);
+    padding-inline-start: var(--spacing-vt-6);
+  }
+}
+
+@media (width >= 1080px) {
+  .one-page {
+    grid-template-columns: 7.5rem minmax(0, 1fr) 22rem;
+    column-gap: var(--spacing-vt-12);
+    padding-top: var(--spacing-vt-8);
+  }
+
+  .one-page-section {
+    scroll-margin-top: var(--one-page-top);
+  }
+
+  .one-page-nav {
+    top: var(--one-page-top);
+    grid-column: auto;
+    flex-direction: column;
+    gap: 0;
+    border: 0;
+  }
+
+  .one-page-nav a {
+    border-bottom: 1px solid var(--color-vt-border);
+  }
+
+  .one-page-opinions {
+    top: var(--one-page-top);
+    max-height: calc(100dvh - var(--one-page-top) - var(--spacing-vt-4));
+  }
+}
