@@ -54,7 +54,7 @@ SOFTWARE.
 
 ## 建置產物的限定版本補充（歷史紀錄）
 
-歷史版本 `@better-auth/utils@0.4.2` 的 npm 包與上游 tag 未附 LICENSE 全文，但 [公開 npm metadata](https://registry.npmjs.org/@better-auth/utils/0.4.2) 與 [固定 README](https://github.com/better-auth/utils/blob/b20329a32d78f1f9bcc088bbd6f982b28c4192f1/README.md) 都聲明 MIT。維護者兼法務當時核准依此公開聲明保留該版本，本站補充標準 MIT 許可／免責條款於 [`scripts/third-party-licenses/better-auth-utils-0.4.2.txt`](./scripts/third-party-licenses/better-auth-utils-0.4.2.txt)，供當時的 Worker notices 使用。此歷史補充保留作者 metadata 及固定來源、不補造 copyright notice，並明確標為非上游附帶 LICENSE。目前使用 `@better-auth/utils@0.5.1` 上游隨套件附帶的 `LICENSE`，已移除該建置例外；歷史補充檔仍保留，任何已打包套件缺少許可全文仍會中止 build。
+歷史版本 `@better-auth/utils@0.4.2` 的 npm 包與上游 tag 未附 LICENSE 全文，但 [公開 npm metadata](https://registry.npmjs.org/@better-auth/utils/0.4.2) 與 [固定 README](https://github.com/better-auth/utils/blob/b20329a32d78f1f9bcc088bbd6f982b28c4192f1/README.md) 都聲明 MIT。維護者兼法務當時核准依此公開聲明保留該版本，本站補充標準 MIT 許可／免責條款於 [`scripts/third-party-licenses/better-auth-utils-0.4.2.txt`](./scripts/third-party-licenses/better-auth-utils-0.4.2.txt)，供當時的 Worker notices 使用。此歷史補充保留作者 metadata 及固定來源、不補造 copyright notice，並明確標為非上游附帶 LICENSE。目前使用 `@better-auth/utils@0.5.2` 上游隨套件附帶的 `LICENSE`，已移除該建置例外；歷史補充檔仍保留，任何已打包套件缺少許可全文仍會中止 build。
 
 ## 直接 runtime dependencies
 
@@ -88,9 +88,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### better-auth 1.7.15
+### better-auth 1.7.30
 
-來源：安裝套件 `better-auth@1.7.15` 的 `LICENSE.md`；npm package [`better-auth`](https://www.npmjs.com/package/better-auth/v/1.7.15)。
+來源：安裝套件 `better-auth@1.7.30` 的 `LICENSE.md`；npm package [`better-auth`](https://www.npmjs.com/package/better-auth/v/1.7.30)。
 
 ```text
 The MIT License (MIT)
@@ -115,9 +115,9 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### hono 4.13.16
+### hono 4.13.26
 
-來源：安裝套件 `hono@4.13.16` 的 `LICENSE`；npm package [`hono`](https://www.npmjs.com/package/hono/v/4.13.16)。
+來源：安裝套件 `hono@4.13.26` 的 `LICENSE`；npm package [`hono`](https://www.npmjs.com/package/hono/v/4.13.26)。
 
 ```text
 MIT License

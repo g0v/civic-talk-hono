@@ -1,5 +1,18 @@
 # 依賴安全修補
 
+## 2026-12-30：Better Auth／Hono／semver／Vite+ 安全修補
+
+`npm audit` 原先列出 **4 個受影響套件**（2 high、1 moderate、1 low），更新後為 **0 vulnerabilities**。套件數不等於公告數。
+
+| 套件 | 修補方式 |
+| --- | --- |
+| `better-auth` | [GHSA-q747-mqgr-4gh7](https://github.com/advisories/GHSA-q747-mqgr-4gh7) 修補電話驗證流程；`1.7.15` 更新至 `1.7.30`（首個修補版 `1.7.16`），主套件與 adapters 對齊 `../vTaiwan-hono` 的 `origin/main` lockfile。本站未啟用電話登入，不修改認證設定或共用 DB schema。 |
+| `hono` | [GHSA-fchq-xxfc-3c5m](https://github.com/advisories/GHSA-fchq-xxfc-3c5m) 修補 AWS Lambda adapter 的請求路徑處理；`4.13.16` 更新至 `4.13.26`。本站使用 Cloudflare Workers，不改應用路由及 CSRF 設定。 |
+| `semver` | [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) 修補版本範圍解析的 ReDoS；沿用 Sharp 宣告的 `^7.8.5`，僅將 lockfile 由 `7.8.5` 更新至 `7.8.6`，不另加 override。 |
+| `vite-plus` | `1.5.1` 更新至 `1.12.0`，涵蓋 [GHSA-w3fr-4c3g-xhw3](https://github.com/advisories/GHSA-w3fr-4c3g-xhw3)、[GHSA-9hp4-wvx6-pwcw](https://github.com/advisories/GHSA-9hp4-wvx6-pwcw)、[GHSA-h9gv-f842-2hfx](https://github.com/advisories/GHSA-h9gv-f842-2hfx)、[GHSA-ff83-cvp9-h5h3](https://github.com/advisories/GHSA-ff83-cvp9-h5h3) 與 [GHSA-wjh6-3hx9-jchm](https://github.com/advisories/GHSA-wjh6-3hx9-jchm)。`vite` alias 與 override 同步採用該版指定的 `@voidzero-dev/vite-plus-core@8.4.5000`，沿用內建 Vitest `5.1.2`。 |
+
+專案相依與全域 `vp` 分開安裝，既有全域 CLI 須另升至 `1.12.0` 以上。授權 TSV 依 lockfile 重產（354 筆）；Better Auth 與 Hono 的 MIT 授權原文不變，根目錄 notices 同步版本，client／Worker notices 由完整 build 重產。這是依賴清單的修補，不代表已部署至正式站。
+
 ## 2026-12-11：Vite+／WebSocket 安全修補
 
 安裝警告涉及 **5 個 high 受影響套件**：`vite-plus`、`ws`，以及受 `ws` 間接影響的 `@cloudflare/vite-plugin`、`miniflare`、`wrangler`。根因是下列 3 份公告，不是 5 個獨立漏洞。
