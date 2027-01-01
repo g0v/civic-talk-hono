@@ -1,10 +1,11 @@
 // 驗證建置產物所含第三方授權告知及其可讀性。
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createServer } from 'vite'
 import { bundleNotices } from '../../scripts/bundle-notices.mjs'
+import { devPublicText } from '../../scripts/dev-public-text'
 import { licensingDependenciesMatchLockfile, renderLicensingDependencies } from '../../scripts/licensing-dependencies.mjs'
 
 const temporaryRoots: string[] = []
@@ -39,9 +40,17 @@ function pluginHook(plugin: unknown, name: 'generateBundle' | 'writeBundle') {
 }
 
 describe('bundle 第三方授權聲明', () => {
-  it('dev notices 的 GET／HEAD 明示 UTF-8，且不改其他資產的 MIME', async () => {
+  it('dev 守則與 notices 的 GET／HEAD 明示 UTF-8，且不改其他資產的 MIME', async () => {
     const root = makeRoot()
     mkdirSync(join(root, 'public/licenses'), { recursive: true })
+    mkdirSync(join(root, 'public/rules'))
+    copyFileSync('public/_headers', join(root, 'public/_headers'))
+    appendFileSync(join(root, 'public/_headers'), '\n# 測試自訂規則\n/rules/*.custom\n  Content-Type: text/example; charset=utf-8\n')
+    writeFileSync(join(root, 'public/rules/new.custom'), '自訂')
+    writeFileSync(join(root, 'public/rules/new.md'), '新文件')
+    writeFileSync(join(root, 'public/example.html'), '<p>範例</p>')
+    writeFileSync(join(root, 'public/new.txt'), '文字')
+    writeFileSync(join(root, 'public/rules/community-guidelines.md'), '# 社群守則\n')
     writeFileSync(join(root, 'public/licenses/client.txt'), '第三方套件授權聲明（client bundle）\n')
     writeFileSync(join(root, 'public/licenses/worker.txt'), '第三方套件授權聲明（worker bundle）\n')
     writeFileSync(join(root, 'public/example.json'), '{}\n')
@@ -49,7 +58,7 @@ describe('bundle 第三方授權聲明', () => {
       root,
       configFile: false,
       logLevel: 'silent',
-      plugins: [bundleNotices({ target: 'worker', root })],
+      plugins: [devPublicText()],
       server: { host: '127.0.0.1', port: 0 },
     })
     try {
@@ -57,6 +66,22 @@ describe('bundle 第三方授權聲明', () => {
       const address = server.httpServer?.address()
       if (!address || typeof address === 'string') throw new Error('Vite dev server 沒有 TCP 位址。')
       const origin = `http://127.0.0.1:${address.port}`
+      for (const [path, type] of [
+        ['/rules/new.md', 'text/markdown'],
+        ['/new.txt', 'text/plain'],
+        ['/example.html', 'text/html'],
+        ['/rules/new.custom', 'text/example'],
+      ]) {
+        const response = await fetch(origin + path)
+        expect(response.headers.get('Content-Type')).toBe(`${type}; charset=utf-8`)
+      }
+      const guidelines = `${origin}/rules/community-guidelines.md?view=1`
+      const markdown = await fetch(guidelines)
+      expect(markdown.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8')
+      expect(await markdown.text()).toBe('# 社群守則\n')
+      const markdownHead = await fetch(guidelines, { method: 'HEAD' })
+      expect(markdownHead.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8')
+      expect(await markdownHead.text()).toBe('')
       for (const target of ['client', 'worker']) {
         const response = await fetch(`${origin}/licenses/${target}.txt?view=1`)
         expect(response.status).toBe(200)
@@ -69,6 +94,11 @@ describe('bundle 第三方授權聲明', () => {
       expect(json.headers.get('Content-Type')).toContain('application/json')
       const missing = await fetch(`${origin}/licenses/missing.txt`)
       expect(missing.status).toBe(404)
+      writeFileSync(join(root, 'public/_headers'), '/rules/new.md\n  Content-Type: text/plain; charset=utf-8\n')
+      await vi.waitFor(async () => {
+        const updated = await fetch(`${origin}/rules/new.md`, { method: 'HEAD' })
+        expect(updated.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
+      })
     } finally {
       await server.close()
     }

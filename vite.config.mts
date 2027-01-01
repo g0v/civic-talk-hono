@@ -5,6 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import * as vueCompiler from '@vue/compiler-sfc'
 import { sourceDefines, projectRoot } from './scripts/source-metadata.mjs'
 import { bundleNotices } from './scripts/bundle-notices.mjs'
+import { devPublicText } from './scripts/dev-public-text'
 
 function isDevWithAuth({ command, mode, isPreview }: ConfigEnv) {
   return command === 'serve' && !isPreview && mode === 'dev-with-auth'
@@ -80,6 +81,7 @@ export default defineConfig(env => ({
   },
   publicDir: 'public',
   plugins: lazyPlugins(() => [
+    devPublicText(),
     ...(isDevWithAuth(env)
       ? [
           {
