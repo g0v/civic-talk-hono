@@ -10,7 +10,7 @@ export const messages = {
   faq_illustrated_link: 'アニメーション図解版を読む',
   faq_q10: 'Civic Talk と Polis.tw はどう違いますか？',
   faq_a10:
-    'どちらも公共の課題について意見を投稿できるサービスです。[Polis.tw](https://polis.tw/) では匿名で投稿できますが、Civic Talk では投稿した意見に表示名が付きます。意見ごとに共有できる URL があります。投稿者ページも自動で作られ、自分やほかの人がこれまでに公開した投稿を確認できます。',
+    'どちらのサービスでも、公共の課題について意見を投稿したり、投票したりできます。投票結果をもとに意見の傾向をグループごとに整理し、意外な共通点を見つけることもできます。[Polis.tw](https://polis.tw/) では匿名で投稿できますが、Civic Talk では投稿した意見に表示名が付きます。意見ごとに共有できる URL があります。投稿者ページも自動で作られ、自分やほかの人がこれまでに公開した投稿を確認できます。',
   faq_illustrated_back: 'テキスト版のよくある質問を読む',
   faq_illustrated_figure: 'アニメーション図解',
   faq_illustrated_questions: '質問番号で移動',
