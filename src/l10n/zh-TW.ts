@@ -36,6 +36,9 @@ Civic Talk 就是一個人人可以使用的廣聽平台。
   faq_illustrated_title: '常見問答・動態圖解',
   faq_illustrated_description: '展開問題，透過動態圖解認識廣聽、參與方式與素材授權。',
   faq_illustrated_link: '閱讀動態圖解版',
+  faq_illustrated_lead10: '在 Polis.tw，意見可以匿名發表；在 Civic Talk，每則署名意見都有分享網址，並可沿著貢獻者軌跡看到過去的公開投稿。',
+  faq_illustrated_anonymous_opinions: '匿名意見',
+  faq_illustrated_contributor_history: '署名意見與貢獻者軌跡',
   faq_q10: 'Civic Talk 和 Polis.tw 有什麼不同？',
   faq_a10:
     '兩個平台都可以讓大家對公共議題表達意見、投票、分群彙整和尋找罕見共識。不同的是，在 [Polis.tw](https://polis.tw/) 可以匿名發表；在 Civic Talk，發表的意見會顯示你的名稱。每則意見都有自己的網址，可以直接分享。Civic Talk 也會自動建立貢獻者軌跡頁，可以查看自己和別人過去有哪些公開貢獻。',

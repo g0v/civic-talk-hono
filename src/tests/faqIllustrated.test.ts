@@ -30,6 +30,18 @@ describe('圖解 FAQ 的公開入口', () => {
     expect(tones).toEqual(['ink', 'red'])
   })
 
+  it.each(supportedLocales)('$code 的平台比較圖包含兩個平台，並以圖例說明匿名意見及貢獻者軌跡', async ({ code }) => {
+    const vueApp = createSSRApp(FaqIllustratedDiagram, faqIllustrations[9])
+    const { t } = provideI18n(vueApp, code)
+    const html = await renderToString(vueApp)
+    const labels = [...html.matchAll(/<text\b[^>]*>([^<]+)<\/text>/g)].map(match => match[1])
+    const legend = html.match(/<ul\b[\s\S]*?<\/ul>/)?.[0]
+
+    expect(labels).toEqual(['Polis.tw', 'Civic Talk'])
+    expect(legend).toContain(t('faq_illustrated_anonymous_opinions'))
+    expect(legend).toContain(t('faq_illustrated_contributor_history'))
+  })
+
   it('無須資料庫即可取得 SSR 問答與圖解頁 hydration', async () => {
     const response = await app.request('https://civic.example/faq-illustrated')
     expect(response.status).toBe(200)

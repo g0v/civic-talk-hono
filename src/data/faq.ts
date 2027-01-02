@@ -103,6 +103,14 @@ export const faqIllustrations = [
       { label: 'faq_illustrated_public_domain', tone: 'red' },
     ],
   },
+  {
+    kind: 'platforms',
+    lead: 'faq_illustrated_lead10',
+    legend: [
+      { label: 'faq_illustrated_anonymous_opinions', tone: 'muted' },
+      { label: 'faq_illustrated_contributor_history', tone: 'red' },
+    ],
+  },
 ] as const satisfies readonly {
   readonly kind: FaqIllustrationKind
   readonly lead: MessageKey

@@ -8,6 +8,9 @@ export const messages = {
   faq_illustrated_description:
     'Klappe eine Frage auf und erfahre mit animierten Grafiken mehr über breites Zuhören, die Teilnahme und Lizenzen für Materialien.',
   faq_illustrated_link: 'Die illustrierte FAQ lesen',
+  faq_illustrated_lead10: 'Auf Polis.tw kannst du anonym Beiträge schreiben. Auf Civic Talk hat jede Meinung einen Anzeigenamen und einen Link zum Teilen. Auf der Beitragsseite findest du frühere öffentliche Beiträge der Person.',
+  faq_illustrated_anonymous_opinions: 'Anonyme Meinungen',
+  faq_illustrated_contributor_history: 'Meinungen mit Namen und Beitragsverlauf',
   faq_q10: 'Was ist der Unterschied zwischen Civic Talk und Polis.tw?',
   faq_a10:
     'Auf beiden Plattformen kannst du deine Meinung zu öffentlichen Themen äußern und abstimmen. Die Abstimmungen zeigen, welche Sichtweisen sich zu Gruppen zusammenfassen lassen und wo es unerwartete Übereinstimmung gibt. Auf [Polis.tw](https://polis.tw/) kannst du anonym Beiträge schreiben. Auf Civic Talk erscheint deine Meinung unter deinem Anzeigenamen. Jede Meinung hat einen eigenen Link zum Teilen. Civic Talk erstellt auch automatisch Beitragsseiten. Dort kannst du deine eigenen bisherigen öffentlichen Beiträge und die anderer Personen sehen.',
