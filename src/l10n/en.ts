@@ -8,7 +8,7 @@ export const messages = {
   faq_illustrated_link: 'Read the illustrated FAQ',
   faq_q10: 'How is Civic Talk different from Polis.tw?',
   faq_a10:
-    'Both platforms let people share their views on public issues. On [Polis.tw](https://polis.tw/), you can post anonymously. On Civic Talk, opinions are posted under your display name. Each opinion has its own link you can share, and a contributor’s page shows their past public contributions.',
+    'Both platforms let people share their views on public issues. On [Polis.tw](https://polis.tw/), you can post anonymously. On Civic Talk, opinions are posted under your display name. Each opinion has its own link you can share. Civic Talk also creates contributor pages automatically, so you can see your own and other people’s past public contributions.',
   faq_illustrated_back: 'Read the text-only FAQ',
   faq_illustrated_figure: 'Animated illustration',
   faq_illustrated_questions: 'Jump to a question by number',
