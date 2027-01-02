@@ -1836,8 +1836,14 @@
     .max-sm\:flex-col {
       flex-direction: column;
     }
+    .max-sm\:flex-wrap {
+      flex-wrap: wrap;
+    }
     .max-sm\:items-center {
       align-items: center;
+    }
+    .max-sm\:justify-center {
+      justify-content: center;
     }
     .max-sm\:gap-2 {
       gap: calc(var(--spacing) * 2);
@@ -2245,6 +2251,14 @@
     }
     .print\:min-h-0 {
       min-height: 0px;
+    }
+  }
+  @media (forced-colors: active) {
+    .forced-colors\:hidden {
+      display: none;
+    }
+    .forced-colors\:appearance-auto {
+      appearance: auto;
     }
   }
   @media (width < 40rem) {
