@@ -8,6 +8,9 @@ export const messages = {
   faq_illustrated_description:
     'Klappe eine Frage auf und erfahre mit animierten Grafiken mehr über breites Zuhören, die Teilnahme und Lizenzen für Materialien.',
   faq_illustrated_link: 'Die illustrierte FAQ lesen',
+  faq_q10: 'Was ist der Unterschied zwischen Civic Talk und Polis.tw?',
+  faq_a10:
+    'Auf beiden Plattformen kannst du deine Meinung zu öffentlichen Themen äußern. Auf [Polis.tw](https://polis.tw/) geht das anonym. Auf Civic Talk erscheint deine Meinung unter deinem Anzeigenamen. Jede Meinung hat einen eigenen Link zum Teilen. Auf der Seite einer Person siehst du ihre bisherigen öffentlichen Beiträge.',
   faq_illustrated_back: 'Die FAQ als Text lesen',
   faq_illustrated_figure: 'Animierte Grafik',
   faq_illustrated_questions: 'Nach Fragennummer navigieren',

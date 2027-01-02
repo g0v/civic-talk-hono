@@ -15,6 +15,8 @@ export const faqs = [
   { id: 3, question: 'faq_q3', answer: 'faq_a3' },
   { id: 4, question: 'faq_q4', answer: 'faq_a4' },
   { id: 7, question: 'faq_q7', answer: 'faq_a7' },
+  // 平台比較放在最後，保留圖解版既有分享連結的題號。
+  { id: 10, question: 'faq_q10', answer: 'faq_a10' },
 ] as const satisfies readonly {
   readonly id: number
   readonly question: MessageKey

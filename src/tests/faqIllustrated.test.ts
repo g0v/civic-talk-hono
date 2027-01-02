@@ -37,7 +37,7 @@ describe('圖解 FAQ 的公開入口', () => {
     expect(html).toContain('window.__PAGE__="faq-illustrated"')
     expect(html).toContain('property="og:url" content="https://civic.example/faq-illustrated"')
     expect(html).toContain('href="/faq"')
-    expect([...html.matchAll(/id="q(\d+)"/g)].map(match => Number(match[1]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect([...html.matchAll(/id="q(\d+)"/g)].map(match => Number(match[1]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
   it.each(['/faq-illustrated/', '/faq-illustrated/index.html'])('%s 保留舊入口並導向同一 Vue 頁面', async path => {
@@ -61,7 +61,7 @@ describe('圖解 FAQ 的公開入口', () => {
     }
     const [text, illustrated] = await Promise.all([render(FaqView), render(FaqIllustratedView)])
     const answers = (html: string) => [...html.matchAll(/<div class="markdown-content[^"]*"[^>]*>([\s\S]*?)<\/div>/g)].map(match => match[1])
-    expect(answers(illustrated)).toHaveLength(9)
+    expect(answers(illustrated)).toHaveLength(10)
     expect(answers(illustrated)).toEqual(answers(text))
     const citations = [...answers(illustrated)[0].matchAll(/<a href="([^"]+)"[^>]*>([134])<\/a>/g)]
     expect(new Set(citations.map(match => match[2]))).toEqual(new Set(['1', '3', '4']))

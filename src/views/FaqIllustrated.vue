@@ -176,7 +176,7 @@ onUnmounted(() => {
               </button>
             </h2>
             <div :id="`illustrated-answer-${index + 1}`" :hidden="!expanded.has(index)" role="region" :aria-labelledby="`illustrated-question-${index + 1}`" class="px-4 pb-6 sm:px-6">
-              <FaqIllustratedDiagram v-if="expanded.has(index)" v-bind="question.illustration" />
+              <FaqIllustratedDiagram v-if="expanded.has(index) && question.illustration" v-bind="question.illustration" />
               <div class="markdown-content max-w-prose text-vt-fg-2 dark:[&_a]:text-vt-fg-1" v-html="question.answerHtml" />
               <div class="mt-6 flex flex-wrap gap-3">
                 <button type="button" class="btn-ghost min-h-11" @click="toggle(index, true)">{{ t('faq_illustrated_close') }}</button>
