@@ -6,6 +6,12 @@ export const messages = {
   faq_illustrated_description:
     'Open a question to explore broad listening, ways to participate, and material licensing through animated illustrations.',
   faq_illustrated_link: 'Read the illustrated FAQ',
+  faq_illustrated_lead10: 'Polis.tw lets people post anonymously. On Civic Talk, each opinion has a byline and a shareable link, and the contributor’s page shows their past public posts.',
+  faq_illustrated_anonymous_opinions: 'Anonymous opinions',
+  faq_illustrated_contributor_history: 'Named opinions and contributor history',
+  faq_q10: 'How is Civic Talk different from Polis.tw?',
+  faq_a10:
+    'On both platforms, people can share their views and vote on public issues, see how views group together, and find unexpected areas of agreement. On [Polis.tw](https://polis.tw/), you can post anonymously. On Civic Talk, opinions are posted under your display name. Each opinion has its own link you can share. Civic Talk also creates contributor pages automatically, so you can see your own and other people’s past public contributions.',
   faq_illustrated_back: 'Read the text-only FAQ',
   faq_illustrated_figure: 'Animated illustration',
   faq_illustrated_questions: 'Jump to a question by number',

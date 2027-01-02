@@ -69,7 +69,7 @@ export function headForFaq(origin: string): HeadConfig {
 
 export function headForFaqIllustrated(origin: string): HeadConfig {
   const title = `常見問答・動態圖解 — ${SITE_NAME}`
-  const description = '透過九題動態圖解，認識廣聽、Civic Talk 參與方式與素材授權。'
+  const description = '透過動態圖解，認識廣聽、素材授權、如何參與 Civic Talk，以及 Civic Talk 和 Polis.tw 的差異。'
   return {
     title,
     description,

@@ -30,6 +30,18 @@ describe('圖解 FAQ 的公開入口', () => {
     expect(tones).toEqual(['ink', 'red'])
   })
 
+  it.each(supportedLocales)('$code 的平台比較圖包含兩個平台，並以圖例說明匿名意見及貢獻者軌跡', async ({ code }) => {
+    const vueApp = createSSRApp(FaqIllustratedDiagram, faqIllustrations[9])
+    const { t } = provideI18n(vueApp, code)
+    const html = await renderToString(vueApp)
+    const labels = [...html.matchAll(/<text\b[^>]*>([^<]+)<\/text>/g)].map(match => match[1])
+    const legend = html.match(/<ul\b[\s\S]*?<\/ul>/)?.[0]
+
+    expect(labels).toEqual(['Polis.tw', 'Civic Talk'])
+    expect(legend).toContain(t('faq_illustrated_anonymous_opinions'))
+    expect(legend).toContain(t('faq_illustrated_contributor_history'))
+  })
+
   it('無須資料庫即可取得 SSR 問答與圖解頁 hydration', async () => {
     const response = await app.request('https://civic.example/faq-illustrated')
     expect(response.status).toBe(200)
@@ -37,7 +49,7 @@ describe('圖解 FAQ 的公開入口', () => {
     expect(html).toContain('window.__PAGE__="faq-illustrated"')
     expect(html).toContain('property="og:url" content="https://civic.example/faq-illustrated"')
     expect(html).toContain('href="/faq"')
-    expect([...html.matchAll(/id="q(\d+)"/g)].map(match => Number(match[1]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect([...html.matchAll(/id="q(\d+)"/g)].map(match => Number(match[1]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
   it.each(['/faq-illustrated/', '/faq-illustrated/index.html'])('%s 保留舊入口並導向同一 Vue 頁面', async path => {
@@ -61,7 +73,7 @@ describe('圖解 FAQ 的公開入口', () => {
     }
     const [text, illustrated] = await Promise.all([render(FaqView), render(FaqIllustratedView)])
     const answers = (html: string) => [...html.matchAll(/<div class="markdown-content[^"]*"[^>]*>([\s\S]*?)<\/div>/g)].map(match => match[1])
-    expect(answers(illustrated)).toHaveLength(9)
+    expect(answers(illustrated)).toHaveLength(10)
     expect(answers(illustrated)).toEqual(answers(text))
     const citations = [...answers(illustrated)[0].matchAll(/<a href="([^"]+)"[^>]*>([134])<\/a>/g)]
     expect(new Set(citations.map(match => match[2]))).toEqual(new Set(['1', '3', '4']))

@@ -1,5 +1,5 @@
 // 依題目產生固定的 FAQ 圖解座標、連線與標籤。
-export type FaqIllustrationKind = 'listening' | 'bridge' | 'deadline' | 'background' | 'opinion' | 'votes' | 'permission' | 'licenses' | 'law'
+export type FaqIllustrationKind = 'listening' | 'bridge' | 'deadline' | 'background' | 'opinion' | 'votes' | 'permission' | 'licenses' | 'law' | 'platforms'
 export type FaqIllustrationTone = 'ink' | 'red' | 'muted'
 type Dot = { readonly x: number; readonly y: number; readonly tone: FaqIllustrationTone; readonly radius: number }
 type Edge = { readonly from: Dot; readonly to: Dot; readonly flow: boolean }
@@ -110,6 +110,20 @@ export function faqIllustration(kind: FaqIllustrationKind) {
       page({ x: 135, y: 50, rows: 8 })
       labels.push({ x: 435, y: 155, text: '©' })
       accents.push('M390,190L480,100')
+      break
+    }
+    case 'platforms': {
+      labels.push({ x: 150, y: 46, text: 'Polis.tw' }, { x: 450, y: 46, text: 'Civic Talk' })
+      outlines.push('M300,82V238')
+      const contributor = dot(365, 160, 'red')
+      accents.push('M350,160a15,15 0 1,0 30,0a15,15 0 1,0 -30,0')
+      for (const y of [108, 160, 212]) {
+        outlines.push(`M68,${y - 16}h168v32h-144l-12,8v-8h-12Z`, `M428,${y - 16}h112v32h-112Z`)
+        dot(88, y, 'muted')
+        for (const x of [112, 128, 144, 160, 176]) dot(x, y, 'muted')
+        join(contributor, dot(440, y, 'red'), true)
+        for (const x of [462, 478, 494, 510, 526]) dot(x, y)
+      }
       break
     }
     default: {

@@ -16,7 +16,7 @@ describe('常見問答', () => {
 
     expect(html).toContain(t('faq_title'))
     const questionOrder = [...html.matchAll(/<button[^>]*id="faq-question-(\d+)"/g)].map(match => Number(match[1]))
-    expect(questionOrder).toEqual([5, 1, 9, 2, 8, 6, 3, 4, 7])
+    expect(questionOrder).toEqual([5, 1, 9, 2, 8, 6, 3, 4, 7, 10])
     for (const { id, question } of faqs) {
       expect(html).toContain(t(question))
       expect(html).toMatch(new RegExp(`<button[^>]*id="faq-question-${id}"[^>]*aria-controls="faq-answer-${id}"[^>]*aria-expanded="false"`))
@@ -24,6 +24,8 @@ describe('常見問答', () => {
     }
     expect(html).toContain('href="https://join.gov.tw/"')
     expect(html).toContain('href="https://civic.vtaiwan.tw/"')
+    const platformComparison = html.match(/id="faq-answer-10"[\s\S]*?<\/article>/)?.[0]
+    expect(platformComparison).toContain('<a href="https://polis.tw/">Polis.tw</a>')
     for (const license of ['by', 'by-sa', 'by-nc', 'by-nd']) {
       expect(html).toContain(`href="https://creativecommons.org/licenses/${license}/4.0/deed.${code === 'zh-TW' ? 'zh-hant' : code}"`)
     }
