@@ -660,16 +660,22 @@ async function copyRssUrl() {
             <span id="home-issue-tag-suggestions-label" class="sr-only">{{ t('idx_tag_suggestions') }}</span>
             <label class="flex shrink-0 items-center gap-2 text-sm text-vt-fg-2 max-sm:max-w-full sm:whitespace-nowrap">
               <span>{{ t('idx_sort_label') }}</span>
-              <select
-                v-model="sortOrder"
-                @change="saveHomeSortPreference(sortOrder)"
-                class="cursor-pointer rounded border border-vt-border bg-vt-bg-1 px-3 py-1.5 text-sm text-vt-fg-1 focus:outline-none focus:ring-2 focus:ring-vt-democratic-red/40 max-sm:min-w-0"
-              >
-                <option value="published">{{ t('idx_sort_published') }}</option>
-                <option value="activity">{{ t('idx_sort_activity') }}</option>
-                <option value="most">{{ t('idx_sort_most') }}</option>
-                <option value="least">{{ t('idx_sort_least') }}</option>
-              </select>
+              <!-- 原生箭頭貼齊右框且不受 padding 影響，改用自繪箭頭。 -->
+              <span class="relative flex items-center max-sm:min-w-0">
+                <select
+                  v-model="sortOrder"
+                  @change="saveHomeSortPreference(sortOrder)"
+                  class="w-full cursor-pointer appearance-none text-ellipsis rounded border border-vt-border bg-vt-bg-1 py-1.5 pr-8 pl-3 text-sm text-vt-fg-1 focus:outline-none focus:ring-2 focus:ring-vt-democratic-red/40"
+                >
+                  <option value="published">{{ t('idx_sort_published') }}</option>
+                  <option value="activity">{{ t('idx_sort_activity') }}</option>
+                  <option value="most">{{ t('idx_sort_most') }}</option>
+                  <option value="least">{{ t('idx_sort_least') }}</option>
+                </select>
+                <svg class="pointer-events-none absolute right-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
             </label>
           </div>
 
