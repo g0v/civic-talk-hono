@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import UiAuthorEmailLink from '../ui/UiAuthorEmailLink.vue'
 import UiAuthorName from '../ui/UiAuthorName.vue'
 import UiOpinionVote from '../ui/UiOpinionVote.vue'
+import UiSelect from '../ui/UiSelect.vue'
 import type { AuthState } from '../../composables/useAuth'
 import { useTutorialHighlight } from '../../composables/useTutorialHighlight'
 import type { Issue, Opinion, OpinionVoteState } from '../../db/queries'
@@ -59,10 +60,10 @@ const filteredOpinions = computed(() => {
     <div class="flex flex-wrap items-center gap-3">
       <label class="flex items-center gap-2 text-sm text-muted">
         <span>{{ t('op_sort_label') }}</span>
-        <select v-model="opinionSort" class="rounded border border-border bg-transparent px-2 py-1 text-base sm:text-sm" @change="$emit('sortChange')">
+        <UiSelect v-model="opinionSort" class="rounded border border-border bg-transparent px-2 py-1 text-base sm:text-sm" @change="$emit('sortChange')">
           <option value="recent">{{ t('op_sort_recent') }}</option>
           <option value="responses">{{ t('op_sort_responses') }}</option>
-        </select>
+        </UiSelect>
       </label>
       <a v-if="authState === 'signed-in'" :href="`/api/issues/${issueId}/opinions/comments.csv`" class="btn btn-secondary btn-sm" download>
         {{ t('op_download_csv_btn') }}

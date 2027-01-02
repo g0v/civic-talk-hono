@@ -11,6 +11,7 @@ import AppFooter from '../components/layout/AppFooter.vue'
 import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
 import UiIssueDeadlineInput from '../components/ui/UiIssueDeadlineInput.vue'
 import UiToast from '../components/ui/UiToast.vue'
+import UiSelect from '../components/ui/UiSelect.vue'
 import { useI18n } from '../l10n'
 import type { MessageKey } from '../l10n/zh-TW'
 import { useAuth } from '../composables/useAuth'
@@ -838,11 +839,11 @@ async function onTabChange(id: AdminTab) {
         </div>
         <div class="form-group">
           <label>{{ t('adm_label_status') }}</label>
-          <select v-model="formStatus" :disabled="savingIssue">
+          <UiSelect v-model="formStatus" :disabled="savingIssue">
             <option value="collecting">{{ t('status_collecting') }}</option>
             <option value="summarizing">{{ t('status_summarizing') }}</option>
             <option value="published">{{ t('status_published') }}</option>
-          </select>
+          </UiSelect>
         </div>
         <label class="mb-3 flex min-h-8 items-center gap-2">
           <input v-model="formTutorial" type="checkbox" class="w-auto shrink-0" :disabled="savingIssue" />
