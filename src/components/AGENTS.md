@@ -10,6 +10,7 @@
 | 關於／圖解 FAQ | `about/AboutFlowIllustration.vue`、`faq/FaqIllustratedDiagram.vue`、`../lib/faqIllustrations.ts`：SVG 座標固定，畫面外暫停，尊重減少動態效果 |
 | 來源與 notices | `layout/AppFooter.vue`、`ui/UiSourceLicenseLinks.vue` |
 | 編輯／長文 | `ui/UiMarkdownEditor.vue`、`issue/IssueLongTextContent.vue` |
+| 有外框的下拉選單 | `ui/UiSelect.vue` |
 | 作者／卡片 | `ui/UiAuthorEmailLink.vue`、`home/HomeIssueCard.vue`、`home/HomeIssuePreviewCard.vue` |
 | 首頁插圖 | `home/HomeGrowthIllustration.vue` |
 | 意見投票 | `ui/UiOpinionVote.vue` |

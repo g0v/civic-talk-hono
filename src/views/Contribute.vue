@@ -7,6 +7,7 @@ import UiSignInButtons from '../components/ui/UiSignInButtons.vue'
 import UiToast from '../components/ui/UiToast.vue'
 import UiModerationAppealNotice from '../components/ui/UiModerationAppealNotice.vue'
 import UiMarkdownEditor from '../components/ui/UiMarkdownEditor.vue'
+import UiSelect from '../components/ui/UiSelect.vue'
 import { useI18n } from '../l10n'
 import { postSubmissionWithDuplicateNameCheck } from '../client/submission'
 import { useAuth } from '../composables/useAuth'
@@ -509,12 +510,12 @@ const enteringMaterial = computed(() => guidedStep.value === 'submit' && !tutori
               <span>{{ t('contrib_label_stance') }}</span>
               <span class="label-hint">{{ t('contrib_hint_stance') }}</span>
             </label>
-            <select v-model="stance">
+            <UiSelect v-model="stance">
               <option value="unknown">{{ t('contrib_stance_unknown') }}</option>
               <option value="pro">{{ t('contrib_stance_pro') }}</option>
               <option value="con">{{ t('contrib_stance_con') }}</option>
               <option value="neutral">{{ t('contrib_stance_neutral') }}</option>
-            </select>
+            </UiSelect>
           </div>
           <div class="form-group" :data-tutorial-highlight="enteringMaterial && sourceName.trim() && sourceUrl.trim() && contentLength < 30 && !factCheckLocked ? '' : undefined">
             <label for="material-content">{{ t('contrib_label_content') }}</label>

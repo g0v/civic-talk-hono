@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from '../../l10n'
 import type { IssueListItemWithAuthor, MaterialWithAuthor } from '../../db/queries'
+import UiSelect from '../ui/UiSelect.vue'
 
 const props = defineProps<{
   readonly issues: readonly IssueListItemWithAuthor[]
@@ -30,12 +31,12 @@ const filteredMaterials = computed(() => {
     <h2 class="mt-0 mb-4 font-serif text-xl">{{ t('adm_mat_section_title') }}</h2>
     <div class="form-group max-w-md">
       <label>{{ t('adm_select_issue_label') }}</label>
-      <select v-model="matIssueId" @change="emit('issueChange')">
+      <UiSelect v-model="matIssueId" @change="emit('issueChange')">
         <option value="">{{ t('adm_select_placeholder') }}</option>
         <option v-for="issue in issues" :key="issue.id" :value="issue.id">
           {{ issue.title }}
         </option>
-      </select>
+      </UiSelect>
     </div>
     <div v-if="!matIssueId" class="empty">{{ t('adm_empty_select') }}</div>
     <div v-else-if="!materials.length" class="empty">{{ t('adm_empty_materials') }}</div>

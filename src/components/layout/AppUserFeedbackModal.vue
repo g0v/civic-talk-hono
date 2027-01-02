@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from '../../l10n'
+import UiSelect from '../ui/UiSelect.vue'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -175,12 +176,12 @@ async function submit() {
         <fieldset :disabled="submitting" class="m-0 min-w-0 border-0 p-0">
           <div class="form-group">
             <label for="feedback-category">{{ t('feedback_category') }}</label>
-            <select id="feedback-category" v-model="category" required autofocus>
+            <UiSelect id="feedback-category" v-model="category" required autofocus>
               <option disabled value="">{{ t('feedback_category_placeholder') }}</option>
               <option value="bug">{{ t('feedback_category_bug') }}</option>
               <option value="usability">{{ t('feedback_category_usability') }}</option>
               <option value="suggestion">{{ t('feedback_category_suggestion') }}</option>
-            </select>
+            </UiSelect>
           </div>
           <div class="feedback-description-group form-group">
             <label for="feedback-description">{{ t('feedback_description') }}</label>

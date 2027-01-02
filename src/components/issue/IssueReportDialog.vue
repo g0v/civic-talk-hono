@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from '../../l10n'
+import UiSelect from '../ui/UiSelect.vue'
 
 defineEmits<{ submit: []; close: [] }>()
 const reportReason = defineModel<string>('reason', { required: true })
@@ -13,13 +14,13 @@ const { t } = useI18n()
       <h2 class="mt-0 mb-4 font-serif text-lg">{{ t('report_modal_title') }}</h2>
       <div class="form-group">
         <label>{{ t('report_reason_label') }}</label>
-        <select v-model="reportReason">
+        <UiSelect v-model="reportReason">
           <option value="spam">{{ t('report_reason_spam') }}</option>
           <option value="hate_speech">{{ t('report_reason_hate_speech') }}</option>
           <option value="defamation">{{ t('report_reason_defamation') }}</option>
           <option value="misinformation">{{ t('report_reason_misinformation') }}</option>
           <option value="other">{{ t('report_reason_other') }}</option>
-        </select>
+        </UiSelect>
       </div>
       <div class="form-group">
         <label>{{ t('report_desc_label') }}</label>
